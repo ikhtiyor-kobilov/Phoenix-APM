@@ -66,7 +66,7 @@ chetdagi daqiqalarni daqiqalik jadvaldan o'qiydi (hour tiers).
 ## 3. O'rnatish va ishga tushirish
 
 ```bash
-git clone https://github.com/Sirius-APM/sirius.git && cd sirius
+git clone https://github.com/ikhtiyor-kobilov/Sirius-APM.git && cd Sirius-APM
 docker compose up -d
 ```
 
