@@ -364,6 +364,39 @@ func TestRunnerReportsALockItCannotTake(t *testing.T) {
 	}
 }
 
+// What only one replica may do beside evaluating, reading a Telegram bot's
+// updates, follows the same lock.
+func TestRunnerLeadsOnlyWhileItHoldsTheLock(t *testing.T) {
+	lock := &fakeLock{held: true}
+	h := newHarness(t, nil, func(o *alerting.RunnerOptions) { o.Lock = lock })
+	leads := func(when string, want bool) {
+		t.Helper()
+		if got := h.runner.Leads(); got != want {
+			t.Errorf("%s: leads = %v, want %v", when, got, want)
+		}
+	}
+	tick := func() {
+		t.Helper()
+		if err := h.runner.Tick(context.Background()); err != nil {
+			t.Fatalf("Tick: %v", err)
+		}
+	}
+
+	leads("before the first tick", false)
+	tick()
+	leads("holding the lock", true)
+	lock.err = errors.New("connection lost")
+	tick()
+	leads("after losing the connection the lock lived on", false)
+	lock.err, lock.held = nil, false
+	tick()
+	leads("while another replica holds it", false)
+
+	if !newHarness(t, nil, nil).runner.Leads() {
+		t.Error("a runner without a lock is the only one, so it leads")
+	}
+}
+
 func TestRunnerWarnsRatherThanCrashingWhenARuleHasNoChannel(t *testing.T) {
 	rule := latencyRule()
 	rule.ChannelIDs = nil

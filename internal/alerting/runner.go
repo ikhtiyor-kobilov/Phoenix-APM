@@ -248,7 +248,7 @@ func (r *Runner) Run(ctx context.Context) {
 				r.logger.Error("alert evaluation failed", "error", err)
 			}
 			if r.opts.Observe != nil {
-				r.opts.Observe(started, r.opts.Lock == nil || r.heldLock(), err)
+				r.opts.Observe(started, r.Leads(), err)
 			}
 		}
 	}
@@ -845,6 +845,11 @@ func (r *Runner) claim(ctx context.Context) bool {
 	held, err := r.opts.Lock.Acquire(ctx)
 	if err != nil {
 		r.logger.Warn("evaluator lock could not be taken", "error", err)
+		// Without its connection this process no longer has the lock, and
+		// another may already have taken it.
+		r.mu.Lock()
+		r.holdsLock = false
+		r.mu.Unlock()
 		return false
 	}
 
@@ -865,6 +870,11 @@ func (r *Runner) claim(ctx context.Context) bool {
 	}
 	return held
 }
+
+// Leads reports whether this process is the one that evaluates, as of its last
+// tick. Whatever else one replica alone may do can follow it rather than hold a
+// lock of its own, each of which keeps a connection out of the pool.
+func (r *Runner) Leads() bool { return r.opts.Lock == nil || r.heldLock() }
 
 func (r *Runner) heldLock() bool {
 	r.mu.Lock()

@@ -416,7 +416,10 @@ share.
 SIRIUS long-polls `getUpdates` rather than registering a webhook, so it needs no
 inbound port, no public DNS name and no TLS certificate. One poller runs per
 enabled Telegram channel, reconciled on a timer, so a bot configured from the
-console starts answering without a restart.
+console starts answering without a restart. Telegram lets one reader at a time
+have a bot's updates, so with several API replicas only the one that evaluates
+alerts listens. A `409 Conflict` in the log therefore means something outside
+this installation is using the same bot token.
 
 A tap on **Acknowledge** or **Silence 1h** is recorded as the Telegram user who
 made it — recorded as `telegram:<username>` — not as a SIRIUS account, unless an operator has

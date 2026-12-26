@@ -476,8 +476,9 @@ func runServe(ctx context.Context, cfg config.Config, logger *slog.Logger) error
 
 		// One poller per enabled Telegram channel, reconciled on a timer so a
 		// bot configured from the console starts answering without a restart.
+		// The evaluating replica listens: a bot has one reader at a time.
 		go notify.NewTelegramSupervisor(alertStore,
-			notify.NewTelegramSender(notify.TelegramOptions{}), runner, logger, language).Run(ctx)
+			notify.NewTelegramSender(notify.TelegramOptions{}), runner, logger, language, runner.Leads).Run(ctx)
 	}
 
 	if investigationWorker != nil {

@@ -442,24 +442,33 @@ type ChannelSource interface {
 // added from the console must start working without a restart — an operator who
 // has just configured a bot and is told to restart the server assumes they
 // configured it wrong.
+//
+// Only the leading replica listens. Telegram gives a bot's updates to one
+// reader and cuts it off with a 409 when a second one asks, so two replicas
+// polling the same bot keep interrupting each other.
 type TelegramSupervisor struct {
 	source   ChannelSource
 	sender   *TelegramSender
 	handler  CallbackHandler
 	logger   *slog.Logger
 	language func(context.Context) string
+	// leads says whether this replica is the one that listens. Nil is a single
+	// replica, which always does.
+	leads    func() bool
 	interval time.Duration
 
 	running map[int64]context.CancelFunc
 }
 
-func NewTelegramSupervisor(source ChannelSource, sender *TelegramSender, handler CallbackHandler, logger *slog.Logger, language func(context.Context) string) *TelegramSupervisor {
+func NewTelegramSupervisor(source ChannelSource, sender *TelegramSender, handler CallbackHandler, logger *slog.Logger, language func(context.Context) string, leads func() bool) *TelegramSupervisor {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &TelegramSupervisor{
-		source: source, sender: sender, handler: handler, logger: logger, language: language,
-		interval: time.Minute, running: map[int64]context.CancelFunc{},
+		source: source, sender: sender, handler: handler, logger: logger, language: language, leads: leads,
+		// Short, because it is also how long taps wait for the new leader to
+		// start listening. A replica that does not lead reads nothing.
+		interval: 15 * time.Second, running: map[int64]context.CancelFunc{},
 	}
 }
 
@@ -483,6 +492,10 @@ func (s *TelegramSupervisor) Run(ctx context.Context) {
 }
 
 func (s *TelegramSupervisor) reconcile(ctx context.Context) {
+	if s.leads != nil && !s.leads() {
+		s.keep(nil)
+		return
+	}
 	channels, err := s.source.Channels(ctx)
 	if err != nil {
 		s.logger.Warn("telegram channels could not be read", "error", err)
@@ -496,13 +509,7 @@ func (s *TelegramSupervisor) reconcile(ctx context.Context) {
 		}
 	}
 
-	for id, stop := range s.running {
-		if _, ok := wanted[id]; !ok {
-			stop()
-			delete(s.running, id)
-			s.logger.Info("stopped listening for taps on a telegram channel", "channel", id)
-		}
-	}
+	s.keep(wanted)
 	for id, channel := range wanted {
 		if _, ok := s.running[id]; ok {
 			continue
@@ -511,5 +518,16 @@ func (s *TelegramSupervisor) reconcile(ctx context.Context) {
 		s.running[id] = cancel
 		go NewTelegramPoller(s.sender, channel, s.handler, s.logger, s.language).Run(pollCtx)
 		s.logger.Info("listening for taps on a telegram channel", "channel", channel.Name)
+	}
+}
+
+// keep stops the pollers of every channel that is not wanted.
+func (s *TelegramSupervisor) keep(wanted map[int64]Channel) {
+	for id, stop := range s.running {
+		if _, ok := wanted[id]; !ok {
+			stop()
+			delete(s.running, id)
+			s.logger.Info("stopped listening for taps on a telegram channel", "channel", id)
+		}
 	}
 }
