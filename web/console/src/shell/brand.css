@@ -2,45 +2,32 @@
  * The logo's own stylesheet: the mark beside the name at the top of the rail.
  */
 
+/* The margin takes back the picture's empty edge. */
 .brand-mark {
-  position: relative;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
+  margin: -4px;
   flex: none;
 }
 
 .brand-mark img {
-  position: relative;
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 7px;
 }
 
-/* The glow is a layer behind the picture, so breathing moves only opacity and
-   scale: the compositor does it, and a page open all day costs no repaint. */
-.brand-mark::before {
-  content: '';
-  position: absolute;
-  inset: -35%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-500) 70%, transparent), color-mix(in srgb, var(--accent-500) 22%, transparent) 60%, transparent);
-  opacity: 0.6;
-}
-
+/* The bird itself brightens, as on the sign-in page: no disc behind it. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduce']) .brand-mark::before {
+  :root:not([data-motion='reduce']) .brand-mark img {
     animation: brand-glow 2.4s ease-in-out infinite alternate;
   }
 }
 
 @keyframes brand-glow {
   from {
-    opacity: 0.35;
-    transform: scale(0.9);
+    filter: brightness(0.85);
   }
   to {
-    opacity: 1;
-    transform: scale(1.1);
+    filter: brightness(1.6);
   }
 }

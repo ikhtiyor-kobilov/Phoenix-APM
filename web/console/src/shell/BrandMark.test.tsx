@@ -10,8 +10,8 @@ it('shows a picture that ships, and so do the tab and the sign-in page', () => {
   expect(container.querySelector('.brand-mark')?.getAttribute('aria-hidden')).toBe('true')
 
   expect(readFileSync('index.html', 'utf8')).toContain('href="/favicon.png"')
-  const mark = container.querySelector('img')!.getAttribute('src')!
-  for (const picture of [mark, '/favicon.png', '/favicon-alert.png', '/phoenix-login.png']) {
+  expect(container.querySelector('img')?.getAttribute('src')).toBe('/phoenix-login.png')
+  for (const picture of ['/favicon.png', '/favicon-alert.png', '/phoenix-login.png']) {
     expect(statSync(`public${picture}`).size, picture).toBeGreaterThan(1000)
   }
 })
