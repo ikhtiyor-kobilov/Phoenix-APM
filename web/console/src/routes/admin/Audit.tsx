@@ -87,7 +87,7 @@ export function Audit() {
   )
 
   function download() {
-    downloadCsv('sirius-audit', auditCSV(filtered))
+    downloadCsv('phoenix-audit', auditCSV(filtered))
   }
 
   return (

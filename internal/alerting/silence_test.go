@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/alerting"
 )
 
 func TestSilenceMatchesOnEveryFieldItNames(t *testing.T) {

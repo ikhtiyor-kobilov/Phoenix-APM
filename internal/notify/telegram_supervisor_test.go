@@ -10,7 +10,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 type oneTelegramChannel struct{}

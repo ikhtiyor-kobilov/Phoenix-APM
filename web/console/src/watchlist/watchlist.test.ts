@@ -24,11 +24,11 @@ describe('the browser copy', () => {
   })
 
   it('reads a broken value as an empty list', () => {
-    window.localStorage.setItem('sirius.watchlist', '{oops')
+    window.localStorage.setItem('phoenix.watchlist', '{oops')
     expect(readLocal()).toEqual([])
-    window.localStorage.setItem('sirius.watchlist', '{"a":1}')
+    window.localStorage.setItem('phoenix.watchlist', '{"a":1}')
     expect(readLocal()).toEqual([])
-    window.localStorage.setItem('sirius.watchlist', '["ok", 3, ""]')
+    window.localStorage.setItem('phoenix.watchlist', '["ok", 3, ""]')
     expect(readLocal()).toEqual(['ok'])
   })
 })

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // fix.md 7: a service started ten minutes into the window was not down for the

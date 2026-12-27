@@ -22,7 +22,7 @@ COMPOSE="${COMPOSE:-docker compose}"
 : "${CLICKHOUSE_DB:?CLICKHOUSE_DB is required}"
 : "${CLICKHOUSE_USER:?CLICKHOUSE_USER is required}"
 : "${CLICKHOUSE_PASSWORD:?CLICKHOUSE_PASSWORD is required}"
-CONTAINER="${CLICKHOUSE_CONTAINER_NAME:-sirius-clickhouse}"
+CONTAINER="${CLICKHOUSE_CONTAINER_NAME:-phoenix-clickhouse}"
 
 ch() {
   $COMPOSE exec -T clickhouse clickhouse-client \

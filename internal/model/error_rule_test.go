@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestErrorRule_Validate(t *testing.T) {

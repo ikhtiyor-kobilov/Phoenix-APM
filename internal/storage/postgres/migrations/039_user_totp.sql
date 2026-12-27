@@ -8,7 +8,7 @@
 -- is what makes a code good for one sign-in only.
 --
 -- shortcut: the secret is stored as the app needs it, like channel tokens;
--- encrypt it at rest once SIRIUS has a key-management story.
+-- encrypt it at rest once Phoenix has a key-management story.
 
 CREATE TABLE IF NOT EXISTS user_totp (
     user_id         BIGINT      PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,

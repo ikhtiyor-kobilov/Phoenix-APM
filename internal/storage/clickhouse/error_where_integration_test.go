@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	chstore "github.com/sirius-io/sirius/internal/storage/clickhouse"
+	"github.com/phoenix-io/phoenix/internal/model"
+	chstore "github.com/phoenix-io/phoenix/internal/storage/clickhouse"
 )
 
 // An errors row says where it happened: the URL called (no query string),

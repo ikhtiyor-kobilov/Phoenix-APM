@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/i18n"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/i18n"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func failing(kind, operation, target string, n uint64, statuses ...int) model.ErrorClass {

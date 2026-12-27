@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // fakeIncidents records what the evaluator asked the tracker to do. The

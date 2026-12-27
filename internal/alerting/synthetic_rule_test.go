@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/synthetic"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/synthetic"
 )
 
 type fakeAvailability struct {

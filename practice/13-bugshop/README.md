@@ -1,4 +1,4 @@
-# bugshop — SIRIUS bilan amaliyot uchun nosoz do'kon
+# bugshop — Phoenix bilan amaliyot uchun nosoz do'kon
 
 Ishingiz tugagach: `docker compose down -v`.
 
@@ -34,7 +34,7 @@ docker compose down -v          # hammasini o'chirish (ma'lumot ham)
 ## Vazifa
 
 Ilovada **10 dan ortiq** turli muammo bor: xatolar, sekinlik, resurs sizishi,
-tashqi servis uzilishlari, noto'g'ri reliz. Kodni o'qimasdan, faqat SIRIUS orqali
+tashqi servis uzilishlari, noto'g'ri reliz. Kodni o'qimasdan, faqat Phoenix orqali
 toping: qaysi servis, qaysi endpoint, qaysi SQL/kod qatori, qachondan beri, sababi nima.
 
 Javoblar: `SOLUTIONS.md` (avval o'zingiz toping!).

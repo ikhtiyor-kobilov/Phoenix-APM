@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestSensitiveKey(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The change log is the join key of Change Intelligence: a regression is

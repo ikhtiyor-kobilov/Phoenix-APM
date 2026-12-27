@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/model"
-	chstore "github.com/sirius-io/sirius/internal/storage/clickhouse"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/model"
+	chstore "github.com/phoenix-io/phoenix/internal/storage/clickhouse"
 )
 
 // connect dials the ClickHouse from deploy/docker-compose.yml. These tests are
@@ -83,7 +83,7 @@ func TestSpanWriter_RoundTripsEveryField(t *testing.T) {
 		ServiceVersion:     "v2.4.1",
 		ServiceInstanceID:  "pod-7d9",
 		DeploymentEnv:      "production",
-		ScopeName:          "sirius/test",
+		ScopeName:          "phoenix/test",
 		ScopeVersion:       "1.0",
 		Name:               "POST /checkout",
 		Kind:               model.KindServer,

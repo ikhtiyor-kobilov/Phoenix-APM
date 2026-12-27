@@ -1,4 +1,4 @@
-# bugshop-java — SIRIUS bilan amaliyot uchun nosoz do'kon (Java)
+# bugshop-java — Phoenix bilan amaliyot uchun nosoz do'kon (Java)
 
 `13-bugshop` ning Java'dagi akasi. Uchta Spring Boot servis, OpenTelemetry Java agent
 bilan (kodda OTel yo'q, agent `-javaagent` orqali ulanadi).
@@ -33,7 +33,7 @@ loadgen (Python, ~3 rps) → storefront (Spring Boot, :8400) ──→ partner (
 
 ## Boshqarish
 
-SIRIUS lokal stack'i (`sirius_default` tarmog'i, `collector:4318`) ishlab turishi kerak.
+Phoenix lokal stack'i (`phoenix_default` tarmog'i, `collector:4318`) ishlab turishi kerak.
 
 ```bash
 cd practice/14-bugshop-java
@@ -52,7 +52,7 @@ Resurs: jami ~2.5 GB RAM, ~2.5 CPU (har konteynerda limit bor).
 
 Ilovada **10 dan ortiq** turli muammo bor: xatolar, sekinlik, resurs sizishi, JVM
 muammolari, navbat (Kafka) muammolari, tashqi servis, noto'g'ri reliz. Ba'zilari darhol,
-ba'zilari bir necha daqiqa yoki soatdan keyin ko'rinadi. Kodni o'qimasdan, faqat SIRIUS
+ba'zilari bir necha daqiqa yoki soatdan keyin ko'rinadi. Kodni o'qimasdan, faqat Phoenix
 orqali toping: qaysi servis, qaysi endpoint, qaysi SQL/kod qatori, qachondan beri,
 sababi nima.
 

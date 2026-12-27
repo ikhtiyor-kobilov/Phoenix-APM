@@ -76,7 +76,7 @@ Barcha topilmalar shu yerda. P0 topilmadi. P1 — asosiy kamchilik, P2 — muhim
 
 ### F8 · P2
 
-- **Joyi:** `docker-compose.yml` `x-sirius-hardening`
+- **Joyi:** `docker-compose.yml` `x-phoenix-hardening`
 - **Hozirgi xulqi:** Faqat konsol qotirilgan edi
 - **Kamchilik:** collector, api va migrate yoziladigan fayl tizimi va standart capabilityʼlar bilan ishlardi
 - **Yechim:** read-only, `cap_drop: ALL`, `no-new-privileges`
@@ -124,13 +124,13 @@ Barcha topilmalar shu yerda. P0 topilmadi. P1 — asosiy kamchilik, P2 — muhim
 - **Tavsiya:** Kalitni `.env` yoki faylda saqlab, AES-GCM bilan shifrlash
 - **Foyda:** Backup oʻgʻirlansa sirlar chiqmaydi
 - **Tekshiruv:** Shifrlash va kalit almashtirish testi
-- **Holati:** tuzatildi (2026-12-25). `SIRIUS_SECRETS_KEY` berilsa, ikkalasi AES-256-GCM bilan shifrlanadi (`internal/secretbox`). Kalitni egasi yaratadi: `docs/operations.md`, “The secrets key”
+- **Holati:** tuzatildi (2026-12-25). `PHOENIX_SECRETS_KEY` berilsa, ikkalasi AES-256-GCM bilan shifrlanadi (`internal/secretbox`). Kalitni egasi yaratadi: `docs/operations.md`, “The secrets key”
 
 ### O3 · P2
 
-- **Joyi:** `.env` `SIRIUS_BOOTSTRAP_PASSWORD`
+- **Joyi:** `.env` `PHOENIX_BOOTSTRAP_PASSWORD`
 - **Hozirgi xulqi:** Standart egasi paroli gitda ochiq
-- **Kamchilik:** Almashtirilmasa, uni repo koʻrgan har kim biladi. Standart `SIRIUS_BIND_IP=127.0.0.1` buni yumshatadi
+- **Kamchilik:** Almashtirilmasa, uni repo koʻrgan har kim biladi. Standart `PHOENIX_BIND_IP=127.0.0.1` buni yumshatadi
 - **Tavsiya:** Birinchi ishga tushishda tasodifiy parol yaratib logga yozish
 - **Foyda:** Xavfsiz standart holat
 - **Tekshiruv:** Boʻsh baza bilan bootstrap testi
@@ -138,7 +138,7 @@ Barcha topilmalar shu yerda. P0 topilmadi. P1 — asosiy kamchilik, P2 — muhim
 
 ### O4 · P2
 
-- **Joyi:** `.env` `SIRIUS_SESSION_COOKIE_SECURE=false`, `SIRIUS_INGEST_REQUIRE_KEY=false`
+- **Joyi:** `.env` `PHOENIX_SESSION_COOKIE_SECURE=false`, `PHOENIX_INGEST_REQUIRE_KEY=false`
 - **Hozirgi xulqi:** Standart holat ichki tarmoqqa moʻljallangan
 - **Kamchilik:** Ochiq tarmoqda sessiya HTTPʼda ketadi va istalgan kishi telemetriya yubora oladi
 - **Tavsiya:** Tashqariga chiqarganda TLS proxy va ikkala qiymat `true`
@@ -150,7 +150,7 @@ Barcha topilmalar shu yerda. P0 topilmadi. P1 — asosiy kamchilik, P2 — muhim
 
 - **Joyi:** `docker-compose.yml`
 - **Hozirgi xulqi:** Bitta ClickHouse, bitta PostgreSQL, bitta host
-- **Kamchilik:** Host oʻchsa SIRIUS ham oʻchadi. Ikki replika va 24 soatlik yuklama sinalmagan
+- **Kamchilik:** Host oʻchsa Phoenix ham oʻchadi. Ikki replika va 24 soatlik yuklama sinalmagan
 - **Tavsiya:** Alohida hostda sinov
 - **Foyda:** —
 - **Tekshiruv:** `make soak`, ikki API replika
@@ -208,7 +208,7 @@ Barcha topilmalar shu yerda. P0 topilmadi. P1 — asosiy kamchilik, P2 — muhim
 
 ### O11 · P3
 
-- **Joyi:** `sirius.slo_events_1m`, `slo_events_1h` (005, 016–018)
+- **Joyi:** `phoenix.slo_events_1m`, `slo_events_1h` (005, 016–018)
 - **Hozirgi xulqi:** SLO olib tashlangan
 - **Kamchilik:** Jadvallar har yozuvda toʻldiriladi, hech kim oʻqimaydi
 - **Tavsiya:** Materialized viewʼlarni olib tashlash

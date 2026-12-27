@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The property the whole feature rests on: the same problem with different

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // flakySink wraps a real sink with a switch that makes it fail on demand.

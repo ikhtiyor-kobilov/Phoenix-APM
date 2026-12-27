@@ -1,13 +1,13 @@
-# SIRIUS on Kubernetes.
+# Phoenix on Kubernetes.
 #
 # The keys below are the same knobs as .env, under the same names, so the
-# Compose story and the Kubernetes story cannot drift: anything SIRIUS reads
+# Compose story and the Kubernetes story cannot drift: anything Phoenix reads
 # from the environment goes in `env` and reaches the pod unchanged. What is not
 # here is storage — see `clickhouse` and `postgres` below.
 
 # The image every Go binary ships in: the API, the collector, the migration.
 image:
-  repository: sirius
+  repository: phoenix
   tag: ""            # defaults to .Chart.AppVersion
   pullPolicy: IfNotPresent
 imagePullSecrets: []
@@ -24,19 +24,19 @@ fullnameOverride: ""
 clickhouse:
   host: clickhouse
   port: 9000
-  database: sirius
-  user: sirius
+  database: phoenix
+  user: phoenix
   # Read from an existing Secret rather than templated into the release:
   # `helm get values` prints values, and it is printed in CI logs.
-  existingSecret: sirius-clickhouse
+  existingSecret: phoenix-clickhouse
   passwordKey: password
 
 postgres:
   host: postgres
   port: 5432
-  database: sirius
-  user: sirius
-  existingSecret: sirius-postgres
+  database: phoenix
+  user: phoenix
+  existingSecret: phoenix-postgres
   passwordKey: password
 
 # --- the three processes -----------------------------------------------------
@@ -82,7 +82,7 @@ api:
 # tag here and rolls the console alone.
 console:
   image:
-    repository: sirius-console
+    repository: phoenix-console
     tag: ""          # defaults to image.tag, then .Chart.AppVersion
     pullPolicy: IfNotPresent
   # Stateless; two so a drain or a rolling update is never a moment without it.
@@ -146,12 +146,12 @@ ingress:
   annotations: {}
   # Host names the rules answer to. Empty is one rule for any host.
   hosts: []
-  # Standard Ingress TLS: [{secretName: sirius-tls, hosts: [sirius.example.com]}]
+  # Standard Ingress TLS: [{secretName: phoenix-tls, hosts: [phoenix.example.com]}]
   tls: []
   otlp:
     # Routes /v1/traces, /v1/logs and /v1/metrics to the collector's OTLP/HTTP
     # port on the same host. Ingest still needs a key when
-    # SIRIUS_INGEST_REQUIRE_KEY is on, which is the default.
+    # PHOENIX_INGEST_REQUIRE_KEY is on, which is the default.
     enabled: false
 
 # Off by default: a NetworkPolicy is only enforced by a CNI that implements
@@ -168,7 +168,7 @@ networkPolicy:
   # namespace.
   collectorFrom: []
   egress:
-    # Off, egress is not restricted. On, every SIRIUS pod may reach DNS and
+    # Off, egress is not restricted. On, every Phoenix pod may reach DNS and
     # the two storage ports and nothing else (the console: DNS and the API) — which silences the alert
     # channels (Telegram, Slack, e-mail, webhooks) and repository fetches until
     # their destinations are added to `extra` as NetworkPolicy `to` rules.
@@ -177,15 +177,15 @@ networkPolicy:
 
 # --- configuration -----------------------------------------------------------
 #
-# Anything SIRIUS reads from the environment. The names are identical to
+# Anything Phoenix reads from the environment. The names are identical to
 # .env's, so a value tuned on Compose can be moved here verbatim.
 env:
-  SIRIUS_AUTH_ENABLED: "true"
-  SIRIUS_INGEST_REQUIRE_KEY: "true"
-  SIRIUS_LOGS_ENABLED: "true"
-  SIRIUS_METRICS_ENABLED: "true"
-  SIRIUS_SELF_METRICS_ENABLED: "false"
-  SIRIUS_LOG_LEVEL: "info"
+  PHOENIX_AUTH_ENABLED: "true"
+  PHOENIX_INGEST_REQUIRE_KEY: "true"
+  PHOENIX_LOGS_ENABLED: "true"
+  PHOENIX_METRICS_ENABLED: "true"
+  PHOENIX_SELF_METRICS_ENABLED: "false"
+  PHOENIX_LOG_LEVEL: "info"
 
 # The first owner. Left empty, no bootstrap happens and the instance is created
 # through the setup flow instead.
@@ -196,7 +196,7 @@ bootstrap:
 
 # Encrypts what the control plane has to read back, second-factor seeds and
 # channel tokens, with AES-256-GCM. Left empty they are stored as they are.
-#   kubectl create secret generic sirius-secrets-key --from-literal=key="$(openssl rand -base64 32)"
+#   kubectl create secret generic phoenix-secrets-key --from-literal=key="$(openssl rand -base64 32)"
 # Keep a copy apart from the database backups: without it they cannot be read.
 secretsKey:
   existingSecret: ""

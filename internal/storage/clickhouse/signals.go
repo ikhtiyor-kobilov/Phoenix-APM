@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/playbook"
 )
 
 // The queries behind incident engineering.

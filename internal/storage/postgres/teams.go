@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Teams, their members, and the services they may see. The three tables are

@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"sort"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Applications: services grouped the way a team ships them.

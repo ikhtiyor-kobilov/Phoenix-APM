@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/sirius-io/sirius/internal/storage/migrate"
+	"github.com/phoenix-io/phoenix/internal/storage/migrate"
 )
 
 // migrator adapts a pgx pool to migrate.Driver.

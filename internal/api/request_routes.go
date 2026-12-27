@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // handleRequestSummary breaks a window's requests down into the grades an

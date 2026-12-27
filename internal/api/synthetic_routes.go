@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/synthetic"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/synthetic"
 )
 
-// Synthetic checks: URLs SIRIUS asks on a schedule. Read and written with the
+// Synthetic checks: URLs Phoenix asks on a schedule. Read and written with the
 // alert permissions, because a check exists to be alerted on.
 
 // SyntheticChecks is the store behind the endpoints.

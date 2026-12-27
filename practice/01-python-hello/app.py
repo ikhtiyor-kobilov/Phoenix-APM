@@ -8,7 +8,7 @@ app = Flask(__name__)
 
 @app.get("/")
 def index():
-    return jsonify(message="salom, SIRIUS")
+    return jsonify(message="salom, Phoenix")
 
 
 @app.get("/users/<int:user_id>")

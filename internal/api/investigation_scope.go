@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/intelligence/rca"
-	"github.com/sirius-io/sirius/internal/investigate"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/intelligence/rca"
+	"github.com/phoenix-io/phoenix/internal/investigate"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The worker investigates an incident over the whole estate, because a cause is

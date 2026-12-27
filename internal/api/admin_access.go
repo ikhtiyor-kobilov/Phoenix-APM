@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Who sees what. A role says what somebody may do; on top of it, one account can

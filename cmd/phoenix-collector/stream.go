@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/pipeline"
-	"github.com/sirius-io/sirius/internal/telemetry"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/pipeline"
+	"github.com/phoenix-io/phoenix/internal/telemetry"
 )
 
 // stream is one signal's pipeline: its own ring buffer, its own write-ahead log

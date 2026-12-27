@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/api"
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/api"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // A caller scoped to some services changes nothing about the others: not

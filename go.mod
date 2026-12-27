@@ -1,4 +1,4 @@
-module github.com/sirius-io/sirius
+module github.com/phoenix-io/phoenix
 
 go 1.26.12
 

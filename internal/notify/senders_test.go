@@ -51,8 +51,8 @@ func TestARedirectElsewhereIsAPermanentFailureThatSaysSo(t *testing.T) {
 }
 
 func TestMailTextKeepsATitleOutOfTheHeaders(t *testing.T) {
-	raw, err := mailText("sirius@example.com", []string{"a@example.com", "b@example.com"}, Message{
-		Title: "checkout\r\nBcc: everyone@example.com", Body: "Xatolar o‘sdi — ошибки = 5%", URL: "https://sirius.example.com/x",
+	raw, err := mailText("phoenix@example.com", []string{"a@example.com", "b@example.com"}, Message{
+		Title: "checkout\r\nBcc: everyone@example.com", Body: "Xatolar o‘sdi — ошибки = 5%", URL: "https://phoenix.example.com/x",
 	}, time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestEmailTalksToARealServer(t *testing.T) {
 
 	host, port, _ := net.SplitHostPort(listener.Addr().String())
 	err = NewEmailSender().Send(context.Background(), Channel{Config: map[string]any{
-		"host": host, "port": port, "from": "sirius@example.com", "to": "a@example.com",
+		"host": host, "port": port, "from": "phoenix@example.com", "to": "a@example.com",
 	}}, Message{Title: "Test", Body: "hello"})
 	if err != nil {
 		t.Fatal(err)

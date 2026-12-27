@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/intelligence/baseline"
-	"github.com/sirius-io/sirius/internal/intelligence/changepoint"
-	"github.com/sirius-io/sirius/internal/intelligence/correlate"
+	"github.com/phoenix-io/phoenix/internal/intelligence/baseline"
+	"github.com/phoenix-io/phoenix/internal/intelligence/changepoint"
+	"github.com/phoenix-io/phoenix/internal/intelligence/correlate"
 )
 
 /*

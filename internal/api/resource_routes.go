@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/intelligence/resource"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/intelligence/resource"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Resources reads what each service holds of its machine, from the metric

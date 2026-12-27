@@ -1,4 +1,4 @@
-// Package api serves the SIRIUS read API over HTTP.
+// Package api serves the Phoenix read API over HTTP.
 //
 // Transport is REST and JSON. The console is the only consumer, and a
 // developer being able to curl an endpoint during an incident is worth more
@@ -16,17 +16,17 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/ingest"
-	"github.com/sirius-io/sirius/internal/investigate"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
-	"github.com/sirius-io/sirius/internal/playbook"
-	"github.com/sirius-io/sirius/internal/source"
-	"github.com/sirius-io/sirius/internal/synthetic"
-	"github.com/sirius-io/sirius/internal/telemetry"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/ingest"
+	"github.com/phoenix-io/phoenix/internal/investigate"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/source"
+	"github.com/phoenix-io/phoenix/internal/synthetic"
+	"github.com/phoenix-io/phoenix/internal/telemetry"
 )
 
 // Store is the read side the API depends on.
@@ -106,7 +106,7 @@ type Purger interface {
 	PurgeTables() []string
 }
 
-// Provisioned is what SIRIUS wrote for a service itself — the objective and
+// Provisioned is what Phoenix wrote for a service itself — the objective and
 // rules discovery creates when it first sees one. Optional, and used by exactly
 // one route: a purge erases the service, and leaving behind rules that watch a
 // name nothing will ever report under again is the registry disagreeing with
@@ -283,7 +283,7 @@ type Options struct {
 
 	// Auth resolves credentials. It is optional, and a nil one serves every
 	// route unauthenticated — which is what the existing handler tests and
-	// SIRIUS_AUTH_ENABLED=false rely on. Whether identity is actually enforced
+	// PHOENIX_AUTH_ENABLED=false rely on. Whether identity is actually enforced
 	// is the Authenticator's own configuration, so there is one answer to
 	// "is auth on" rather than two that can disagree.
 	Auth *auth.Authenticator
@@ -662,7 +662,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 				// Without this the console cannot send its session cookie to an
 				// API on another origin, which is exactly the development setup.
 				// Only for an origin that was named: with "*" it would let any
-				// page a signed-in person opens read SIRIUS as them.
+				// page a signed-in person opens read Phoenix as them.
 				w.Header().Set("Access-Control-Allow-Credentials", "true")
 			}
 			w.Header().Add("Vary", "Origin")

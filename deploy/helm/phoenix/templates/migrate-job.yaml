@@ -2,9 +2,9 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "sirius.fullname" . }}-migrate-{{ .Release.Revision }}
+  name: {{ include "phoenix.fullname" . }}-migrate-{{ .Release.Revision }}
   labels:
-    {{- include "sirius.labels" . | nindent 4 }}
+    {{- include "phoenix.labels" . | nindent 4 }}
     app.kubernetes.io/component: migrate
   annotations:
     # Before the Deployments, on install and upgrade both. The migrations here
@@ -20,7 +20,7 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: {{ include "sirius.name" . }}
+        app.kubernetes.io/name: {{ include "phoenix.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: migrate
     spec:
@@ -38,11 +38,11 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: migrate
-          image: {{ include "sirius.image" . | quote }}
+          image: {{ include "phoenix.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.containerSecurityContext | nindent 12 }}
           args: ["migrate"]
           env:
-            {{- include "sirius.env" . | nindent 12 }}
+            {{- include "phoenix.env" . | nindent 12 }}
 {{- end }}

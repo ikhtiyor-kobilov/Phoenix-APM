@@ -1,4 +1,4 @@
-// Package secretbox encrypts the few secrets SIRIUS has to be able to read
+// Package secretbox encrypts the few secrets Phoenix has to be able to read
 // back: a second factor's seed and a notification channel's token.
 //
 // Passwords, sessions and API keys are hashed, so a copy of the database gives
@@ -25,9 +25,9 @@ const keyBytes = 32
 
 var (
 	// ErrNoKey is a sealed value read by a server that was given no key.
-	ErrNoKey = errors.New("the stored secret is encrypted and SIRIUS_SECRETS_KEY is not set")
+	ErrNoKey = errors.New("the stored secret is encrypted and PHOENIX_SECRETS_KEY is not set")
 	// ErrWrongKey is a sealed value none of the given keys opens.
-	ErrWrongKey = errors.New("the stored secret was encrypted with a key that is not in SIRIUS_SECRETS_KEY")
+	ErrWrongKey = errors.New("the stored secret was encrypted with a key that is not in PHOENIX_SECRETS_KEY")
 )
 
 // Box seals with its first key and opens with any of them, which is how a key

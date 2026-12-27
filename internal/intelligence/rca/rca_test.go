@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/intelligence/rca"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/rca"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 var (

@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/parallel"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/parallel"
 )
 
 // ErrNotFound means the store holds nothing for the identifier asked about.

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Administration: users, keys, teams, invitations and the audit trail. Phase 10

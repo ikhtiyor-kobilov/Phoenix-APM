@@ -29,9 +29,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-ch() { docker exec drill-ch clickhouse-client -u sirius --password sirius_dev -q "$1"; }
-stored() { ch "SELECT count(), uniqExact(span_id) FROM sirius.spans WHERE service_name='$1'"; }
-rolled() { ch "SELECT sum(calls) FROM sirius.service_ops_1m WHERE service_name='$1'"; }
+ch() { docker exec drill-ch clickhouse-client -u phoenix --password phoenix_dev -q "$1"; }
+stored() { ch "SELECT count(), uniqExact(span_id) FROM phoenix.spans WHERE service_name='$1'"; }
+rolled() { ch "SELECT sum(calls) FROM phoenix.service_ops_1m WHERE service_name='$1'"; }
 
 check() { # name want got
   if [ "$2" = "$3" ]; then echo "  ok    $1: $3"; else echo "  FAIL  $1: want $2, got $3"; FAILED=1; fi
@@ -39,10 +39,10 @@ check() { # name want got
 
 start_collector() {
   docker run -d --name drill-collector --network $NET -p "127.0.0.1:$PORT:4318" \
-    -v "$ROOT/bin/sirius-collector:/sirius-collector:ro" -v drill-wal:/wal \
-    -e SIRIUS_CLICKHOUSE_ADDR=drill-ch:9000 -e SIRIUS_POSTGRES_HOST=drill-pg -e SIRIUS_POSTGRES_PORT=5432 \
-    -e SIRIUS_WAL_DIR=/wal -e SIRIUS_AUTH_ENABLED=false -e SIRIUS_RING_BUFFER_SIZE=$RING \
-    -e SIRIUS_BATCH_FLUSH_TIMEOUT=10s alpine:3.20 /sirius-collector >/dev/null
+    -v "$ROOT/bin/phoenix-collector:/phoenix-collector:ro" -v drill-wal:/wal \
+    -e PHOENIX_CLICKHOUSE_ADDR=drill-ch:9000 -e PHOENIX_POSTGRES_HOST=drill-pg -e PHOENIX_POSTGRES_PORT=5432 \
+    -e PHOENIX_WAL_DIR=/wal -e PHOENIX_AUTH_ENABLED=false -e PHOENIX_RING_BUFFER_SIZE=$RING \
+    -e PHOENIX_BATCH_FLUSH_TIMEOUT=10s alpine:3.20 /phoenix-collector >/dev/null
   for _ in $(seq 1 30); do curl -sf "$URL/health" >/dev/null && return; sleep 1; done
   echo "collector did not start"; docker logs drill-collector | tail; exit 1
 }
@@ -51,15 +51,15 @@ cleanup
 echo "== setup: throwaway stores, migrations, a collector built from this checkout"
 docker network create $NET >/dev/null
 docker volume create drill-wal >/dev/null
-docker run -d --name drill-ch --network $NET -e CLICKHOUSE_USER=sirius -e CLICKHOUSE_PASSWORD=sirius_dev \
-  -e CLICKHOUSE_DB=sirius -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 --tmpfs /var/lib/clickhouse "$CH_IMAGE" >/dev/null
-docker run -d --name drill-pg --network $NET -e POSTGRES_USER=sirius -e POSTGRES_PASSWORD=sirius_dev \
-  -e POSTGRES_DB=sirius --tmpfs /var/lib/postgresql/data "$PG_IMAGE" >/dev/null
+docker run -d --name drill-ch --network $NET -e CLICKHOUSE_USER=phoenix -e CLICKHOUSE_PASSWORD=phoenix_dev \
+  -e CLICKHOUSE_DB=phoenix -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 --tmpfs /var/lib/clickhouse "$CH_IMAGE" >/dev/null
+docker run -d --name drill-pg --network $NET -e POSTGRES_USER=phoenix -e POSTGRES_PASSWORD=phoenix_dev \
+  -e POSTGRES_DB=phoenix --tmpfs /var/lib/postgresql/data "$PG_IMAGE" >/dev/null
 for _ in $(seq 1 60); do ch "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
 docker run --rm --network $NET -v "$ROOT:/src" -w /src -e CGO_ENABLED=0 \
-  -e SIRIUS_CLICKHOUSE_ADDR=drill-ch:9000 -e SIRIUS_POSTGRES_HOST=drill-pg -e SIRIUS_POSTGRES_PORT=5432 \
-  -v sirius-gocache:/root/.cache -v sirius-gomod:/go/pkg/mod "$GO_IMAGE" \
-  sh -c 'go build -o bin/sirius-collector ./cmd/sirius-collector && go run ./cmd/sirius migrate' >/dev/null
+  -e PHOENIX_CLICKHOUSE_ADDR=drill-ch:9000 -e PHOENIX_POSTGRES_HOST=drill-pg -e PHOENIX_POSTGRES_PORT=5432 \
+  -v phoenix-gocache:/root/.cache -v phoenix-gomod:/go/pkg/mod "$GO_IMAGE" \
+  sh -c 'go build -o bin/phoenix-collector ./cmd/phoenix-collector && go run ./cmd/phoenix migrate' >/dev/null
 start_collector
 
 echo "== 1. ClickHouse stops answering mid-ingest, then comes back"
@@ -74,7 +74,7 @@ echo "== 2. the collector is SIGKILLed while ClickHouse is down"
 echo "   expect: everything except the ring buffer ($RING spans) survives in the WAL; nothing twice"
 docker pause drill-ch >/dev/null
 $LOAD drill-2 2000 50 0.01 100000 >/dev/null
-sleep 15   # past SIRIUS_BATCH_FLUSH_TIMEOUT: the hung insert's batch is on disk now
+sleep 15   # past PHOENIX_BATCH_FLUSH_TIMEOUT: the hung insert's batch is on disk now
 docker kill -s KILL drill-collector >/dev/null; docker rm drill-collector >/dev/null
 docker unpause drill-ch >/dev/null
 start_collector; sleep 25

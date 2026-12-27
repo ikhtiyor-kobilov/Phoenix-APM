@@ -1,4 +1,4 @@
--- SIRIUS control plane. Low-volume, strongly-relational state that does not
+-- Phoenix control plane. Low-volume, strongly-relational state that does not
 -- belong in ClickHouse: identity, configuration, and the change log that
 -- Change Intelligence joins against.
 

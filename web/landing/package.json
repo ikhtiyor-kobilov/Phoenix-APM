@@ -1,9 +1,9 @@
 {
-  "name": "sirius-landing",
+  "name": "phoenix-landing",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SIRIUS landing: the static marketing site.",
+  "description": "Phoenix landing: the static marketing site.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

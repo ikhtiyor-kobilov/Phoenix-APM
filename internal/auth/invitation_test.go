@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 func TestInviteMintsASingleUseToken(t *testing.T) {

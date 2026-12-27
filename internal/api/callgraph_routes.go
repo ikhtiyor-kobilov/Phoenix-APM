@@ -3,9 +3,9 @@ package api
 import (
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/analysis/callgraph"
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/analysis/callgraph"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The transaction snapshot: a trace as a call tree, and the code that is

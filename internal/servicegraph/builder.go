@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Options configures a Builder.

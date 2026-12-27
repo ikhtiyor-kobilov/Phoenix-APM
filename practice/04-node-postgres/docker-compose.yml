@@ -15,7 +15,7 @@ services:
       OTEL_NODE_DISABLED_INSTRUMENTATIONS: fs,dns
     ports:
       - "127.0.0.1:8104:3000"
-    networks: [default, sirius]
+    networks: [default, phoenix]
     depends_on:
       db: { condition: service_healthy }
 
@@ -49,6 +49,6 @@ volumes:
   pgdata:
 
 networks:
-  sirius:
+  phoenix:
     external: true
-    name: sirius_default
+    name: phoenix_default

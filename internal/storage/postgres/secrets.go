@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/sirius-io/sirius/internal/secretbox"
+	"github.com/phoenix-io/phoenix/internal/secretbox"
 )
 
 // Where a sealed value lives, authenticated with it. A channel is saved before

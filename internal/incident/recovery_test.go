@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestPlanRecoveryComparesTheHourBeforeWithTheMinutesAfterTheFix(t *testing.T) {

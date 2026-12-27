@@ -22,16 +22,16 @@ describe('streamHealth', () => {
   const stream = (values: Record<string, number>, at = '2026-10-20T11:59:30Z'): PipelineStream => ({ instance: 'c1', stream: 'spans', at, values })
 
   it('is critical on loss, warn under pressure, idle when the collector stopped reporting', () => {
-    expect(streamHealth(stream({ 'sirius.pipeline.accepted': 9 }), now)).toBe('ok')
-    expect(streamHealth(stream({ 'sirius.pipeline.dropped': 1 }), now)).toBe('warn')
-    expect(streamHealth(stream({ 'sirius.pipeline.lost': 1, 'sirius.pipeline.dropped': 1 }), now)).toBe('critical')
-    expect(streamHealth(stream({ 'sirius.pipeline.wal_corrupt': 1 }), now)).toBe('critical')
-    expect(streamHealth(stream({ 'sirius.pipeline.lost': 1 }, '2026-10-20T11:50:00Z'), now)).toBe('idle')
+    expect(streamHealth(stream({ 'phoenix.pipeline.accepted': 9 }), now)).toBe('ok')
+    expect(streamHealth(stream({ 'phoenix.pipeline.dropped': 1 }), now)).toBe('warn')
+    expect(streamHealth(stream({ 'phoenix.pipeline.lost': 1, 'phoenix.pipeline.dropped': 1 }), now)).toBe('critical')
+    expect(streamHealth(stream({ 'phoenix.pipeline.wal_corrupt': 1 }), now)).toBe('critical')
+    expect(streamHealth(stream({ 'phoenix.pipeline.lost': 1 }, '2026-10-20T11:50:00Z'), now)).toBe('idle')
   })
 })
 
 describe('diskHealth and poolHealth', () => {
-  it('flag the points past which SIRIUS itself is in trouble', () => {
+  it('flag the points past which Phoenix itself is in trouble', () => {
     expect(diskHealth(50, 100)).toBe('ok')
     expect(diskHealth(15, 100)).toBe('warn')
     expect(diskHealth(5, 100)).toBe('critical')

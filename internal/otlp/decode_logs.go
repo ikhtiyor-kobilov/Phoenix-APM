@@ -3,9 +3,9 @@ package otlp
 import (
 	logsv1 "go.opentelemetry.io/proto/otlp/logs/v1"
 
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/logs"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/logs"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // DecodeLogs flattens OTLP resource logs into domain log records.

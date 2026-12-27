@@ -3,7 +3,7 @@ package model_test
 import (
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The ladder the rollups keep their counts against, in milliseconds. Same

@@ -9,7 +9,7 @@ import (
 	"github.com/open-telemetry/opamp-go/protobufs"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestOnlyTheOfferedValuesAreAccepted(t *testing.T) {

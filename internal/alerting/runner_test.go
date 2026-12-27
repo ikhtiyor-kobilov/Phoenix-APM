@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 // --- fakes -------------------------------------------------------------------
@@ -161,7 +161,7 @@ func newHarness(t *testing.T, rules []alerting.Rule, opts func(*alerting.RunnerO
 			Senders: []notify.Sender{sender}, Logger: logger, Sleep: func(time.Duration) {},
 		}),
 		Logger:     logger,
-		ConsoleURL: func(context.Context) string { return "https://sirius.example" },
+		ConsoleURL: func(context.Context) string { return "https://phoenix.example" },
 		Now:        func() time.Time { return now },
 	}
 	if opts != nil {

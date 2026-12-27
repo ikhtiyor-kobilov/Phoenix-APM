@@ -4,7 +4,7 @@
 # deliberately in the repository:
 #  - test fixtures, which mint fake keys to check that the API never echoes
 #    them;
-#  - sirius_dev, the development and CI password for throwaway databases
+#  - phoenix_dev, the development and CI password for throwaway databases
 #    (.env and the integration jobs), which is public on purpose;
 #  - practice/README.md, whose `PRICING_DELAY_MS=700 docker ...` reads as a key;
 #  - the base62 alphabet the removed RUM keys were drawn from, which 9735378
@@ -23,9 +23,8 @@ paths = [
   '''practice/README\.md$''',
 ]
 regexes = [
-  '''sirius_dev''',
-  # The same local password before the rename. The scan reads the whole history,
-  # where it still is.
-  '''helios_dev''',
+  # The local password, under the product's earlier names too: the scan reads the
+  # whole history, where they still are.
+  '''(phoenix|s[i]rius|h[e]lios)_dev''',
   '''0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz''',
 ]

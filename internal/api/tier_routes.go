@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // TierNodesStore is the per-service instance health the flow map rings each

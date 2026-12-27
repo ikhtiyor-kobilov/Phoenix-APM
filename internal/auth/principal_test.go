@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 func TestPrincipalCan_UserIsDecidedByRoleAlone(t *testing.T) {

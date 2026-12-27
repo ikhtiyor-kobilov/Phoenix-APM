@@ -9,11 +9,11 @@
   brings its own, and a second copy would be a second, disconnected SDK.
 
     mvn -q package
-    # -> target/sirius-inferred-spans.jar
+    # -> target/phoenix-inferred-spans.jar
 
   Then (docs/ulanish/java.md, "Metod darajasi"):
 
-    OTEL_JAVAAGENT_EXTENSIONS=/otel/sirius-inferred-spans.jar
+    OTEL_JAVAAGENT_EXTENSIONS=/otel/phoenix-inferred-spans.jar
     OTEL_INFERRED_SPANS_ENABLED=true
     OTEL_INFERRED_SPANS_INCLUDED_CLASSES=com.example.*
 -->
@@ -22,8 +22,8 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>io.sirius</groupId>
-  <artifactId>sirius-inferred-spans</artifactId>
+  <groupId>io.phoenix</groupId>
+  <artifactId>phoenix-inferred-spans</artifactId>
   <version>1.0.0</version>
   <packaging>jar</packaging>
 
@@ -41,7 +41,7 @@
   </dependencies>
 
   <build>
-    <finalName>sirius-inferred-spans</finalName>
+    <finalName>phoenix-inferred-spans</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

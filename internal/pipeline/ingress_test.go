@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func newIngress(t *testing.T, capacity int, walMax int64) *Ingress[model.Span] {

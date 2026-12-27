@@ -2,11 +2,11 @@ package api
 
 import (
 	"errors"
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/investigate"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/investigate"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/playbook"
 	"net/http"
 )
 

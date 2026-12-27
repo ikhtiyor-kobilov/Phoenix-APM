@@ -12,9 +12,9 @@ describe('recent pages', () => {
   })
 
   it('survives storage that holds nonsense', () => {
-    window.localStorage.setItem('sirius.recent', '{"not":"a list"}')
+    window.localStorage.setItem('phoenix.recent', '{"not":"a list"}')
     expect(readRecent()).toEqual([])
-    window.localStorage.setItem('sirius.recent', 'not json')
+    window.localStorage.setItem('phoenix.recent', 'not json')
     expect(readRecent()).toEqual([])
   })
 })

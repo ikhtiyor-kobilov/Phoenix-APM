@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Root-cause scoring.

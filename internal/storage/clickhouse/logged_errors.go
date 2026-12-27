@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/playbook"
 )
 
 // Errors a service logged, where no span said it failed.
@@ -15,7 +15,7 @@ import (
 // A request can answer 200 and still write `ERROR payment declined` to its
 // log; a worker with no trace at all can log nothing else. A classic APM counts
 // an ERROR or FATAL line as an error of its own, inside a business transaction
-// or outside one, and lists it beside the exceptions. Sirius does the same:
+// or outside one, and lists it beside the exceptions. Phoenix does the same:
 // such a line is a row on the errors page, grouped by service, logger,
 // exception type and the line's shape, and named by what the line said.
 //

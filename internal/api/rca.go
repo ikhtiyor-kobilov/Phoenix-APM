@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/intelligence/rca"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/rca"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // maxRequestBody bounds what a POST may send. The RCA request is a handful of

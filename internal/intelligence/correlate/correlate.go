@@ -10,7 +10,7 @@ package correlate
 import (
 	"math"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // minPairs is the fewest aligned buckets that make a correlation meaningful.

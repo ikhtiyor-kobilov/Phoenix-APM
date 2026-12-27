@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // A store the whole pipeline can be driven through without a database.

@@ -8,7 +8,7 @@ describe('monogram', () => {
   })
 
   it('leaves the domain out of an address', () => {
-    expect(monogram('admin@sirius.local')).toBe('AD')
+    expect(monogram('admin@phoenix.local')).toBe('AD')
     expect(monogram('nodira.karimova@example.com')).toBe('NK')
   })
 

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Exceptions is the errors page's second view, as a classic APM's Exceptions

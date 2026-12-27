@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // permAny marks a route that needs a principal but no particular permission.

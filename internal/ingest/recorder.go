@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/otlp"
+	"github.com/phoenix-io/phoenix/internal/otlp"
 )
 
 // Recorder aggregates ingest outcomes in memory and flushes them on a timer.

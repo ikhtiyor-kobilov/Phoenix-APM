@@ -14,7 +14,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 const (

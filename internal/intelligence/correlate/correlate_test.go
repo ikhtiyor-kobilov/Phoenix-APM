@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/intelligence/correlate"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/correlate"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 var start = time.Date(2026, 9, 2, 14, 0, 0, 0, time.UTC)

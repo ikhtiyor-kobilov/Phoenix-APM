@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/ingest"
+	"github.com/phoenix-io/phoenix/internal/ingest"
 )
 
 // Ingest counters. One row per key, service and outcome, updated in place —

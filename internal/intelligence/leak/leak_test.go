@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/intelligence/leak"
+	"github.com/phoenix-io/phoenix/internal/intelligence/leak"
 )
 
 var start = time.Date(2026, 10, 30, 12, 0, 0, 0, time.UTC)

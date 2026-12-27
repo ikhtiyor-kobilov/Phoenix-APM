@@ -11,7 +11,7 @@ import './login.css'
 
 /*
  * The page an invited person lands on, drawn as the sign-in page is: it is the
- * first screen of SIRIUS they see and the next one is that.
+ * first screen of Phoenix they see and the next one is that.
  *
  * It sits outside the auth guard, because the whole point is that they do not
  * have an account yet. Accepting creates the account and sends them to the
@@ -65,7 +65,7 @@ export function AcceptInvitation() {
       <section className="login-panel">
         <div className="login-brand">
           <BrandMark />
-          <span className="brand-name">SIRIUS</span>
+          <span className="brand-name">Phoenix</span>
         </div>
 
         <div className="login-body">

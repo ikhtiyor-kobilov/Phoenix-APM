@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func detailFilter() model.TransactionDetailFilter {
@@ -18,7 +18,7 @@ func detailFilter() model.TransactionDetailFilter {
 }
 
 func TestTransactionSample_IsNamedTheWayTheRollupNames(t *testing.T) {
-	sql, args := transactionSampleSQL("sirius", detailFilter())
+	sql, args := transactionSampleSQL("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 
 	// The name the caller passed came out of the rollup, which stores the
@@ -41,14 +41,14 @@ func TestTransactionSample_IsNamedTheWayTheRollupNames(t *testing.T) {
 func TestTransactionSample_IsAlwaysBounded(t *testing.T) {
 	f := detailFilter()
 	f.Sample = 1_000_000
-	sql, _ := transactionSampleSQL("sirius", f)
+	sql, _ := transactionSampleSQL("phoenix", f)
 	if !strings.Contains(sql, "LIMIT 2000") {
 		t.Errorf("an absurd sample is not clamped:\n%s", sql)
 	}
 }
 
 func TestBuildTransactionHotspotsQuery_SubtractsTheChildren(t *testing.T) {
-	sql, args := buildTransactionHotspotsQuery("sirius", detailFilter())
+	sql, args := buildTransactionHotspotsQuery("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 
 	// Inclusive time ranks the entry point first every time, because a
@@ -68,7 +68,7 @@ func TestBuildTransactionHotspotsQuery_SubtractsTheChildren(t *testing.T) {
 }
 
 func TestBuildTransactionHotspotsQuery_WidensTheSpanScanEitherSide(t *testing.T) {
-	sql, args := buildTransactionHotspotsQuery("sirius", detailFilter())
+	sql, args := buildTransactionHotspotsQuery("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 
 	// Traces are sampled by when they started. Their spans finish later, and
@@ -86,9 +86,9 @@ func TestBuildTransactionHotspotsQuery_WidensTheSpanScanEitherSide(t *testing.T)
 }
 
 func TestBuildTransactionSnapshotsQuery_AsksTwoDifferentQuestions(t *testing.T) {
-	failed, args := buildTransactionSnapshotsQuery("sirius", detailFilter(), model.SnapshotFailed)
+	failed, args := buildTransactionSnapshotsQuery("phoenix", detailFilter(), model.SnapshotFailed)
 	assertBindable(t, failed, args)
-	slowest, args := buildTransactionSnapshotsQuery("sirius", detailFilter(), model.SnapshotSlowest)
+	slowest, args := buildTransactionSnapshotsQuery("phoenix", detailFilter(), model.SnapshotSlowest)
 	assertBindable(t, slowest, args)
 
 	// "Show me one that broke" is answered by the most recent failure, not by

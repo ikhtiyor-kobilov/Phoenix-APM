@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/api"
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/api"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 // The incident-engineering endpoints, tested for what an API can get wrong:

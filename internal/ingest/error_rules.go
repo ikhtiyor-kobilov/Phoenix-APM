@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/otlp"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/otlp"
 )
 
 // ErrorRuleSource is where the error detection rules are kept.

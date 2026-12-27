@@ -12,9 +12,9 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/ingest"
-	"github.com/sirius-io/sirius/internal/otlp"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/ingest"
+	"github.com/phoenix-io/phoenix/internal/otlp"
 )
 
 func callUnary(t *testing.T, opts ingest.GuardOptions, md metadata.MD) (reached bool, prefix string, err error) {
@@ -65,7 +65,7 @@ func TestUnaryGuardRefusesAnonymousCallsWhenAKeyIsRequired(t *testing.T) {
 func TestUnaryGuardReadsBothHeaders(t *testing.T) {
 	for _, md := range []metadata.MD{
 		metadata.Pairs("authorization", "Bearer "+testKey),
-		metadata.Pairs("x-sirius-api-key", testKey),
+		metadata.Pairs("x-phoenix-api-key", testKey),
 	} {
 		reached, prefix, err := callUnary(t, ingest.GuardOptions{
 			Required: true, Resolver: ingestPrincipal(auth.Quota{}),

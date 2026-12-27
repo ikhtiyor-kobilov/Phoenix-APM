@@ -3,7 +3,7 @@ package investigate
 import (
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // How often the engine is right, measured over the scenarios whose answer was

@@ -8,9 +8,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/notify"
-	"github.com/sirius-io/sirius/internal/telemetry"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/telemetry"
 )
 
 // routeStats is what this process has answered, route by route, since it
@@ -112,7 +112,7 @@ type deliverySummary struct {
 	LastError   string     `json:"last_error,omitempty"`
 }
 
-// handleSystem is SIRIUS's account of itself: is it ready, are its loops
+// handleSystem is Phoenix's account of itself: is it ready, are its loops
 // succeeding, how full is its storage, how busy is its control plane, how
 // fast is its API.
 //

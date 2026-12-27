@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func seedApplications(t *testing.T, h *authHarness) {

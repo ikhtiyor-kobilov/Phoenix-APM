@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // A database's own activity: its wait states and its top statements with

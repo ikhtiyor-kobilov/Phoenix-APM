@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 var t0 = time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)

@@ -84,7 +84,7 @@ function renderPage(page: React.ReactNode) {
 }
 
 beforeEach(() => {
-  document.cookie = 'sirius_csrf=csrf-value'
+  document.cookie = 'phoenix_csrf=csrf-value'
 })
 
 afterEach(() => {
@@ -157,9 +157,9 @@ describe('withdrawing an invitation', () => {
 
 describe('settings', () => {
   const settings = {
-    instance_name: 'SIRIUS',
-    otlp_http_endpoint: 'https://sirius.example.com:4318',
-    otlp_grpc_endpoint: 'sirius.example.com:4317',
+    instance_name: 'Phoenix',
+    otlp_http_endpoint: 'https://phoenix.example.com:4318',
+    otlp_grpc_endpoint: 'phoenix.example.com:4317',
     default_environment: 'production',
     retention: { raw_days: 7, rollup_days: 30 },
   }
@@ -223,7 +223,7 @@ describe('settings', () => {
 
     const name = await screen.findByRole('textbox', { name: 'Instance name' })
     await user.click(screen.getByRole('button', { name: 'Reset Instance name to its default' }))
-    expect(name).toHaveValue('SIRIUS')
+    expect(name).toHaveValue('Phoenix')
     expect(screen.getByText('1 unsaved change')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /discard/i }))
     expect(name).toHaveValue('Acme')

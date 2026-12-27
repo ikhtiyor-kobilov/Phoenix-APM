@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 var now = time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC)

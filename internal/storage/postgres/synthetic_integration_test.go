@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	pgstore "github.com/sirius-io/sirius/internal/storage/postgres"
-	"github.com/sirius-io/sirius/internal/synthetic"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	pgstore "github.com/phoenix-io/phoenix/internal/storage/postgres"
+	"github.com/phoenix-io/phoenix/internal/synthetic"
 )
 
 func TestSynthetic_ChecksResultsSummariesAndAvailability(t *testing.T) {

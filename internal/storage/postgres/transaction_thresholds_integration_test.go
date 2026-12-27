@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	pgstore "github.com/sirius-io/sirius/internal/storage/postgres"
+	"github.com/phoenix-io/phoenix/internal/model"
+	pgstore "github.com/phoenix-io/phoenix/internal/storage/postgres"
 )
 
 func TestTransactionThresholds_SetReplaceAndDelete(t *testing.T) {

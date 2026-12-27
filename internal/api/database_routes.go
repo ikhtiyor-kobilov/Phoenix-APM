@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/causal"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // DatabaseReads is what the databases view needs on top of the store: the

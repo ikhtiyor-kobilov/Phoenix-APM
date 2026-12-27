@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/notify"
-	"github.com/sirius-io/sirius/internal/secretbox"
-	"github.com/sirius-io/sirius/internal/storage/migrate"
-	pgstore "github.com/sirius-io/sirius/internal/storage/postgres"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/secretbox"
+	"github.com/phoenix-io/phoenix/internal/storage/migrate"
+	pgstore "github.com/phoenix-io/phoenix/internal/storage/postgres"
 )
 
 // secretsDatabase is a database of its own: sealing rewrites every row there
@@ -27,7 +27,7 @@ func secretsDatabase(t *testing.T) config.PostgresConfig {
 	t.Helper()
 	ctx := context.Background()
 	admin := connectClient(t)
-	name := fmt.Sprintf("sirius_secrets_%d", time.Now().UnixNano())
+	name := fmt.Sprintf("phoenix_secrets_%d", time.Now().UnixNano())
 	if _, err := admin.Pool.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
 	}

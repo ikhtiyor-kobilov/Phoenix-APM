@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/playbook"
 )
 
 // The ten failure scenarios, each with an answer decided before the engine

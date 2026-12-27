@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 // Per-key ingest quotas.

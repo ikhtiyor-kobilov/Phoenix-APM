@@ -15,9 +15,9 @@ import (
 // because the console hard-codes the same three strings, and a mismatch is a
 // login that silently never sticks.
 const (
-	SessionCookie = "sirius_session"
-	CSRFCookie    = "sirius_csrf"
-	CSRFHeader    = "X-Sirius-CSRF"
+	SessionCookie = "phoenix_session"
+	CSRFCookie    = "phoenix_csrf"
+	CSRFHeader    = "X-Phoenix-CSRF"
 
 	bearerScheme = "Bearer "
 )

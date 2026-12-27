@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/i18n"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/i18n"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func singleAlert(rule alerting.Rule, state alerting.State) alerting.Group {

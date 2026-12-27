@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 // testParams keep the suite fast. Production uses DefaultParams, which is an

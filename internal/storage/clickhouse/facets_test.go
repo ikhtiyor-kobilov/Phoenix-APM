@@ -4,11 +4,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestBuildFacetsQuery_HasNoTimePredicate(t *testing.T) {
-	sql, args := buildFacetsQuery("sirius", model.TopologyFilter{Range: window})
+	sql, args := buildFacetsQuery("phoenix", model.TopologyFilter{Range: window})
 	assertBindable(t, sql, args)
 
 	// The language a service is written in is not a measurement over the map's
@@ -18,7 +18,7 @@ func TestBuildFacetsQuery_HasNoTimePredicate(t *testing.T) {
 		t.Errorf("facets are filtered by time:\n%s", sql)
 	}
 
-	scoped, args := buildFacetsQuery("sirius", model.TopologyFilter{Range: window, Environment: "production"})
+	scoped, args := buildFacetsQuery("phoenix", model.TopologyFilter{Range: window, Environment: "production"})
 	assertBindable(t, scoped, args)
 	if !strings.Contains(scoped, "deployment_env = ?") {
 		t.Errorf("environment is not applied:\n%s", scoped)

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/playbook"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/playbook"
 )
 
 // slowLookup is payment's lookup against postgres gone from 5ms to 340ms:

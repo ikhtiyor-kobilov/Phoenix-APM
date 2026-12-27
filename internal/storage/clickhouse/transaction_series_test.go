@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func seriesFilter() model.TransactionSeriesFilter {
@@ -17,10 +17,10 @@ func seriesFilter() model.TransactionSeriesFilter {
 }
 
 func TestBuildTransactionSeriesQuery_ReadsOneTransactionFromTheRollup(t *testing.T) {
-	sql, args := buildTransactionSeriesQuery("sirius", seriesFilter())
+	sql, args := buildTransactionSeriesQuery("phoenix", seriesFilter())
 	assertBindable(t, sql, args)
 
-	if !strings.Contains(sql, "FROM sirius.transactions_1m") {
+	if !strings.Contains(sql, "FROM phoenix.transactions_1m") {
 		t.Errorf("the series is not read from the rollup:\n%s", sql)
 	}
 	// Both halves of the name: two services can each have a GET /health.
@@ -72,7 +72,7 @@ func TestGradeTransactionPoints_UsesOneBaselineForEveryBucket(t *testing.T) {
 }
 
 func TestBuildTransactionsQuery_NarrowsToOneName(t *testing.T) {
-	sql, args := buildTransactionsQuery("sirius", model.TransactionFilter{
+	sql, args := buildTransactionsQuery("phoenix", model.TransactionFilter{
 		Range: window, Service: "checkout", Name: "POST /checkout",
 	})
 	assertBindable(t, sql, args)
@@ -82,7 +82,7 @@ func TestBuildTransactionsQuery_NarrowsToOneName(t *testing.T) {
 }
 
 func TestBuildTransactionFlowQuery_DrawsServiceAndBackendHops(t *testing.T) {
-	sql, args := buildTransactionFlowQuery("sirius", detailFilter())
+	sql, args := buildTransactionFlowQuery("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 
 	// A hop between services is a span whose parent is in another service.
@@ -117,7 +117,7 @@ func TestScaleEdge(t *testing.T) {
 }
 
 func TestBuildTransactionErrorsQuery_IsTheSampleNotTheWindow(t *testing.T) {
-	sql, args := buildTransactionErrorsQuery("sirius", detailFilter())
+	sql, args := buildTransactionErrorsQuery("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 	if !strings.Contains(sql, "status_code = 'error'") ||
 		!strings.Contains(sql, "trace_id IN (SELECT trace_id FROM sample)") {
@@ -136,7 +136,7 @@ func TestOperationsAreNamedTheWayTransactionsAre(t *testing.T) {
 	if !strings.Contains(errorClassColumns(model.TimeRange{}), normalized+" AS operation") {
 		t.Errorf("error classes group by the raw span name:\n%s", errorClassColumns(model.TimeRange{}))
 	}
-	sql, args := buildTransactionHotspotsQuery("sirius", detailFilter())
+	sql, args := buildTransactionHotspotsQuery("phoenix", detailFilter())
 	assertBindable(t, sql, args)
 	if !strings.Contains(sql, fmt.Sprintf(transactionNameExpr, "toString(s.span_name)")+" AS operation") {
 		t.Errorf("hotspots group by the raw span name:\n%s", sql)

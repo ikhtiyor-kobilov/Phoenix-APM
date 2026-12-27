@@ -23,7 +23,7 @@
 | `service.version` → git ref | ingest kaliti bor kishi | faqat oddiy belgilar, URL kodlash | shu loyihadagi boshqa refʼni oʻqish mumkin |
 | Sintetik URL | editor | faqat GET/HEAD, link-local taqiqlangan | ichki tarmoq manzillarini soʻray oladi: tekshiruvning vazifasi shu |
 | Agent boshqaruvi (OpAMP) | tarmoq | kalit, faqat ruxsat berilgan sozlamalar | — |
-| Baza nusxasi | backupʼni olgan kishi | fayl ruxsatlari, `SIRIUS_SECRETS_KEY` | kalit berilmasa sirlar ochiq |
+| Baza nusxasi | backupʼni olgan kishi | fayl ruxsatlari, `PHOENIX_SECRETS_KEY` | kalit berilmasa sirlar ochiq |
 | Tuzatish dvigateli | — | buyruq bajarilmaydi | — |
 
 ## OWASP Top 10 (2026-12-25)

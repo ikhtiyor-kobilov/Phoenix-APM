@@ -114,16 +114,17 @@ code {
   color: var(--fg);
   font-weight: 700;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
   font-size: 14px;
 }
 .wordmark:hover {
   text-decoration: none;
 }
 
-.wordmark-star {
+.wordmark-bird {
   width: 17px;
   height: 17px;
-  fill: var(--secondary-300);
+  fill: var(--accent-500);
 }
 
 .nav nav {

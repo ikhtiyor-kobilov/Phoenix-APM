@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/servicegraph"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/servicegraph"
 )
 
 // fakeEdgeSink records what the recorder tried to store.

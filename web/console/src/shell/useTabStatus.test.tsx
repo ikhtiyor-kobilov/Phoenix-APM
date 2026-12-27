@@ -44,18 +44,18 @@ const alertIcon = () => document.head.querySelector('link[rel="icon"][href="/fav
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  document.title = 'SIRIUS'
+  document.title = 'Phoenix'
 })
 
 it('puts the unresolved incidents on the tab, and takes them off again', async () => {
   respond(['incidents:read'], [{ id: 1 }, { id: 2 }])
   const { unmount } = renderHook(() => useTabStatus(), { wrapper })
 
-  await waitFor(() => expect(document.title).toBe('(2) SIRIUS'))
+  await waitFor(() => expect(document.title).toBe('(2) Phoenix'))
   expect(alertIcon()).not.toBeNull()
 
   unmount()
-  expect(document.title).toBe('SIRIUS')
+  expect(document.title).toBe('Phoenix')
   expect(alertIcon()).toBeNull()
 })
 
@@ -65,7 +65,7 @@ it('does not ask for incidents a reader may not see', async () => {
   await waitFor(() => expect(asked.some((url) => url.includes('/auth/me'))).toBe(true))
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(asked.some((url) => url.includes('/incidents'))).toBe(false)
-  expect(document.title).toBe('SIRIUS')
+  expect(document.title).toBe('Phoenix')
   expect(alertIcon()).toBeNull()
 })
 
@@ -85,9 +85,9 @@ it('pops up a desktop notification for an incident that opens while watching, no
   let open = [{ id: 1, title: 'old', severity: 'warning', status: 'open' }]
   respond(['incidents:read'], () => open)
   renderHook(() => useTabStatus(40), { wrapper })
-  await waitFor(() => expect(document.title).toBe('(1) SIRIUS'))
+  await waitFor(() => expect(document.title).toBe('(1) Phoenix'))
   open = [...open, { id: 2, title: 'Error rate on orders', severity: 'critical', status: 'open', service: 'orders' } as never]
   await waitFor(() => expect(shown).toHaveLength(1))
-  expect(shown[0]).toEqual({ title: 'SIRIUS: new critical incident', body: 'Error rate on orders — orders', tag: 'sirius-incident-2' })
+  expect(shown[0]).toEqual({ title: 'Phoenix: new critical incident', body: 'Error rate on orders — orders', tag: 'phoenix-incident-2' })
   window.localStorage.clear()
 })

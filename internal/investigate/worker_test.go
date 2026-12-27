@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 type fakeLock struct {

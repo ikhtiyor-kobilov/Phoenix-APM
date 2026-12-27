@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 // Two-step sign-in, for the signed-in person's own account. See auth/totp.go.

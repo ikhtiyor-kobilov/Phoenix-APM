@@ -1,4 +1,4 @@
-// Package synthetic runs HTTP checks from inside SIRIUS: availability that does
+// Package synthetic runs HTTP checks from inside Phoenix: availability that does
 // not depend on anybody using the service.
 //
 // Every other signal here is a by-product of real traffic, so a service nobody
@@ -21,7 +21,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/netguard"
+	"github.com/phoenix-io/phoenix/internal/netguard"
 )
 
 // Check is one URL asked on a schedule.
@@ -135,7 +135,7 @@ func (p *Prober) Probe(ctx context.Context, check Check) (result Result) {
 		result.Error = err.Error()
 		return result
 	}
-	req.Header.Set("User-Agent", "SIRIUS-synthetic/1")
+	req.Header.Set("User-Agent", "Phoenix-synthetic/1")
 	resp, err := p.client.Do(req)
 	if err != nil {
 		result.Error = describe(err)

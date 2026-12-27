@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/netguard"
+	"github.com/phoenix-io/phoenix/internal/netguard"
 )
 
 // The three channels that share one path: a rendered message, one request, one
@@ -74,7 +74,7 @@ func (s *SlackSender) Send(ctx context.Context, channel Channel, message Message
 
 	text := "*" + message.Title + "*\n" + message.Body
 	if message.URL != "" {
-		text += "\n<" + message.URL + "|Open in SIRIUS>"
+		text += "\n<" + message.URL + "|Open in Phoenix>"
 	}
 	return postJSON(ctx, s.client, "slack", endpoint, nil, map[string]any{"text": text})
 }

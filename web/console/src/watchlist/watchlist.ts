@@ -8,7 +8,7 @@
 /** Matches auth.MaxWatchlist on the server: past it the save is refused. */
 export const MAX_WATCHLIST = 50
 
-const STORAGE_KEY = 'sirius.watchlist'
+const STORAGE_KEY = 'phoenix.watchlist'
 
 /** Adds the name, or takes it away when it is already there. A new star goes
  *  last: the list reads in the order things were starred, so it does not

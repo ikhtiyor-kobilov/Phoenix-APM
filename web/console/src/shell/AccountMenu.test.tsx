@@ -102,7 +102,7 @@ describe('the account menu', () => {
   })
 
   /*
-   * With SIRIUS_AUTH_ENABLED=false there is nobody to be, but the language and
+   * With PHOENIX_AUTH_ENABLED=false there is nobody to be, but the language and
    * the build are still worth reaching — and offering a sign-out that cannot
    * sign anybody out is worse than not offering one.
    */

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func instance(id string, calls, errors uint64, p95 time.Duration) model.ServiceInstance {

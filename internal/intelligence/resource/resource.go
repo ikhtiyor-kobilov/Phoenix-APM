@@ -18,8 +18,8 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/sirius-io/sirius/internal/intelligence/leak"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/leak"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The finding codes.

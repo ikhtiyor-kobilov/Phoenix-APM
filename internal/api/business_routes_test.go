@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/api"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/api"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 type fakeBusiness struct{ filter model.BusinessFilter }

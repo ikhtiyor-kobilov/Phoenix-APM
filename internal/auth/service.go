@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Errors the API turns into status codes. They are distinguished here and
@@ -745,7 +745,7 @@ func (a *Authenticator) Config() config.AuthConfig { return a.cfg }
 
 // AnonymousPrincipal is what the middleware installs when authentication is
 // switched off. It is an owner so every route behaves exactly as it did before
-// this phase, which is what keeps SIRIUS_AUTH_ENABLED=false honest.
+// this phase, which is what keeps PHOENIX_AUTH_ENABLED=false honest.
 func AnonymousPrincipal() *Principal {
 	return &Principal{
 		Kind:        KindUser,

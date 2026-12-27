@@ -24,7 +24,7 @@ import './theme-fade.css'
  * is lit, not a property of their account.
  */
 
-const STORAGE_KEY = 'sirius.theme'
+const STORAGE_KEY = 'phoenix.theme'
 
 /* The sky moves slowly and this is the whole of its work: a few custom
    properties, twice a minute. */

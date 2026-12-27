@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/pipeline"
-	chstore "github.com/sirius-io/sirius/internal/storage/clickhouse"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/pipeline"
+	chstore "github.com/phoenix-io/phoenix/internal/storage/clickhouse"
 )
 
 func connect(t *testing.T) *chstore.Client {

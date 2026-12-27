@@ -5,14 +5,14 @@ import { expect, it } from 'vitest'
 
 import { BrandMark } from './BrandMark'
 
-it('draws the same star in the shell and in every favicon', () => {
+it('draws the same bird in the shell and in every favicon', () => {
   const { container } = render(<BrandMark />)
   const mark = container.querySelector('.brand-mark')
   expect(mark?.getAttribute('aria-hidden')).toBe('true')
 
-  const star = container.querySelector('path')?.getAttribute('d')
-  expect(star).toBeTruthy()
+  const bird = container.querySelector('path')?.getAttribute('d')
+  expect(bird).toBeTruthy()
   for (const icon of ['public/favicon.svg', 'public/favicon-alert.svg', '../landing/public/favicon.svg']) {
-    expect(readFileSync(icon, 'utf8'), icon).toContain(star)
+    expect(readFileSync(icon, 'utf8'), icon).toContain(bird)
   }
 })

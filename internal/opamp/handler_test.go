@@ -16,7 +16,7 @@ import (
 	"github.com/open-telemetry/opamp-go/protobufs"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 type memoryStore struct {
@@ -78,7 +78,7 @@ func fullReport(seq uint64) *protobufs.AgentToServer {
 			},
 		},
 		EffectiveConfig: &protobufs.EffectiveConfig{ConfigMap: &protobufs.AgentConfigMap{ConfigMap: map[string]*protobufs.AgentConfigObject{
-			"": {ContentType: "text/yaml", Body: []byte("exporters:\n  otlphttp:\n    headers:\n      Authorization: Bearer srsk_abcd1234_" + strings.Repeat("x", 43) + "\n")},
+			"": {ContentType: "text/yaml", Body: []byte("exporters:\n  otlphttp:\n    headers:\n      Authorization: Bearer phsk_abcd1234_" + strings.Repeat("x", 43) + "\n")},
 		}}},
 	}
 }
@@ -116,8 +116,8 @@ func newHandler(store *memoryStore) *Handler {
 	return h
 }
 
-func TestRedact_BothKeyPrefixes(t *testing.T) {
-	for _, key := range []string{"srsk_abcd1234_", "hlsk_abcd1234_"} {
+func TestRedact_EveryKeyPrefix(t *testing.T) {
+	for _, key := range []string{"phsk_abcd1234_", "srsk_abcd1234_", "hlsk_abcd1234_"} {
 		key += strings.Repeat("x", 43)
 		out, ok := Redact("exporters:\n  otlphttp:\n    note: sent with " + key + "\n")
 		if !ok || strings.Contains(out, key) {
@@ -153,7 +153,7 @@ func TestAFirstReportIsKeptAsTheAgentSentIt(t *testing.T) {
 	if exporter.Healthy || exporter.LastError != "503 Service Unavailable" {
 		t.Errorf("nested component = %+v, want its own failure kept", exporter)
 	}
-	if strings.Contains(agent.EffectiveConfig, "srsk_") || !strings.Contains(agent.EffectiveConfig, "Authorization: '[REDACTED]'") {
+	if strings.Contains(agent.EffectiveConfig, "phsk_") || !strings.Contains(agent.EffectiveConfig, "Authorization: '[REDACTED]'") {
 		t.Errorf("the key reached the store:\n%s", agent.EffectiveConfig)
 	}
 	want := []string{"reports_status", "reports_effective_config", "reports_health"}
@@ -250,14 +250,14 @@ func TestRedactKeepsWhereASecretComesFromAndDropsTheSecret(t *testing.T) {
 		"receivers:",
 		"  postgresql:",
 		"    password: hunter2",
-		"    username: sirius",
-		"    endpoint: postgres://sirius:s3cretpass@db:5432/sirius?sslmode=disable",
+		"    username: phoenix",
+		"    endpoint: postgres://phoenix:s3cretpass@db:5432/phoenix?sslmode=disable",
 		"  sqlquery:",
-		"    datasource: host=db user=sirius password=dsnpass dbname=sirius",
+		"    datasource: host=db user=phoenix password=dsnpass dbname=phoenix",
 		"exporters:",
 		"  otlphttp:",
 		"    headers:",
-		"      Authorization: \"Bearer ${env:SIRIUS_API_KEY}\"",
+		"      Authorization: \"Bearer ${env:PHOENIX_API_KEY}\"",
 		"      X-Token: abc123",
 		"    api_key: ${env:DD_API_KEY}",
 		"    endpoint: http://127.0.0.1:4318",
@@ -278,13 +278,13 @@ func TestRedactKeepsWhereASecretComesFromAndDropsTheSecret(t *testing.T) {
 	if !ok {
 		t.Fatalf("the YAML was not read")
 	}
-	for _, gone := range []string{"hunter2", "abc123", "s3cretpass", "dsnpass", "nestedpass", "svc", "urltoken", "MIIEblockbody", "BEGIN PRIVATE KEY", "SIRIUS_API_KEY"} {
+	for _, gone := range []string{"hunter2", "abc123", "s3cretpass", "dsnpass", "nestedpass", "svc", "urltoken", "MIIEblockbody", "BEGIN PRIVATE KEY", "PHOENIX_API_KEY"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("%q survived:\n%s", gone, out)
 		}
 	}
-	for _, kept := range []string{"username: sirius", "api_key: ${env:DD_API_KEY}", "endpoint: http://127.0.0.1:4318",
-		"postgres://sirius:[REDACTED]@db:5432", "ca_file: /etc/ssl/ca.pem", "kafka:9092?token=[REDACTED]"} {
+	for _, kept := range []string{"username: phoenix", "api_key: ${env:DD_API_KEY}", "endpoint: http://127.0.0.1:4318",
+		"postgres://phoenix:[REDACTED]@db:5432", "ca_file: /etc/ssl/ca.pem", "kafka:9092?token=[REDACTED]"} {
 		if !strings.Contains(out, kept) {
 			t.Errorf("%q was lost:\n%s", kept, out)
 		}

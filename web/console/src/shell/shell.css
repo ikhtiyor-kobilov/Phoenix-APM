@@ -661,6 +661,7 @@
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.18em;
+  text-transform: uppercase;
   white-space: nowrap;
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease-out);
 }

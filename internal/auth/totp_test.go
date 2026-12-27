@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 // RFC 6238 appendix B, SHA-1, cut to six digits: the secret is the ASCII
@@ -42,7 +42,7 @@ func TestTwoStepSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(uri, "otpauth://totp/SIRIUS:") || !strings.Contains(uri, "secret="+secret) {
+	if !strings.HasPrefix(uri, "otpauth://totp/Phoenix:") || !strings.Contains(uri, "secret="+secret) {
 		t.Fatalf("uri = %s", uri)
 	}
 

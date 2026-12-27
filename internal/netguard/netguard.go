@@ -1,4 +1,4 @@
-// Package netguard is the one rule for requests SIRIUS makes to an address
+// Package netguard is the one rule for requests Phoenix makes to an address
 // somebody typed into the console: a synthetic check, a webhook, a chat URL.
 //
 // Such a request leaves from inside the deployment, so left alone it reaches

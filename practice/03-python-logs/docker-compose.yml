@@ -12,7 +12,7 @@ services:
       OTEL_METRICS_EXPORTER: otlp
       OTEL_LOGS_EXPORTER: otlp
       OTEL_METRIC_EXPORT_INTERVAL: "15000"
-    networks: [default, sirius]
+    networks: [default, phoenix]
 
   loadgen:
     image: alpine:3.20
@@ -26,6 +26,6 @@ services:
         done; sleep 2; done'
 
 networks:
-  sirius:
+  phoenix:
     external: true
-    name: sirius_default
+    name: phoenix_default

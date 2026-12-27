@@ -9,9 +9,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/ingest"
-	"github.com/sirius-io/sirius/internal/otlp"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/ingest"
+	"github.com/phoenix-io/phoenix/internal/otlp"
 )
 
 // resolverFunc lets each test state exactly what the control plane says.
@@ -27,7 +27,7 @@ type recordingObserver struct{ events []ingest.Event }
 func (o *recordingObserver) Record(ev ingest.Event) { o.events = append(o.events, ev) }
 
 // a syntactically valid key: prefix, eight hex characters, and a long secret.
-const testKey = "srsk_0011aabb_" + "0123456789012345678901234567890123456789012"
+const testKey = "phsk_0011aabb_" + "0123456789012345678901234567890123456789012"
 
 func guarded(t *testing.T, opts ingest.GuardOptions) (http.Handler, *bool, *string) {
 	t.Helper()

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 func TestNewAPIKey(t *testing.T) {
@@ -41,10 +41,10 @@ func TestParseAPIKey(t *testing.T) {
 
 	for name, bad := range map[string]string{
 		"empty":            "",
-		"wrong literal":    "sirius_abcdefgh_" + strings.Repeat("a", 43),
-		"too few segments": "srsk_abcdefgh",
-		"short prefix":     "srsk_abc_" + strings.Repeat("a", 43),
-		"short secret":     "srsk_abcdefgh_tooshort",
+		"wrong literal":    "phoenix_abcdefgh_" + strings.Repeat("a", 43),
+		"too few segments": "phsk_abcdefgh",
+		"short prefix":     "phsk_abc_" + strings.Repeat("a", 43),
+		"short secret":     "phsk_abcdefgh_tooshort",
 		"session token":    "not-an-api-key-at-all",
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -57,11 +57,13 @@ func TestParseAPIKey(t *testing.T) {
 
 // A key from before the rename is in somebody's collector.
 func TestParseAPIKey_AcceptsAKeyFromBeforeTheRename(t *testing.T) {
-	prefix, ok := auth.ParseAPIKey("hlsk_0011aabb_" + strings.Repeat("a", 43))
-	if !ok || prefix != "0011aabb" {
-		t.Fatalf("ParseAPIKey = %q, %v; an old key must keep working", prefix, ok)
+	for _, old := range []string{"srsk", "hlsk"} {
+		prefix, ok := auth.ParseAPIKey(old + "_0011aabb_" + strings.Repeat("a", 43))
+		if !ok || prefix != "0011aabb" {
+			t.Fatalf("ParseAPIKey(%s) = %q, %v; an old key must keep working", old, prefix, ok)
+		}
 	}
-	if plain, _, _, _ := auth.NewAPIKey(); !strings.HasPrefix(plain, "srsk_") {
+	if plain, _, _, _ := auth.NewAPIKey(); !strings.HasPrefix(plain, "phsk_") {
 		t.Errorf("a new key starts with %q", plain[:5])
 	}
 }

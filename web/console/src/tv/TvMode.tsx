@@ -77,9 +77,9 @@ export function TvMode() {
 
   // The wall screen is outside the shell, whose hook names every other tab.
   useEffect(() => {
-    document.title = `${t('tv.title')} · SIRIUS`
+    document.title = `${t('tv.title')} · Phoenix`
     return () => {
-      document.title = 'SIRIUS'
+      document.title = 'Phoenix'
     }
   }, [t])
 
@@ -100,7 +100,7 @@ export function TvMode() {
         {/* The screen's name for a screen reader; the wall shows the brand. */}
         <h1 className="visually-hidden">{t('tv.title')}</h1>
         <div className="tv-brand">
-          SIRIUS
+          Phoenix
           <span className="tv-scope">{watched.length > 0 ? t('tv.scope.watched') : t('tv.scope.all')}</span>
         </div>
         <div className="tv-live" role="status">

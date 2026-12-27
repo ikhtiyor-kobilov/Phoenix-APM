@@ -12,7 +12,7 @@ services:
       OTEL_METRICS_EXPORTER: otlp
       OTEL_LOGS_EXPORTER: otlp
       OTEL_METRIC_EXPORT_INTERVAL: "15000"
-    networks: [default, sirius]
+    networks: [default, phoenix]
 
 
   loadgen:
@@ -26,6 +26,6 @@ services:
         [ $$((RANDOM % 10)) -eq 0 ] && wget -qO- http://hello:8000/error >/dev/null 2>&1;
         sleep 1; done'
 networks:
-  sirius:
+  phoenix:
     external: true
-    name: sirius_default
+    name: phoenix_default

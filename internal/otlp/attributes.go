@@ -9,7 +9,7 @@ import (
 
 	commonv1 "go.opentelemetry.io/proto/otlp/common/v1"
 
-	"github.com/sirius-io/sirius/internal/causal"
+	"github.com/phoenix-io/phoenix/internal/causal"
 )
 
 // storedValue is attributeValue as it is allowed to be stored.

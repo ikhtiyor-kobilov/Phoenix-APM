@@ -5,15 +5,15 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "sirius.fullname" . }}-api
+  name: {{ include "phoenix.fullname" . }}-api
   labels:
-    {{- include "sirius.labels" . | nindent 4 }}
+    {{- include "phoenix.labels" . | nindent 4 }}
     app.kubernetes.io/component: api
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "sirius.fullname" . }}-api
+    name: {{ include "phoenix.fullname" . }}-api
   minReplicas: {{ .Values.api.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
   metrics:

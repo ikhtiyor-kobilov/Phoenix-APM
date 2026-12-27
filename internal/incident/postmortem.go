@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The postmortem is generated rather than authored from scratch.
 //
 // Markdown, because a postmortem is pasted into whatever the team already uses
 // — a wiki, a pull request, a chat thread — and because a document that needs
-// SIRIUS running to be read is a document nobody keeps. Everything SIRIUS knows
+// Phoenix running to be read is a document nobody keeps. Everything Phoenix knows
 // is filled in; the three things only a human knows have headings waiting.
 
 // Postmortem renders the incident, its frozen analysis and its timeline.

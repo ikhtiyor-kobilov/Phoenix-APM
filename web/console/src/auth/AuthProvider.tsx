@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setPrincipal(null)
       setUnreachable(!signedOut)
       if (!signedOut) {
-        console.warn('sirius: could not read the current principal', error)
+        console.warn('phoenix: could not read the current principal', error)
       }
     } finally {
       setLoading(false)

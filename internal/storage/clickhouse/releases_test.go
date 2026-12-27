@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestReleaseQueries(t *testing.T) {
@@ -14,8 +14,8 @@ func TestReleaseQueries(t *testing.T) {
 		"operations": buildReleasesQuery,
 		"totals":     buildReleaseTotalsQuery,
 	} {
-		sql, args := build("sirius", f)
-		for _, want := range []string{"FROM sirius.service_ops_1m", "service_version", "span_kind IN ('server', 'consumer')", "deployment_env = ?"} {
+		sql, args := build("phoenix", f)
+		for _, want := range []string{"FROM phoenix.service_ops_1m", "service_version", "span_kind IN ('server', 'consumer')", "deployment_env = ?"} {
 			if !strings.Contains(sql, want) {
 				t.Errorf("%s query is missing %q:\n%s", name, want, sql)
 			}
@@ -24,7 +24,7 @@ func TestReleaseQueries(t *testing.T) {
 			t.Errorf("%s query has %d placeholders for %d args", name, strings.Count(sql, "?"), len(args))
 		}
 	}
-	if sql, _ := buildReleasesQuery("sirius", f); !strings.Contains(sql, "LIMIT 200 BY version") {
+	if sql, _ := buildReleasesQuery("phoenix", f); !strings.Contains(sql, "LIMIT 200 BY version") {
 		t.Errorf("operations are not bounded per build:\n%s", sql)
 	}
 }
@@ -52,7 +52,7 @@ func TestReleaseQueriesSplitByTime(t *testing.T) {
 		"operations": buildReleasesQuery,
 		"totals":     buildReleaseTotalsQuery,
 	} {
-		sql, args := build("sirius", f)
+		sql, args := build("phoenix", f)
 		if !strings.Contains(sql, "if(ts < toDateTime(1792152000), 'before', 'after') AS version") {
 			t.Errorf("%s query does not split by time:\n%s", name, sql)
 		}

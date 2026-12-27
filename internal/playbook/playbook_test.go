@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func matched(books []Playbook, id string) (Playbook, bool) {

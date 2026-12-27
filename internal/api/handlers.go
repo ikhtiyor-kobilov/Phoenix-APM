@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/source"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/source"
 )
 
 func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) error {

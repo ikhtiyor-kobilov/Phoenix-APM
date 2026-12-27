@@ -1,4 +1,4 @@
-// Package postgres holds the SIRIUS control plane store: identity, SLOs, alert
+// Package postgres holds the Phoenix control plane store: identity, SLOs, alert
 // rules, incidents, baseline model state and the change-event log.
 package postgres
 
@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/secretbox"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/secretbox"
 )
 
 //go:embed migrations/*.sql
@@ -28,7 +28,7 @@ func Migrations() (fs.FS, error) {
 // Client wraps a pgx connection pool.
 type Client struct {
 	Pool *pgxpool.Pool
-	// secrets encrypts the values SIRIUS has to read back (secrets.go).
+	// secrets encrypts the values Phoenix has to read back (secrets.go).
 	secrets *secretbox.Box
 }
 
@@ -52,7 +52,7 @@ func Connect(ctx context.Context, cfg config.PostgresConfig) (*Client, error) {
 func Open(ctx context.Context, cfg config.PostgresConfig) (*Client, error) {
 	secrets, err := secretbox.Parse(cfg.SecretsKey)
 	if err != nil {
-		return nil, fmt.Errorf("SIRIUS_SECRETS_KEY: %w", err)
+		return nil, fmt.Errorf("PHOENIX_SECRETS_KEY: %w", err)
 	}
 	poolCfg, err := pgxpool.ParseConfig(cfg.DSN())
 	if err != nil {

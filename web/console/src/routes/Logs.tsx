@@ -229,8 +229,8 @@ export function Logs() {
   const exportLines = (format: 'text' | 'json') => {
     const rows = chosen.length > 0 ? chosen : lines
     const stamp = new Date().toISOString().replace(/[:.]/g, '-')
-    if (format === 'json') download(`sirius-logs-${stamp}.json`, linesAsJSON(rows), 'application/json')
-    else download(`sirius-logs-${stamp}.log`, linesAsText(rows), 'text/plain')
+    if (format === 'json') download(`phoenix-logs-${stamp}.json`, linesAsJSON(rows), 'application/json')
+    else download(`phoenix-logs-${stamp}.log`, linesAsText(rows), 'text/plain')
   }
 
   const serviceNames = useMemo(

@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/alerting"
 )
 
 // Plan is what a service gets on the day it is discovered.

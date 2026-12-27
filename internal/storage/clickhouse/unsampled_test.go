@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/storage/migrate"
+	"github.com/phoenix-io/phoenix/internal/storage/migrate"
 )
 
 // Every rollup fed from the spans table has a twin fed from spans_unsampled,
@@ -33,10 +33,10 @@ func TestEveryRollupFromSpansHasAnUnsampledTwin(t *testing.T) {
 		checked = append(checked, name)
 		twin, ok := views[name+"_unsampled"]
 		if !ok {
-			t.Errorf("%s reads sirius.spans and has no %s_unsampled twin", name, name)
+			t.Errorf("%s reads phoenix.spans and has no %s_unsampled twin", name, name)
 			continue
 		}
-		want := normalize(strings.ReplaceAll(strings.Replace(body, name, name+"_unsampled", 1), "sirius.spans", "sirius.spans_unsampled"))
+		want := normalize(strings.ReplaceAll(strings.Replace(body, name, name+"_unsampled", 1), "phoenix.spans", "phoenix.spans_unsampled"))
 		if got := normalize(twin); got != want {
 			t.Errorf("%s_unsampled differs from %s:\n got: %s\nwant: %s", name, name, got, want)
 		}
@@ -48,9 +48,9 @@ func TestEveryRollupFromSpansHasAnUnsampledTwin(t *testing.T) {
 }
 
 var (
-	createView = regexp.MustCompile(`(?is)^CREATE MATERIALIZED VIEW IF NOT EXISTS sirius\.(\w+)`)
-	dropView   = regexp.MustCompile(`(?is)^DROP VIEW IF EXISTS sirius\.(\w+)`)
-	fromSpans  = regexp.MustCompile(`\bsirius\.spans\b(?:[^_]|$)`)
+	createView = regexp.MustCompile(`(?is)^CREATE MATERIALIZED VIEW IF NOT EXISTS phoenix\.(\w+)`)
+	dropView   = regexp.MustCompile(`(?is)^DROP VIEW IF EXISTS phoenix\.(\w+)`)
+	fromSpans  = regexp.MustCompile(`\bphoenix\.spans\b(?:[^_]|$)`)
 	space      = regexp.MustCompile(`\s+`)
 	comment    = regexp.MustCompile(`(?m)--.*$`)
 )
@@ -104,7 +104,7 @@ func TestEverySpansAlterIsRepeatedOnTheUnsampledTable(t *testing.T) {
 	sort.Strings(names)
 	// Columns only: a setting such as the deduplication window has no
 	// meaning on a Null table, which stores nothing.
-	alterSpans := regexp.MustCompile(`(?is)^ALTER TABLE sirius\.spans\s+(ADD|DROP|MODIFY|RENAME|CLEAR|COMMENT) COLUMN`)
+	alterSpans := regexp.MustCompile(`(?is)^ALTER TABLE phoenix\.spans\s+(ADD|DROP|MODIFY|RENAME|CLEAR|COMMENT) COLUMN`)
 	var alters, twins []string
 	for _, name := range names {
 		if name < "017" {
@@ -114,8 +114,8 @@ func TestEverySpansAlterIsRepeatedOnTheUnsampledTable(t *testing.T) {
 		for _, statement := range migrate.SplitStatements(string(body)) {
 			statement = normalize(statement)
 			if alterSpans.MatchString(statement) {
-				alters = append(alters, strings.Replace(statement, "sirius.spans", "sirius.spans_unsampled", 1))
-			} else if strings.HasPrefix(statement, "ALTER TABLE sirius.spans_unsampled") {
+				alters = append(alters, strings.Replace(statement, "phoenix.spans", "phoenix.spans_unsampled", 1))
+			} else if strings.HasPrefix(statement, "ALTER TABLE phoenix.spans_unsampled") {
 				twins = append(twins, statement)
 			}
 		}

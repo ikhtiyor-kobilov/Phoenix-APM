@@ -5,8 +5,8 @@
  * these rules travel with shell/BrandMark.tsx rather than with the top bar
  * that happens to be their other caller.
  *
- * Sirius is a blue-white star, so the mark takes the sky's blue rather than
- * the gold accent; the token has its own value in each theme.
+ * The phoenix is fire, so the mark takes the gold accent; the token has its own
+ * value in each theme.
  */
 
 .brand-mark {
@@ -15,8 +15,8 @@
   width: 17px;
   height: 17px;
   flex: none;
-  color: var(--secondary-300);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--secondary-500) 35%, transparent));
+  color: var(--accent-500);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-500) 35%, transparent));
 }
 
 .brand-mark svg {

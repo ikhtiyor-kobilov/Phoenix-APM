@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // The heap a leak shows in, per runtime, in order of preference: the managed

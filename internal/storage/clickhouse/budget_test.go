@@ -7,7 +7,7 @@ import (
 
 	ch "github.com/ClickHouse/clickhouse-go/v2"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestClassify_BudgetAndTimeoutAreTheirOwnErrors(t *testing.T) {
@@ -39,7 +39,7 @@ func TestClassify_BudgetAndTimeoutAreTheirOwnErrors(t *testing.T) {
 }
 
 func TestWithReadBudget_ZeroIsUnbounded(t *testing.T) {
-	q := NewQueries(&Client{Database: "sirius"})
+	q := NewQueries(&Client{Database: "phoenix"})
 	if q.WithReadBudget(0) != q {
 		t.Fatal("a zero budget must return the queries unchanged")
 	}

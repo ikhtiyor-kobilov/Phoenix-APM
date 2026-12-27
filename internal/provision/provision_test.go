@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/provision"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/provision"
 )
 
 func TestDefaultsWatchesSilenceErrorsAndLatency(t *testing.T) {

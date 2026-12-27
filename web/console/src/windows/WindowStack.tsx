@@ -237,7 +237,7 @@ function WindowFrame({ entry, depth, top, onClose }: { entry: string; depth: num
   const { search } = useLocation()
   const location = windowLocation(entry, search)
   const crumb = crumbs(location.pathname, location.search).at(-1)
-  const title = crumb ? (crumb.literal ? crumb.label : t(crumb.label)) : 'SIRIUS'
+  const title = crumb ? (crumb.literal ? crumb.label : t(crumb.label)) : 'Phoenix'
   const panel = useRef<HTMLElement>(null)
 
   useEffect(() => {

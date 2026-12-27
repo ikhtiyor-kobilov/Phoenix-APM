@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Infrastructure reads the hosts and containers under the services. Optional:

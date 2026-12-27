@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/sirius-io/sirius/internal/logs"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/logs"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Error fingerprinting: one identity for one problem.

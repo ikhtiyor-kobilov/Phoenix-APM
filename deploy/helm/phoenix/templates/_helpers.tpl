@@ -3,35 +3,35 @@ Names. Standard Helm boilerplate: a release-scoped full name, truncated to the
 63 characters Kubernetes allows for a label value, so two releases in one
 namespace never collide.
 */}}
-{{- define "sirius.name" -}}
+{{- define "phoenix.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "sirius.fullname" -}}
+{{- define "phoenix.fullname" -}}
 {{- if .Values.fullnameOverride -}}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- else -}}
-{{- printf "%s-%s" .Release.Name (include "sirius.name" .) | trunc 63 | trimSuffix "-" -}}
+{{- printf "%s-%s" .Release.Name (include "phoenix.name" .) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 {{- end -}}
 
-{{- define "sirius.labels" -}}
+{{- define "phoenix.labels" -}}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" }}
-app.kubernetes.io/name: {{ include "sirius.name" . }}
+app.kubernetes.io/name: {{ include "phoenix.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 
-{{- define "sirius.serviceAccountName" -}}
+{{- define "phoenix.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create -}}
-{{- default (include "sirius.fullname" .) .Values.serviceAccount.name -}}
+{{- default (include "phoenix.fullname" .) .Values.serviceAccount.name -}}
 {{- else -}}
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
 
-{{- define "sirius.image" -}}
+{{- define "phoenix.image" -}}
 {{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
 {{- end -}}
 
@@ -40,12 +40,12 @@ The console image. Its tag follows the Go image's unless set: the two are
 built from one commit, and a console newer than its API calls endpoints that
 are not there yet.
 */}}
-{{- define "sirius.consoleImage" -}}
+{{- define "phoenix.consoleImage" -}}
 {{ .Values.console.image.repository }}:{{ .Values.console.image.tag | default .Values.image.tag | default .Chart.AppVersion }}
 {{- end -}}
 
 {{/*
-The environment every SIRIUS process shares.
+The environment every Phoenix process shares.
 
 It is one template rather than one block per Deployment because the API and the
 collector must agree about where storage is: two lists that have to stay
@@ -54,27 +54,27 @@ identical are two lists that stop being identical.
 Passwords come from Secrets by reference. Templating them into the manifest
 would put them in `helm get values`, which is printed in CI logs.
 */}}
-{{- define "sirius.env" -}}
-- name: SIRIUS_CLICKHOUSE_ADDR
+{{- define "phoenix.env" -}}
+- name: PHOENIX_CLICKHOUSE_ADDR
   value: {{ printf "%s:%v" .Values.clickhouse.host .Values.clickhouse.port | quote }}
-- name: SIRIUS_CLICKHOUSE_DATABASE
+- name: PHOENIX_CLICKHOUSE_DATABASE
   value: {{ .Values.clickhouse.database | quote }}
-- name: SIRIUS_CLICKHOUSE_USER
+- name: PHOENIX_CLICKHOUSE_USER
   value: {{ .Values.clickhouse.user | quote }}
-- name: SIRIUS_CLICKHOUSE_PASSWORD
+- name: PHOENIX_CLICKHOUSE_PASSWORD
   valueFrom:
     secretKeyRef:
       name: {{ .Values.clickhouse.existingSecret }}
       key: {{ .Values.clickhouse.passwordKey }}
-- name: SIRIUS_POSTGRES_HOST
+- name: PHOENIX_POSTGRES_HOST
   value: {{ .Values.postgres.host | quote }}
-- name: SIRIUS_POSTGRES_PORT
+- name: PHOENIX_POSTGRES_PORT
   value: {{ .Values.postgres.port | quote }}
-- name: SIRIUS_POSTGRES_DATABASE
+- name: PHOENIX_POSTGRES_DATABASE
   value: {{ .Values.postgres.database | quote }}
-- name: SIRIUS_POSTGRES_USER
+- name: PHOENIX_POSTGRES_USER
   value: {{ .Values.postgres.user | quote }}
-- name: SIRIUS_POSTGRES_PASSWORD
+- name: PHOENIX_POSTGRES_PASSWORD
   valueFrom:
     secretKeyRef:
       name: {{ .Values.postgres.existingSecret }}
@@ -86,11 +86,11 @@ would put them in `helm get values`, which is printed in CI logs.
 {{- end -}}
 
 {{/*
-Egress for every SIRIUS pod once networkPolicy.egress.restrict is on: DNS, the
+Egress for every Phoenix pod once networkPolicy.egress.restrict is on: DNS, the
 two storage ports, and whatever the operator adds. One definition, because
 the API, the collector and the migration Job reach storage the same way.
 */}}
-{{- define "sirius.networkPolicyEgress" -}}
+{{- define "phoenix.networkPolicyEgress" -}}
 {{- $root := . -}}
 {{- if $root.Values.networkPolicy.egress.restrict }}
   egress:

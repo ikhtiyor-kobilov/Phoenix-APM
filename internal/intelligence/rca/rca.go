@@ -21,9 +21,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/intelligence/changepoint"
-	"github.com/sirius-io/sirius/internal/intelligence/correlate"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/changepoint"
+	"github.com/phoenix-io/phoenix/internal/intelligence/correlate"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // SpanStore is the read side RCA needs from the span store.

@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // What each service holds of its machine, for every language at once.

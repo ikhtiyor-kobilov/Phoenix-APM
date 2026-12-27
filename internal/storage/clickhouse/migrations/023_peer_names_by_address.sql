@@ -10,10 +10,10 @@
 --
 -- Rows already written under an engine's name stay. The table keeps no TTL by
 -- design, and a row nobody's edge points at is never drawn.
-DROP VIEW IF EXISTS sirius.entity_facets_peer_mv;
-DROP VIEW IF EXISTS sirius.entity_facets_peer_mv_unsampled;
+DROP VIEW IF EXISTS phoenix.entity_facets_peer_mv;
+DROP VIEW IF EXISTS phoenix.entity_facets_peer_mv_unsampled;
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS sirius.entity_facets_peer_mv TO sirius.entity_facets AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS phoenix.entity_facets_peer_mv TO phoenix.entity_facets AS
 SELECT
     multiIf(s.peer_service != '', toString(s.peer_service),
         s.db_system != '', if(s.net_peer_name != '', toString(s.net_peer_name), toString(s.db_system)),
@@ -31,12 +31,12 @@ SELECT
     ''                                                        AS runtime_version,
     ''                                                        AS sdk,
     max(toDateTime(s.timestamp))                              AS last_seen
-FROM sirius.spans AS s
+FROM phoenix.spans AS s
 WHERE s.span_kind IN ('client', 'producer')
 GROUP BY name, deployment_env
 HAVING name != '';
 
-CREATE MATERIALIZED VIEW IF NOT EXISTS sirius.entity_facets_peer_mv_unsampled TO sirius.entity_facets AS
+CREATE MATERIALIZED VIEW IF NOT EXISTS phoenix.entity_facets_peer_mv_unsampled TO phoenix.entity_facets AS
 SELECT
     multiIf(s.peer_service != '', toString(s.peer_service),
         s.db_system != '', if(s.net_peer_name != '', toString(s.net_peer_name), toString(s.db_system)),
@@ -54,7 +54,7 @@ SELECT
     ''                                                        AS runtime_version,
     ''                                                        AS sdk,
     max(toDateTime(s.timestamp))                              AS last_seen
-FROM sirius.spans_unsampled AS s
+FROM phoenix.spans_unsampled AS s
 WHERE s.span_kind IN ('client', 'producer')
 GROUP BY name, deployment_env
 HAVING name != '';
@@ -62,7 +62,7 @@ HAVING name != '';
 -- Backfill the new names from the spans still on disk, so the nodes the graph
 -- draws from now on have their icons before their next call. Same SELECT as
 -- the view; max() merges the two.
-INSERT INTO sirius.entity_facets
+INSERT INTO phoenix.entity_facets
 SELECT
     multiIf(s.peer_service != '', toString(s.peer_service),
         s.db_system != '', if(s.net_peer_name != '', toString(s.net_peer_name), toString(s.db_system)),
@@ -80,7 +80,7 @@ SELECT
     ''                                                        AS runtime_version,
     ''                                                        AS sdk,
     max(toDateTime(s.timestamp))                              AS last_seen
-FROM sirius.spans AS s
+FROM phoenix.spans AS s
 WHERE s.span_kind IN ('client', 'producer')
 GROUP BY name, deployment_env
 HAVING name != '';

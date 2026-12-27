@@ -3,7 +3,7 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 func TestParseRole(t *testing.T) {

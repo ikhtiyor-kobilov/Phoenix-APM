@@ -18,7 +18,7 @@ import type { FlowLayout, PlacedNode } from './layout'
 
 export type Places = ReadonlyMap<string, { x: number; y: number }>
 
-const PREFIX = 'sirius.map.places:'
+const PREFIX = 'phoenix.map.places:'
 
 function loadPlaces(key: string | undefined): Map<string, { x: number; y: number }> {
   if (!key) return new Map()

@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // stubAnalyzer answers every RCA request, so a scope test can assert that a

@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/sirius-io/sirius/internal/intelligence/leak"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/intelligence/leak"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // heapReader is what a store offers when it can read heap floors. Optional,

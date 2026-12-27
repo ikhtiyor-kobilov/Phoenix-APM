@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/i18n"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/i18n"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 const (

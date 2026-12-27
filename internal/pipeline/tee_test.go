@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/pipeline"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/pipeline"
 )
 
 type recordingSink struct {

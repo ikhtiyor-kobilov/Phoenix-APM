@@ -12,21 +12,21 @@
 -- interrupted, which are the last ones each table saw, so the window does not
 -- need to span the outage itself.
 
-ALTER TABLE sirius.spans MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.logs MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.metrics MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.service_edges_raw MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.spans MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.logs MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.metrics MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.service_edges_raw MODIFY SETTING non_replicated_deduplication_window = 1000;
 
-ALTER TABLE sirius.trace_index MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.service_ops_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.service_ops_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.service_edges_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.service_edges_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.slo_events_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.slo_events_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.transactions_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.transactions_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.instances_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.entity_facets MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.log_patterns_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
-ALTER TABLE sirius.metric_series MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.trace_index MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.service_ops_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.service_ops_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.service_edges_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.service_edges_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.slo_events_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.slo_events_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.transactions_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.transactions_1h MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.instances_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.entity_facets MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.log_patterns_1m MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE phoenix.metric_series MODIFY SETTING non_replicated_deduplication_window = 1000;

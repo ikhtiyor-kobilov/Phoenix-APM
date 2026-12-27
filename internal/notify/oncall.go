@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/sirius-io/sirius/internal/netguard"
+	"github.com/phoenix-io/phoenix/internal/netguard"
 )
 
 // The two on-call services. Unlike chat, they keep an incident of their own
@@ -43,14 +43,14 @@ func (p *PagerDutySender) Send(ctx context.Context, channel Channel, message Mes
 	} else {
 		event["payload"] = map[string]any{
 			"summary":  message.Title,
-			"source":   "sirius",
+			"source":   "phoenix",
 			"severity": pagerDutySeverity(message.Severity),
 			"custom_details": map[string]any{
 				"body": message.Body,
 			},
 		}
 		if message.URL != "" {
-			event["links"] = []map[string]string{{"href": message.URL, "text": "Open in SIRIUS"}}
+			event["links"] = []map[string]string{{"href": message.URL, "text": "Open in Phoenix"}}
 		}
 	}
 	return postJSON(ctx, p.client, "pagerduty", p.endpoint, nil, event)
@@ -90,7 +90,7 @@ func (o *OpsgenieSender) Send(ctx context.Context, channel Channel, message Mess
 
 	if message.Resolved {
 		endpoint := base + "/v2/alerts/" + url.PathEscape(message.DedupKey) + "/close?identifierType=alias"
-		return postJSON(ctx, o.client, "opsgenie", endpoint, headers, map[string]any{"source": "sirius"})
+		return postJSON(ctx, o.client, "opsgenie", endpoint, headers, map[string]any{"source": "phoenix"})
 	}
 	description := message.Body
 	if message.URL != "" {
@@ -103,7 +103,7 @@ func (o *OpsgenieSender) Send(ctx context.Context, channel Channel, message Mess
 		"alias":       message.DedupKey,
 		"description": truncate(description, 15000),
 		"priority":    opsgeniePriority(message.Severity),
-		"source":      "sirius",
+		"source":      "phoenix",
 	})
 }
 

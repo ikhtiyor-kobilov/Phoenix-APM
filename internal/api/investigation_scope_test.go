@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/investigate"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/investigate"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func TestSnapshotWithin(t *testing.T) {

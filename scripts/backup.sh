@@ -14,7 +14,7 @@
 #   Every credential comes from the environment the Makefile exports from .env.
 set -euo pipefail
 
-OUT="${1:?output directory, e.g. /var/backups/sirius}"
+OUT="${1:?output directory, e.g. /var/backups/phoenix}"
 COMPOSE="${COMPOSE:-docker compose}"
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -60,7 +60,7 @@ CH_VERSION=$(ch --query "SELECT coalesce(toString(max(version)), 'none') FROM ${
 #
 # A single count compared against the live table later is what the first
 # version of the verifier did, and it reported a false failure on the first
-# table SIRIUS writes to itself.
+# table Phoenix writes to itself.
 count_tables() {
   local side="$1"
   if [ "$side" = ch ]; then
@@ -104,7 +104,7 @@ echo "==> counting rows after the dump"
 # nobody notices until the restore. The versions answer the first, the digests
 # answer the second.
 cat > "$DEST/manifest.txt" <<MANIFEST
-sirius backup
+phoenix backup
 taken_at:              $STAMP
 postgres_database:     $POSTGRES_DB
 clickhouse_database:   $CLICKHOUSE_DB

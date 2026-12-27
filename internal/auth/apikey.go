@@ -5,19 +5,20 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 )
 
-// APIKeyPrefix is the literal every SIRIUS key starts with. It exists so a key
+// APIKeyPrefix is the literal every Phoenix key starts with. It exists so a key
 // pasted into a chat message or committed to a repository can be recognised for
 // what it is by a secret scanner, and so this package can tell a key from a
 // session token without a database round trip.
-const APIKeyPrefix = "srsk"
+const APIKeyPrefix = "phsk"
 
-// legacyAPIKeyPrefix starts the keys issued before the product was renamed. They
+// legacyAPIKeyPrefixes start the keys issued under the product's earlier names. They
 // sit in collectors and pipelines nobody wants to visit for a rename, so they
 // keep working until they are revoked or expire; no new one is issued.
-const legacyAPIKeyPrefix = "hlsk"
+var legacyAPIKeyPrefixes = []string{"srsk", "hlsk"}
 
 const (
 	// keyPrefixLength is the public half stored in clear. Eight characters is
@@ -100,7 +101,7 @@ func NewAPIKey() (plain, prefix, hash string, err error) {
 // HashAPIKey is what is compared against the stored digest.
 func HashAPIKey(plain string) string { return HashToken(plain) }
 
-// ParseAPIKey reports whether this credential is shaped like a SIRIUS key, and
+// ParseAPIKey reports whether this credential is shaped like a Phoenix key, and
 // returns its public prefix.
 //
 // It is a shape check, not an authentication: it exists so the middleware can
@@ -110,7 +111,7 @@ func ParseAPIKey(s string) (prefix string, ok bool) {
 	// SplitN, not Split: the secret is base64url and routinely contains "_",
 	// so a plain split would cut the key into more pieces than it has fields.
 	parts := strings.SplitN(s, "_", 3)
-	if len(parts) != 3 || (parts[0] != APIKeyPrefix && parts[0] != legacyAPIKeyPrefix) {
+	if len(parts) != 3 || (parts[0] != APIKeyPrefix && !slices.Contains(legacyAPIKeyPrefixes, parts[0])) {
 		return "", false
 	}
 	if len(parts[1]) != keyPrefixLength || len(parts[2]) < minSecretLength {

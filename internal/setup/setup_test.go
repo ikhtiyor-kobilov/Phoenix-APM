@@ -4,16 +4,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/setup"
+	"github.com/phoenix-io/phoenix/internal/setup"
 )
 
 func testParams() setup.Params {
 	return setup.Params{
 		Service:      "checkout",
 		Environment:  "staging",
-		Endpoint:     "https://sirius.example.com:4318/",
-		GRPCEndpoint: "sirius.example.com:4317",
-		APIKey:       "srsk_0011aabb_secret",
+		Endpoint:     "https://phoenix.example.com:4318/",
+		GRPCEndpoint: "phoenix.example.com:4317",
+		APIKey:       "phsk_0011aabb_secret",
 	}
 }
 
@@ -88,7 +88,7 @@ func TestRenderSubstitutesTheInstanceAndTheKey(t *testing.T) {
 				t.Errorf("%s does not carry the key it was rendered with", target.ID)
 			}
 			// The endpoint is trimmed of its trailing slash, so assert on that.
-			if !strings.Contains(body, "https://sirius.example.com:4318") {
+			if !strings.Contains(body, "https://phoenix.example.com:4318") {
 				t.Errorf("%s does not carry this instance's endpoint", target.ID)
 			}
 			if !strings.Contains(body, p.Service) {
@@ -122,13 +122,13 @@ func TestDefaultsFillInAKeyPlaceholderThatCannotBeMistakenForAKey(t *testing.T) 
 	if !strings.Contains(body, "PASTE_YOUR_INGEST_KEY") {
 		t.Errorf("a snippet rendered without a key should say so loudly:\n%s", body)
 	}
-	if strings.Contains(body, "srsk_") {
+	if strings.Contains(body, "phsk_") {
 		t.Error("the placeholder must not look like a real key")
 	}
 }
 
 func TestRenderTrimsTheEndpointTrailingSlash(t *testing.T) {
-	out, err := setup.Render("collector", setup.Params{Endpoint: "https://sirius.example.com:4318/"})
+	out, err := setup.Render("collector", setup.Params{Endpoint: "https://phoenix.example.com:4318/"})
 	if err != nil {
 		t.Fatalf("Render: %v", err)
 	}

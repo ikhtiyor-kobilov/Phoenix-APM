@@ -1,4 +1,4 @@
-# Running SIRIUS
+# Running Phoenix
 
 This is the operator's document: how the stack is put together, what to turn
 when it is unhappy, and how to find out why rather than guessing.
@@ -6,11 +6,11 @@ when it is unhappy, and how to find out why rather than guessing.
 ## The shape of a deployment
 
 ```
-OTLP (4317 grpc, 4318 http) -> sirius-collector -> ClickHouse
+OTLP (4317 grpc, 4318 http) -> phoenix-collector -> ClickHouse
                                      |                  ^
                                      +-- WAL (disk)     |
                                                         |
-browser -> sirius-console (:8081) -> sirius (:8080 API) -+
+browser -> phoenix-console (:8081) -> phoenix (:8080 API) -+
            nginx: app + /api/ proxy     |
                                         +-> PostgreSQL   change log, control plane
 ```
@@ -30,8 +30,8 @@ container that the API waits for, so the API never serves against a stale
 schema.
 
 The console reaches the API over a network of its own,
-`SIRIUS_CONSOLE_NETWORK_SUBNET`, with nothing else on it. Compose puts that
-subnet at the front of `SIRIUS_API_TRUSTED_PROXIES`: the console's nginx
+`PHOENIX_CONSOLE_NETWORK_SUBNET`, with nothing else on it. Compose puts that
+subnet at the front of `PHOENIX_API_TRUSTED_PROXIES`: the console's nginx
 appends the client to `X-Forwarded-For`, and the API believes it only from
 there. If the subnet collides with a network on the host, `docker compose up`
 says so; pick another free range in `.env`.
@@ -46,16 +46,16 @@ The values that matter most on a small host:
 
 | Knob | Why it matters |
 |---|---|
-| `SIRIUS_BATCH_MAX_SPANS`, `SIRIUS_BATCH_MAX_DELAY` | Together they decide how large a ClickHouse part is. At low span rates the delay is what fires, so it — not the span count — sets the part size. |
-| `SIRIUS_SERVICE_GRAPH_WINDOW`, and the collector's sweep interval | How long an unmatched span waits for the other half of its call, and how often the matcher writes what it gave up on. |
+| `PHOENIX_BATCH_MAX_SPANS`, `PHOENIX_BATCH_MAX_DELAY` | Together they decide how large a ClickHouse part is. At low span rates the delay is what fires, so it — not the span count — sets the part size. |
+| `PHOENIX_SERVICE_GRAPH_WINDOW`, and the collector's sweep interval | How long an unmatched span waits for the other half of its call, and how often the matcher writes what it gave up on. |
 | `CLICKHOUSE_CPU_LIMIT` and the other `*_CPU_LIMIT`s | ClickHouse sizes its background pools from the cgroup when one exists and from the host's core count when it does not. |
 | `*_HEALTHCHECK_INTERVAL` | Each check is a `docker exec`: a new process and a new namespace. Six containers on a five-second rhythm is a permanent background load. |
-| `SIRIUS_API_CORS_ORIGINS` | `*` echoes every `Origin`. Convenient on a host whose address changes; set real origins when there is a stable name. |
-| `SIRIUS_PPROF_ADDR` | Empty turns profiling off, which is the default. See below. |
+| `PHOENIX_API_CORS_ORIGINS` | `*` echoes every `Origin`. Convenient on a host whose address changes; set real origins when there is a stable name. |
+| `PHOENIX_PPROF_ADDR` | Empty turns profiling off, which is the default. See below. |
 
 ### What one wrong number does
 
-The default of `SIRIUS_BATCH_MAX_DELAY=1s` was, on a small workload,
+The default of `PHOENIX_BATCH_MAX_DELAY=1s` was, on a small workload,
 roughly 53 spans per batch. ClickHouse received over 200 tiny parts a minute
 and re-merged the same rows thousands of times to compact them — most of a core
 spent on write amplification, on a host with four. Ten seconds took that down by
@@ -70,8 +70,8 @@ that produce many small writes, not the ones that produce large ones.
 |---|---|
 | ClickHouse | ~1.2 GB |
 | PostgreSQL | 160 MB |
-| `sirius` | 120 MB |
-| `sirius-collector` | 220 MB |
+| `phoenix` | 120 MB |
+| `phoenix-collector` | 220 MB |
 
 About 1.8 GB for the whole stack, and ClickHouse is two thirds of it. If the box
 is under pressure, `CH_MAX_SERVER_MEMORY_USAGE` and the span TTL are the two
@@ -100,7 +100,7 @@ without it.
 Past ~4,000 spans a second the collector's two cores are the ceiling: requests
 queue in the receiver, OTLP latency climbs into seconds, and nothing is lost —
 the ring buffer and WAL absorb it. A service that sends more than that should
-sample at the SDK or turn on `SIRIUS_SAMPLING_ENABLED`.
+sample at the SDK or turn on `PHOENIX_SAMPLING_ENABLED`.
 
 What the run changed, and why:
 
@@ -111,7 +111,7 @@ What the run changed, and why:
   line were 7% of the collector; a line with no digit, `@` or `://` now skips
   most of them (22.6 µs → 6.4 µs per line).
 - **The collector's inserts are synchronous.** It already batches up to
-  `SIRIUS_BATCH_MAX_SPANS`; `async_insert` on top only made each flush wait for
+  `PHOENIX_BATCH_MAX_SPANS`; `async_insert` on top only made each flush wait for
   the server's buffer. The API's small writes keep it.
 - **Per-service reads run four at a time.** The anomaly scan and
   the predictions were one ClickHouse round trip after another.
@@ -134,7 +134,7 @@ Both binaries can serve `net/http/pprof`, and neither does by default.
 
 ```bash
 # in .env
-SIRIUS_PPROF_ADDR=127.0.0.1:6060
+PHOENIX_PPROF_ADDR=127.0.0.1:6060
 
 go tool pprof http://127.0.0.1:6060/debug/pprof/profile?seconds=30   # CPU
 go tool pprof http://127.0.0.1:6060/debug/pprof/heap                 # heap
@@ -175,7 +175,7 @@ buckets, which is why nothing re-fits on a poll.
 | Symptom | First thing to check |
 |---|---|
 | Console shows no services | `make traffic`. If spans are arriving, the window is the problem, not the data. |
-| Spans arrive but the graph is empty | The graph needs client *and* server spans, matched within `SIRIUS_SERVICE_GRAPH_WINDOW`. One uninstrumented side gives an inferred edge at best. |
+| Spans arrive but the graph is empty | The graph needs client *and* server spans, matched within `PHOENIX_SERVICE_GRAPH_WINDOW`. One uninstrumented side gives an inferred edge at best. |
 | `/api/v1/rca` answers 503 | No analyzer: ClickHouse is unreachable. Check the API log at boot. |
 | `/api/v1/changes` answers 503 | No control plane. PostgreSQL is down, and RCA is scoring without the deploy term — its `notes` will say so. |
 | High host load, low span rate | Part churn. Look at `system.parts` in ClickHouse and at the batching knobs above. |
@@ -187,16 +187,16 @@ Useful one-liners:
 ```bash
 make traffic          # what arrived in the last five minutes
 make graph            # the service graph as the collector inferred it
-docker compose logs -f sirius-api sirius-collector
+docker compose logs -f phoenix-api phoenix-collector
 ```
 
 ## Code beside a failure
 
-`SIRIUS_SOURCE_MAP` in `.env` connects a service to its code, so a failure shows
+`PHOENIX_SOURCE_MAP` in `.env` connects a service to its code, so a failure shows
 the lines around it:
 
 ```
-SIRIUS_SOURCE_MAP={"orders":{"gitlab":"https://gitlab.example","project":"team/orders","ref":"v{version}"}}
+PHOENIX_SOURCE_MAP={"orders":{"gitlab":"https://gitlab.example","project":"team/orders","ref":"v{version}"}}
 ```
 
 `{version}` in `ref` is the `service.version` the failing release sent, so tag
@@ -221,22 +221,22 @@ single-tenant so that this stays true.
 
 Every endpoint but `/api/v1/health` needs a credential. There are two: a session
 cookie, minted by `POST /api/v1/auth/login` and held by the console, and an API
-key sent as `Authorization: Bearer srsk_…`.
+key sent as `Authorization: Bearer phsk_…`.
 
 ### First login
 
-The owner is created at start-up from `SIRIUS_BOOTSTRAP_EMAIL` and
-`SIRIUS_BOOTSTRAP_PASSWORD`, and only while the `users` table is empty, so a
+The owner is created at start-up from `PHOENIX_BOOTSTRAP_EMAIL` and
+`PHOENIX_BOOTSTRAP_PASSWORD`, and only while the `users` table is empty, so a
 fresh `docker compose up -d` needs no second step. It never overwrites an
 account that already exists — an environment file that leaked would otherwise be
 a takeover, and it is also why editing those two values later has no effect.
 
-`.env` ships with `admin@sirius.local` / `sirius-change-me`. That file is
+`.env` ships with `admin@phoenix.local` / `phoenix-change-me`. That file is
 tracked in git, so those credentials are public knowledge and the first thing to
 do on any instance that is reachable by anyone else is to replace them:
 
 ```bash
-docker compose exec api sirius bootstrap --reset-password
+docker compose exec api phoenix bootstrap --reset-password
 ```
 
 Blank both variables instead, and no account is created: the instance serves the
@@ -245,15 +245,15 @@ to your own values before the first start and that account is the one you get.
 
 ```bash
 # in .env, before the first `docker compose up -d`
-# SIRIUS_BOOTSTRAP_EMAIL=you@example.com
-# SIRIUS_BOOTSTRAP_PASSWORD=<at least twelve characters>
+# PHOENIX_BOOTSTRAP_EMAIL=you@example.com
+# PHOENIX_BOOTSTRAP_PASSWORD=<at least twelve characters>
 make bootstrap        # only needed if the API started before you set them
 ```
 
 ### A lost owner password
 
 ```bash
-make reset-password    # rewrites SIRIUS_BOOTSTRAP_EMAIL's password
+make reset-password    # rewrites PHOENIX_BOOTSTRAP_EMAIL's password
 ```
 
 Every session of that account ends. This is the only path that rewrites a
@@ -303,7 +303,7 @@ it, and no key can transfer ownership. The plaintext is shown once, in the
 response that creates it; afterwards only the eight-character prefix is
 visible, which is enough to identify and revoke it.
 
-`SIRIUS_INGEST_REQUIRE_KEY` is off by default so that upgrading does not
+`PHOENIX_INGEST_REQUIRE_KEY` is off by default so that upgrading does not
 silently stop a running collector. Turn it on once every sender has a key from
 quick setup. Two things follow from switching it on: the collector needs
 PostgreSQL to verify keys and refuses to start without it, and enforcement
@@ -321,7 +321,7 @@ key for it, renders the snippet for one of twelve targets with this instance's
 endpoint already in it, and then watches. The panel distinguishes four
 outcomes, from what the collector actually recorded rather than from a timeout:
 the key is being refused, the payload cannot be read, telemetry is arriving
-under a different service name, or nothing has reached SIRIUS at all.
+under a different service name, or nothing has reached Phoenix at all.
 
 The endpoints it hands out are settings, not the listen address: set
 `otlp_http_endpoint` and `otlp_grpc_endpoint` under Administration → Settings
@@ -331,7 +331,7 @@ to whatever a service on another host actually reaches this instance by.
 
 A service is watched from its first span, not from the first time somebody
 opens the console. When discovery sees a service it has not provisioned before,
-SIRIUS writes it three rules:
+Phoenix writes it three rules:
 
 | What | Value | Why this one |
 |------|-------|--------------|
@@ -359,11 +359,11 @@ a list on every sighting. The console marks what it wrote itself as
 how a rule is evaluated.
 
 Purging a service takes its automatic rules and objective with it — what
-SIRIUS wrote, SIRIUS removes — and leaves anything a person wrote about that
+Phoenix wrote, Phoenix removes — and leaves anything a person wrote about that
 service alone. The purge response counts both as `removed_rules` and
 `removed_objectives`.
 
-Set `SIRIUS_AUTO_PROVISION=false` to turn the whole thing off. Nothing new is
+Set `PHOENIX_AUTO_PROVISION=false` to turn the whole thing off. Nothing new is
 written; what was already written stays. An instance that upgrades into this
 gets the defaults for the services it already has, on their next sighting,
 which is the next ten seconds.
@@ -378,14 +378,14 @@ the rollups draw every chart and are small enough to keep for months.
 
 ### Turning it off
 
-`SIRIUS_AUTH_ENABLED=false` serves every route to anyone who can reach it. It
+`PHOENIX_AUTH_ENABLED=false` serves every route to anyone who can reach it. It
 exists for the local development loop and the integration suite, the API logs a
 warning on every start while it is set, and it is not a supported production
 setting.
 
 ## Alerting
 
-The evaluator runs inside `sirius serve` — one goroutine on a 30-second ticker,
+The evaluator runs inside `phoenix serve` — one goroutine on a 30-second ticker,
 not a second binary. It holds a PostgreSQL advisory lock, so running two API
 replicas is safe: exactly one of them evaluates, the other logs that the lock is
 held and carries on serving. Which one has it does not matter, and losing it is
@@ -413,7 +413,7 @@ share.
    a message points at. With it empty the button is not shown, which is better
    than a link that does not work.
 
-SIRIUS long-polls `getUpdates` rather than registering a webhook, so it needs no
+Phoenix long-polls `getUpdates` rather than registering a webhook, so it needs no
 inbound port, no public DNS name and no TLS certificate. One poller runs per
 enabled Telegram channel, reconciled on a timer, so a bot configured from the
 console starts answering without a restart. Telegram lets one reader at a time
@@ -422,7 +422,7 @@ alerts listens. A `409 Conflict` in the log therefore means something outside
 this installation is using the same bot token.
 
 A tap on **Acknowledge** or **Silence 1h** is recorded as the Telegram user who
-made it — recorded as `telegram:<username>` — not as a SIRIUS account, unless an operator has
+made it — recorded as `telegram:<username>` — not as a Phoenix account, unless an operator has
 linked the two. Putting an unproven name in the audit log would be worse than a
 vague one.
 
@@ -500,16 +500,16 @@ be quiet: a service logging a megabyte a second would push out the spans an
 incident is being diagnosed from.
 
 ```
-SIRIUS_LOGS_ENABLED=true       # serves /v1/logs on the collector, /api/v1/logs on the API
-SIRIUS_METRICS_ENABLED=true    # serves /v1/metrics and /api/v1/metrics/*
+PHOENIX_LOGS_ENABLED=true       # serves /v1/logs on the collector, /api/v1/logs on the API
+PHOENIX_METRICS_ENABLED=true    # serves /v1/metrics and /api/v1/metrics/*
 ```
 
 Turning one off does not make its endpoint answer politely — it unregisters it.
 An exporter aimed at a disabled pillar gets a 404 rather than a 200 for
 telemetry nothing stored.
 
-`SIRIUS_RING_BUFFER_SIZE`, `SIRIUS_BATCH_MAX_SPANS`, `SIRIUS_BATCH_MAX_DELAY`
-and `SIRIUS_WAL_MAX_BYTES` apply to each stream. The WAL limit is therefore a
+`PHOENIX_RING_BUFFER_SIZE`, `PHOENIX_BATCH_MAX_SPANS`, `PHOENIX_BATCH_MAX_DELAY`
+and `PHOENIX_WAL_MAX_BYTES` apply to each stream. The WAL limit is therefore a
 limit per stream and not a total, deliberately: an operator sizing the WAL is
 answering "how long may a ClickHouse outage last", and that answer does not get
 shorter because a second signal was enabled.
@@ -536,7 +536,7 @@ the same shape, and keeping them would make every line number its own pattern.
 
 Host, container, database and web-server metrics need no application change:
 run an OpenTelemetry Collector beside them and point its OTLP exporter at
-SIRIUS.
+Phoenix.
 
 ```yaml
 receivers:
@@ -555,7 +555,7 @@ receivers:
       load: {}
   postgresql:
     endpoint: postgres:5432
-    username: sirius
+    username: phoenix
     password: ${env:POSTGRES_PASSWORD}
     tls: { insecure: true }
 
@@ -570,8 +570,8 @@ processors:
 
 exporters:
   otlphttp:
-    endpoint: http://sirius-collector:4318
-    headers: { "X-Sirius-Key": "${env:SIRIUS_INGEST_KEY}" }
+    endpoint: http://phoenix-collector:4318
+    headers: { "X-Phoenix-Key": "${env:PHOENIX_INGEST_KEY}" }
 
 service:
   pipelines:
@@ -608,15 +608,15 @@ the picker does not accumulate the names of things that no longer exist.
 
 ### When logs or metrics show nothing
 
-1. Is the pillar on? `SIRIUS_LOGS_ENABLED` / `SIRIUS_METRICS_ENABLED`, and the
+1. Is the pillar on? `PHOENIX_LOGS_ENABLED` / `PHOENIX_METRICS_ENABLED`, and the
    collector logs one line per stream at startup.
 2. Is the exporter pointed at the right path? `/v1/logs` and `/v1/metrics` are
    separate endpoints from `/v1/traces`; a 404 in the exporter's own logs is
    the answer.
-3. `docker logs sirius-collector | grep 'pipeline stats'` reports each stream
+3. `docker logs phoenix-collector | grep 'pipeline stats'` reports each stream
    separately — `kind=logs` accepted, spilled, dropped. Accepted rising with
    nothing on screen is a query problem; accepted flat is an ingest problem.
-4. For metrics specifically: is the point type one SIRIUS stores? A summary is
+4. For metrics specifically: is the point type one Phoenix stores? A summary is
    refused, and the export response says how many points were dropped.
 
 ## Ingest buffering
@@ -627,13 +627,13 @@ full, its WAL. What that promise covers depends on how it stops:
 | How the collector stops | What is lost |
 |---|---|
 | SIGTERM (`docker compose stop`, a rolling update) | Nothing: it stops accepting, lets the tail sampler forward its last window, then drains the buffer and batcher. The drain has 20 seconds in all; a write ClickHouse refuses, or one it has not answered by then, goes to the WAL instead. The supervisor's grace is 45s in both `docker-compose.yml` and the chart, so the drain is not cut short. |
-| SIGKILL, the OOM killer, a host crash | Whatever was only in memory: up to `SIRIUS_RING_BUFFER_SIZE` records per stream, the batch being assembled (up to `SIRIUS_BATCH_MAX_DELAY`), and traces still inside the sampler's `SIRIUS_TRACE_ASSEMBLY_WINDOW`. The WAL survives if its directory does. |
+| SIGKILL, the OOM killer, a host crash | Whatever was only in memory: up to `PHOENIX_RING_BUFFER_SIZE` records per stream, the batch being assembled (up to `PHOENIX_BATCH_MAX_DELAY`), and traces still inside the sampler's `PHOENIX_TRACE_ASSEMBLY_WINDOW`. The WAL survives if its directory does. |
 | Down, for any reason | Whatever the SDKs gave up on. Most retry for a few seconds and then drop. |
 
 The third row is the common one and the cheap one to close: put an
 OpenTelemetry Collector beside the applications with its sending queue on disk
 (`docs/ulanish/collector.md` has the Compose, `docker run` and DaemonSet
-versions). It holds everything SIRIUS did not accept, retries without a
+versions). It holds everything Phoenix did not accept, retries without a
 deadline, and keeps the queue through its own restart. Tested on 2026-09-27
 with `otel/opentelemetry-collector-contrib:0.120.0`: three spans sent while
 the backend was down, the collector killed with SIGKILL and started again,
@@ -646,9 +646,9 @@ first or it refuses to start with `mkdir ...: permission denied`. And
 `retry_on_failure.max_elapsed_time` defaults to five minutes, after which a
 queue on disk is discarded anyway; it is `0` in the documented config.
 
-`SIRIUS_BATCH_FLUSH_TIMEOUT` (30 s) bounds one insert. An insert into a
+`PHOENIX_BATCH_FLUSH_TIMEOUT` (30 s) bounds one insert. An insert into a
 ClickHouse that stopped answering used to hold its batch — up to
-`SIRIUS_BATCH_MAX_SPANS` records — in memory for as long as the outage lasted,
+`PHOENIX_BATCH_MAX_SPANS` records — in memory for as long as the outage lasted,
 where a SIGKILL would take it; past the timeout the batch goes to the WAL. The
 drill below measured it: 2,000 spans sent during an outage and a SIGKILL kept
 650 before the timeout and 1,900 after it (everything but a 100-span ring).
@@ -659,12 +659,12 @@ a graceful stop — on throwaway containers and counts what was stored.
 [`failure-matrix.md`](failure-matrix.md) lists every failure scenario, what
 proves it and what is not proven.
 
-What it does not close is the second row: a record SIRIUS has acknowledged is
-SIRIUS's to lose. Making that zero means writing every batch to the WAL before
+What it does not close is the second row: a record Phoenix has acknowledged is
+Phoenix's to lose. Making that zero means writing every batch to the WAL before
 answering, which costs a disk write on the hot path of every request, and a
 Kafka between the two, which is deliberately not built. A collector that is
 OOM-killed is the thing to alert on instead — its container restarting, or,
-with self-metrics on, `sirius.pipeline.*` going quiet.
+with self-metrics on, `phoenix.pipeline.*` going quiet.
 
 ### Delivery semantics: at-least-once, stored once
 
@@ -685,21 +685,21 @@ fed from it:
 
 So the guarantee is: **a record the collector acknowledged is stored once,
 unless the collector is killed with it only in memory** (the table above).
-Exactly-once from the SDK is not claimed: an SDK that retries a request SIRIUS
+Exactly-once from the SDK is not claimed: an SDK that retries a request Phoenix
 did answer sends the same spans again, and those are deduplicated only when
 the retry arrives in the same batch shape, which is not guaranteed.
 
 A WAL record whose checksum fails on replay ends that segment — everything
 after it came from the same untrustworthy length prefix — and is counted:
 `wal_corrupt` in the collector's `pipeline stats` line and
-`sirius.pipeline.wal_corrupt` with self-metrics on, shown on Admin → System
+`phoenix.pipeline.wal_corrupt` with self-metrics on, shown on Admin → System
 health as a critical stream.
 
 ## Tail sampling and what it counts
 
-`SIRIUS_SAMPLING_ENABLED=true` keeps every failed, slow and rare trace and
-`SIRIUS_SAMPLING_PROBABILITY` of the rest (lowered per service when it
-exceeds `SIRIUS_PER_SERVICE_RATE_LIMIT` kept spans a second). It is off by
+`PHOENIX_SAMPLING_ENABLED=true` keeps every failed, slow and rare trace and
+`PHOENIX_SAMPLING_PROBABILITY` of the rest (lowered per service when it
+exceeds `PHOENIX_PER_SERVICE_RATE_LIMIT` kept spans a second). It is off by
 default.
 
 What it saves is disk, not counting. A dropped trace is still written — to
@@ -726,7 +726,7 @@ a failure between the two inserts is retried as a rollup count twice, never as
 a duplicated raw span.
 
 `TestEveryRollupFromSpansHasAnUnsampledTwin` fails when a migration changes a
-view on `sirius.spans` without changing its `_unsampled` twin.
+view on `phoenix.spans` without changing its `_unsampled` twin.
 
 ## Backup and restore
 
@@ -738,7 +738,7 @@ raw device. Luck is not a recovery plan.
 
 Two knobs, both in `.env`:
 
-- `SIRIUS_BACKUP_DIR` — where backups are written. **Keep it outside the project
+- `PHOENIX_BACKUP_DIR` — where backups are written. **Keep it outside the project
   tree.** The one deletion that has actually happened here was `rm -rf /opt`,
   and a backup living beside the thing it backs up is a copy, not a backup.
 - `CLICKHOUSE_BACKUP_STAGING` — a bind mount the ClickHouse container writes its
@@ -748,7 +748,7 @@ Two knobs, both in `.env`:
 ### Taking one
 
 ```bash
-make backup     # writes $SIRIUS_BACKUP_DIR/<UTC timestamp>/
+make backup     # writes $PHOENIX_BACKUP_DIR/<UTC timestamp>/
 make backups    # lists what is already there
 ```
 
@@ -772,12 +772,12 @@ floor and one taken after is a ceiling; what the archive holds is somewhere
 between them, and that is the only claim about it that is true. Comparing a
 restored copy against the live table instead is what the first version of the
 verifier did, and it called ordinary drift a corrupt backup on the first table
-SIRIUS writes to itself.
+Phoenix writes to itself.
 
 ### Checking one, without destroying anything
 
 ```bash
-make backup-verify FROM=/var/backups/sirius/20260910T060343Z
+make backup-verify FROM=/var/backups/phoenix/20260910T060343Z
 ```
 
 It restores both halves into throwaway databases beside the live ones —
@@ -794,26 +794,26 @@ one `DROP`/`RESTORE` apart, and it is what the drill below covers.
 ### On a schedule, and without make
 
 ```bash
-scripts/backup-rotate.sh                     # into SIRIUS_BACKUP_DIR from .env
-scripts/backup-rotate.sh /d/sirius-backups   # or anywhere else
+scripts/backup-rotate.sh                     # into PHOENIX_BACKUP_DIR from .env
+scripts/backup-rotate.sh /d/phoenix-backups   # or anywhere else
 ```
 
 Takes a backup, runs the verify above on it at once, and then keeps the newest
-`SIRIUS_BACKUP_KEEP` (7 by default), deleting only directories named like a
+`PHOENIX_BACKUP_KEEP` (7 by default), deleting only directories named like a
 backup stamp and only after the new one has passed. It reads `.env` itself, so
 it needs neither make nor an exported credential, which is what a scheduler
 wants. On Windows, point it at a drive other than the one Docker's volumes live
 on and register it once:
 
 ```powershell
-schtasks /Create /SC DAILY /ST 03:00 /TN "Sirius backup" `
-  /TR "\"C:\Program Files\Git\bin\bash.exe\" -lc 'cd /c/path/to/Sirius-APM && scripts/backup-rotate.sh /d/sirius-backups'"
+schtasks /Create /SC DAILY /ST 03:00 /TN "Phoenix backup" `
+  /TR "\"C:\Program Files\Git\bin\bash.exe\" -lc 'cd /c/path/to/Phoenix-APM && scripts/backup-rotate.sh /d/phoenix-backups'"
 ```
 
 ### Restoring
 
 ```bash
-make restore FROM=/var/backups/sirius/20260910T060343Z
+make restore FROM=/var/backups/phoenix/20260910T060343Z
 ```
 
 It refuses in three cases, and each one is a way a restore turns a recoverable
@@ -846,7 +846,7 @@ afford to empty:
    worthless against a database that still has its data.
 3. `make up`, and wait for `make ps` to show everything healthy. The migrations
    run and create empty tables. Then `docker compose stop collector`, so nothing
-   arrives before the restore (with `SIRIUS_SELF_METRICS_ENABLED=true` the
+   arrives before the restore (with `PHOENIX_SELF_METRICS_ENABLED=true` the
    collector writes its own counters within seconds, and the restore refuses).
 4. `make restore FROM=<the directory from step 1>`.
 5. `make down && make up`.
@@ -870,7 +870,7 @@ restore. The drill also found the first-boot race below.
 
 On a first boot the stores report healthy before they take a schema (the
 PostgreSQL image answers `pg_isready` from the temporary server it runs its
-init scripts on, then restarts), and `sirius migrate` used to fail once and
+init scripts on, then restarts), and `phoenix migrate` used to fail once and
 leave the API waiting for it. It now retries for up to about a minute and a
 half (2, 5, 10, 20, 30 s) before it gives up.
 
@@ -879,7 +879,7 @@ half (2, 5, 10, 20, 30 s) before it gives up.
 Decided on 2026-09-27: **the verified backup is the answer to losing
 ClickHouse's disk, not a replica.** Every table is a plain `MergeTree`,
 `AggregatingMergeTree` or `ReplacingMergeTree`; nothing is replicated, and that
-stays so until SIRIUS runs on more than one machine.
+stays so until Phoenix runs on more than one machine.
 
 A replica only protects against losing a disk it does not share. On one host
 a second ClickHouse writes to the same drive, doubles the memory and merge CPU
@@ -946,7 +946,7 @@ fine, and `CH_QUERY_LOG_TTL` when the disk is the constraint.
 ### The recorded baseline
 
 Taken on **2026-09-10** on this host, over a 60-second window, with no
-application sending: the only traffic was SIRIUS's own `sirius.pipeline.*`
+application sending: the only traffic was Phoenix's own `phoenix.pipeline.*`
 self-monitoring, which is roughly one flush per pillar per five seconds. It is
 the floor, not a load test — the "before" that a `CH_*` change is argued
 against on an idle box, and the number to re-take once real services are
@@ -1019,7 +1019,7 @@ What changed against the floor, and what it means:
   one. Nothing here argues for a bigger pool yet.
 - **`FailedQuery` is 2, and both were ours** — ad-hoc `clickhouse-client`
   queries typed against the wrong column name while the sample ran. Neither
-  came from SIRIUS. The row is worth checking in `system.query_log` before it
+  came from Phoenix. The row is worth checking in `system.query_log` before it
   is read as a symptom: the count does not say who asked.
 
 Re-take it again when the estate grows; the shape to watch is parts climbing
@@ -1090,52 +1090,52 @@ state and a decision about what happens when that state is unreachable, and
 failing open there would mean the quota silently stops existing during exactly
 the incident it was meant to contain.
 
-## SIRIUS watching itself
+## Phoenix watching itself
 
-**Off by default since 2026-09-30.** SIRIUS is for the applications it is
+**Off by default since 2026-09-30.** Phoenix is for the applications it is
 pointed at; its own row among theirs — in the service list, on the map, with an
 own page — was noise to everyone who had not asked for it. Either way the
 collector logs every counter below every thirty seconds:
 
 ```bash
-docker logs sirius-collector 2>&1 | grep 'pipeline stats' | tail -3
+docker logs phoenix-collector 2>&1 | grep 'pipeline stats' | tail -3
 ```
 
-Set `SIRIUS_SELF_METRICS_ENABLED=true` to have the collector ingest them **as a
-service like any other**, under the name `sirius`, through the same metrics
+Set `PHOENIX_SELF_METRICS_ENABLED=true` to have the collector ingest them **as a
+service like any other**, under the name `phoenix`, through the same metrics
 ingress every exporter uses — then an alert rule can fire on them.
 
 | Series | Kind | What it says |
 | ------ | ---- | ------------ |
-| `sirius.pipeline.accepted` | counter | Records taken from the receiver. |
-| `sirius.pipeline.spilled` | counter | Records the ring buffer could not hold, written to the WAL. Steady spilling means the buffer is too small or the sink too slow. |
-| `sirius.pipeline.dropped` | counter | Records lost because the WAL was full too. Should be flat at zero. |
-| `sirius.pipeline.drained` | counter | Records replayed out of the WAL after a sink recovered. |
-| `sirius.pipeline.flushed` | counter | Records written to ClickHouse. |
-| `sirius.pipeline.flush_failures` | counter | Failed sink writes. A few during a restart is normal; a rising line is an outage. |
-| `sirius.pipeline.lost` | counter | Records the sink refused *and* the WAL could not take. The only number here that is unrecoverable data. |
-| `sirius.pipeline.wal_bytes` | gauge | Bytes on disk. Rising means an outage is being survived; still rising means it is being postponed. |
+| `phoenix.pipeline.accepted` | counter | Records taken from the receiver. |
+| `phoenix.pipeline.spilled` | counter | Records the ring buffer could not hold, written to the WAL. Steady spilling means the buffer is too small or the sink too slow. |
+| `phoenix.pipeline.dropped` | counter | Records lost because the WAL was full too. Should be flat at zero. |
+| `phoenix.pipeline.drained` | counter | Records replayed out of the WAL after a sink recovered. |
+| `phoenix.pipeline.flushed` | counter | Records written to ClickHouse. |
+| `phoenix.pipeline.flush_failures` | counter | Failed sink writes. A few during a restart is normal; a rising line is an outage. |
+| `phoenix.pipeline.lost` | counter | Records the sink refused *and* the WAL could not take. The only number here that is unrecoverable data. |
+| `phoenix.pipeline.wal_bytes` | gauge | Bytes on disk. Rising means an outage is being survived; still rising means it is being postponed. |
 
 Each carries a `stream` attribute — `spans`, `logs` or `metrics` — reported
 separately rather than summed: one number across three signals would hide the
 case this exists to make visible, which is logs flowing while spans are refused.
 
-Label them with `SIRIUS_SELF_METRICS_ENVIRONMENT`. Note the one thing it cannot do: a collector
+Label them with `PHOENIX_SELF_METRICS_ENVIRONMENT`. Note the one thing it cannot do: a collector
 whose pipeline is completely broken cannot report that it is broken. The gap in
 the series is the signal.
 
 ## Kubernetes
 
-`deploy/helm/sirius` is the chart. Its `values.yaml` keys are the same knobs as
+`deploy/helm/phoenix` is the chart. Its `values.yaml` keys are the same knobs as
 `.env`, under the same names, so a value tuned on Compose moves over verbatim —
 that is the point of the chart existing at all, rather than the Compose story
 being the only story and a Kubernetes deployment being whatever the first person
 to write one decided.
 
 ```bash
-kubectl create secret generic sirius-clickhouse --from-literal=password=...
-kubectl create secret generic sirius-postgres  --from-literal=password=...
-helm install sirius deploy/helm/sirius --set image.repository=your-registry/sirius
+kubectl create secret generic phoenix-clickhouse --from-literal=password=...
+kubectl create secret generic phoenix-postgres  --from-literal=password=...
+helm install phoenix deploy/helm/phoenix --set image.repository=your-registry/phoenix
 ```
 
 What it ships: a Deployment and Service for the API, the same for the collector,
@@ -1165,7 +1165,7 @@ commit.
 Every pod meets the `restricted` Pod Security Standard: not root, a read-only
 root filesystem, no capabilities, the runtime's seccomp profile and no service
 account token. The Go pods run as 10001, and `fsGroup` 10001 is what lets the
-collector write to its WAL volume. An image built with another `SIRIUS_RUN_UID`
+collector write to its WAL volume. An image built with another `PHOENIX_RUN_UID`
 needs `podSecurityContext` changed to match.
 
 Set `api.trustedProxies` to the cluster's pod CIDR. Every browser request
@@ -1191,7 +1191,7 @@ All off unless noted, because each needs something the cluster may not have:
   and with one it never blocks the drain, which `minAvailable: 1` would.
 - **NetworkPolicy** (`networkPolicy.enabled`) limits the API and the collector
   to their own ports; `apiFrom` and `collectorFrom` narrow who may reach them.
-  `networkPolicy.egress.restrict` also holds every SIRIUS pod, the migration
+  `networkPolicy.egress.restrict` also holds every Phoenix pod, the migration
   Job included, to DNS and the two storage ports. That silences the alert
   channels until their destinations are listed in
   `networkPolicy.egress.extra`. Only a CNI that enforces NetworkPolicy does
@@ -1211,14 +1211,14 @@ them again with every optional object switched on.
 
 ## The secrets key
 
-`SIRIUS_SECRETS_KEY` encrypts the two kinds of secret PostgreSQL has to be able
+`PHOENIX_SECRETS_KEY` encrypts the two kinds of secret PostgreSQL has to be able
 to give back: a notification channel's credentials and a user's two-step
 secret. Passwords, sessions and API keys are stored as digests and need no key.
 Without one those two are stored as they are, the API says so in its log at
 every start, and a copy of the database is a copy of them.
 
 ```bash
-openssl rand -base64 32          # put it in .env as SIRIUS_SECRETS_KEY
+openssl rand -base64 32          # put it in .env as PHOENIX_SECRETS_KEY
 docker compose up -d api         # existing secrets are encrypted at this start
 ```
 
@@ -1229,7 +1229,7 @@ only the API's pods are given it.
   protects nothing, and a backup without its key restores everything except
   these secrets.
 - **To rotate**, put the new key first and keep the old one after a comma:
-  `SIRIUS_SECRETS_KEY=new,old`. Restart the API: it seals everything with the
+  `PHOENIX_SECRETS_KEY=new,old`. Restart the API: it seals everything with the
   first key. Once it has started, remove the old key and restart again.
 - **A missing or wrong key stops the API from starting**, and the log names the
   row it could not open. That is on purpose: running on would mean alerts that
@@ -1274,17 +1274,17 @@ only the API's pods are given it.
   again within their scope; a trace that starts elsewhere is shown without its
   root, an error without the other team's transaction, and an alert's frozen
   cause without the candidates they may not see.
-- SIRIUS's own outgoing requests, to a webhook, a mail server or a synthetic
+- Phoenix's own outgoing requests, to a webhook, a mail server or a synthetic
   target, refuse link-local addresses, where cloud metadata lives. The check is
   on the address dialled, so a name that resolves there is refused too.
-- `SIRIUS_SESSION_COOKIE_SECURE` should be `true` wherever the console is
+- `PHOENIX_SESSION_COOKIE_SECURE` should be `true` wherever the console is
   reached over TLS. It is off by default because the stack is routinely reached
   over plain HTTP on a LAN address.
 - Bodies are capped: 16 MiB for OTLP, 64 KiB for the JSON POSTs, 4 KiB for
   credentials.
 - List endpoints cap `limit` at 1000 and series at 5000 buckets, so no single
   URL can ask ClickHouse for the whole retention window.
-- Every API read also carries a row budget, `SIRIUS_CLICKHOUSE_MAX_ROWS_TO_READ`
+- Every API read also carries a row budget, `PHOENIX_CLICKHOUSE_MAX_ROWS_TO_READ`
   (two billion rows by default, about a week of spans at 3,000 a second; `0`
   is unbounded). A read over it fails as `422 query_budget` with a sentence
   saying to narrow it. Only the API's reads carry it, never the collector's

@@ -3,7 +3,7 @@ package causal
 import (
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // Chronic failures. Every real system fails a little all the time — cards

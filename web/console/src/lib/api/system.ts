@@ -1,6 +1,6 @@
 import { apiGet } from './client'
 
-/* --- SIRIUS's own health (GET /system) ------------------------------------- */
+/* --- Phoenix's own health (GET /system) ------------------------------------- */
 
 export interface ReadinessResult {
   name: string

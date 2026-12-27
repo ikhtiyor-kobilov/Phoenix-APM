@@ -15,7 +15,7 @@ describe('webAddress', () => {
 })
 
 describe('pathHere', () => {
-  const origin = 'https://sirius.example'
+  const origin = 'https://phoenix.example'
 
   it('keeps a page of this console with its filters', () => {
     expect(pathHere('/traces?service=checkout#waterfall', origin)).toBe('/traces?service=checkout#waterfall')

@@ -1,9 +1,9 @@
 {
-  "name": "sirius-console",
+  "name": "phoenix-console",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "SIRIUS console: the operator-facing single-page app.",
+  "description": "Phoenix console: the operator-facing single-page app.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

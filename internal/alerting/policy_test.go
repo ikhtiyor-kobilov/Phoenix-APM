@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 func TestPolicyMatchesOnEveryFieldItNames(t *testing.T) {

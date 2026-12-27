@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/ingest"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/ingest"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // In-memory stands-in for the three control-plane stores the admin panel and
@@ -187,8 +187,8 @@ type memorySettings struct {
 
 func newMemorySettings() *memorySettings {
 	s := model.DefaultSettings()
-	s.OTLPHTTPEndpoint = "https://sirius.example.com:4318"
-	s.OTLPGRPCEndpoint = "sirius.example.com:4317"
+	s.OTLPHTTPEndpoint = "https://phoenix.example.com:4318"
+	s.OTLPGRPCEndpoint = "phoenix.example.com:4317"
 	return &memorySettings{settings: s}
 }
 

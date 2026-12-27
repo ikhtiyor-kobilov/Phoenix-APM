@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/api"
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/api"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 var now = time.Date(2026, 8, 30, 12, 0, 0, 0, time.UTC)
@@ -633,7 +633,7 @@ func TestCORS_WildcardEchoesAnyOrigin(t *testing.T) {
 
 	// The address the console is published on is not known when the allow-list
 	// is written, so an origin nobody listed still has to be answered.
-	for _, origin := range []string{"http://192.0.2.15:8081", "https://sirius.example:9000"} {
+	for _, origin := range []string{"http://192.0.2.15:8081", "https://phoenix.example:9000"} {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/services", nil)
 		req.Header.Set("Origin", origin)
 		rec := httptest.NewRecorder()
@@ -646,7 +646,7 @@ func TestCORS_WildcardEchoesAnyOrigin(t *testing.T) {
 			t.Errorf("Vary = %q, want it to include Origin", got)
 		}
 		// With credentials, any page a signed-in person opens could read
-		// SIRIUS as them.
+		// Phoenix as them.
 		if got := rec.Header().Get("Access-Control-Allow-Credentials"); got != "" {
 			t.Errorf("Allow-Credentials = %q for an origin nobody named, want none", got)
 		}

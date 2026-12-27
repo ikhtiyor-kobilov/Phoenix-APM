@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/auth"
 )
 
 func TestBufferedAudit_WritesThrough(t *testing.T) {

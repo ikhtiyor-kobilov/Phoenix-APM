@@ -9,17 +9,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/i18n"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/intelligence/baseline"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/i18n"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/intelligence/baseline"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
 )
 
 // The loop. It ticks, reads what the span store says about every service,
 // applies the rules, stores the new state and delivers what changed.
 //
-// It runs inside `sirius serve` rather than as a second binary: it reads the
+// It runs inside `phoenix serve` rather than as a second binary: it reads the
 // same two stores the API does, and a separate deployable would double the
 // operational surface for one goroutine. What that costs is the possibility of
 // two replicas both evaluating, which the advisory lock removes.

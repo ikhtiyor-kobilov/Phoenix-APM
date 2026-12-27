@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/model"
-	pgstore "github.com/sirius-io/sirius/internal/storage/postgres"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/model"
+	pgstore "github.com/phoenix-io/phoenix/internal/storage/postgres"
 )
 
 func TestAlerts_SummaryPhraseSurvivesTheRoundTrip(t *testing.T) {

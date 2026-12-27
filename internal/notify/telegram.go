@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/i18n"
-	"github.com/sirius-io/sirius/internal/netguard"
+	"github.com/phoenix-io/phoenix/internal/i18n"
+	"github.com/phoenix-io/phoenix/internal/netguard"
 )
 
 // Telegram, the channel that works on the device an engineer actually has at
@@ -201,7 +201,7 @@ func (t *TelegramSender) call(ctx context.Context, token, method string, payload
 type CallbackHandler interface {
 	// Acknowledge stops escalation for this alert. by is a human-readable
 	// label for whoever tapped, which for Telegram is their Telegram name —
-	// never a SIRIUS account, because nothing proved they are one.
+	// never a Phoenix account, because nothing proved they are one.
 	Acknowledge(ctx context.Context, fingerprint, by string) error
 	// Silence suppresses the alert for a while.
 	Silence(ctx context.Context, fingerprint, by string, d time.Duration) error
@@ -331,7 +331,7 @@ func (p *TelegramPoller) handle(ctx context.Context, token string, update telegr
 	if who == "" {
 		who = query.From.FirstName
 	}
-	// Prefixed, and honestly: this is a Telegram identity, not a SIRIUS
+	// Prefixed, and honestly: this is a Telegram identity, not a Phoenix
 	// account, and the audit log should not imply otherwise.
 	actor := "telegram:" + who
 

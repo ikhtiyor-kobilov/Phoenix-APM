@@ -1,4 +1,4 @@
-// Command sirius is the SIRIUS control plane: the HTTP API the console and
+// Command phoenix is the Phoenix control plane: the HTTP API the console and
 // every other client talk to. It also owns schema migrations for both stores, so a deployment has
 // exactly one thing that may change the schema.
 package main
@@ -15,47 +15,47 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/alerting"
-	"github.com/sirius-io/sirius/internal/api"
-	"github.com/sirius-io/sirius/internal/auth"
-	"github.com/sirius-io/sirius/internal/config"
-	"github.com/sirius-io/sirius/internal/deploywatch"
-	"github.com/sirius-io/sirius/internal/incident"
-	"github.com/sirius-io/sirius/internal/intelligence/rca"
-	"github.com/sirius-io/sirius/internal/investigate"
-	"github.com/sirius-io/sirius/internal/model"
-	"github.com/sirius-io/sirius/internal/notify"
-	"github.com/sirius-io/sirius/internal/source"
-	"github.com/sirius-io/sirius/internal/storage/clickhouse"
-	"github.com/sirius-io/sirius/internal/storage/migrate"
-	"github.com/sirius-io/sirius/internal/storage/postgres"
-	"github.com/sirius-io/sirius/internal/synthetic"
-	"github.com/sirius-io/sirius/internal/telemetry"
-	"github.com/sirius-io/sirius/internal/versionwatch"
+	"github.com/phoenix-io/phoenix/internal/alerting"
+	"github.com/phoenix-io/phoenix/internal/api"
+	"github.com/phoenix-io/phoenix/internal/auth"
+	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/deploywatch"
+	"github.com/phoenix-io/phoenix/internal/incident"
+	"github.com/phoenix-io/phoenix/internal/intelligence/rca"
+	"github.com/phoenix-io/phoenix/internal/investigate"
+	"github.com/phoenix-io/phoenix/internal/model"
+	"github.com/phoenix-io/phoenix/internal/notify"
+	"github.com/phoenix-io/phoenix/internal/source"
+	"github.com/phoenix-io/phoenix/internal/storage/clickhouse"
+	"github.com/phoenix-io/phoenix/internal/storage/migrate"
+	"github.com/phoenix-io/phoenix/internal/storage/postgres"
+	"github.com/phoenix-io/phoenix/internal/synthetic"
+	"github.com/phoenix-io/phoenix/internal/telemetry"
+	"github.com/phoenix-io/phoenix/internal/versionwatch"
 )
 
-const usage = `sirius — observability control plane
+const usage = `phoenix — observability control plane
 
 usage:
-  sirius serve       run the HTTP API
-  sirius migrate     apply ClickHouse and PostgreSQL schema migrations
-  sirius bootstrap   create the first owner account
-  sirius version     print the build version
+  phoenix serve       run the HTTP API
+  phoenix migrate     apply ClickHouse and PostgreSQL schema migrations
+  phoenix bootstrap   create the first owner account
+  phoenix version     print the build version
 
   bootstrap flags:
     --reset-password   rewrite the password of an account that already exists,
                        which is how a lost owner password is recovered
 
 environment:
-  SIRIUS_API_ADDR              default :8080
-  SIRIUS_API_CORS_ORIGINS      comma separated, default http://localhost:5173
-  SIRIUS_CLICKHOUSE_ADDR       default 127.0.0.1:9000
-  SIRIUS_POSTGRES_HOST/PORT    default 127.0.0.1:15432
-  SIRIUS_AUTH_ENABLED          default true; false serves every route openly
-  SIRIUS_BOOTSTRAP_EMAIL       the first owner's address
-  SIRIUS_BOOTSTRAP_PASSWORD    the first owner's password
-  SIRIUS_LOG_LEVEL             debug|info|warn|error   (default info)
-  SIRIUS_LOG_FORMAT            text|json               (default text)
+  PHOENIX_API_ADDR              default :8080
+  PHOENIX_API_CORS_ORIGINS      comma separated, default http://localhost:5173
+  PHOENIX_CLICKHOUSE_ADDR       default 127.0.0.1:9000
+  PHOENIX_POSTGRES_HOST/PORT    default 127.0.0.1:15432
+  PHOENIX_AUTH_ENABLED          default true; false serves every route openly
+  PHOENIX_BOOTSTRAP_EMAIL       the first owner's address
+  PHOENIX_BOOTSTRAP_PASSWORD    the first owner's password
+  PHOENIX_LOG_LEVEL             debug|info|warn|error   (default info)
+  PHOENIX_LOG_FORMAT            text|json               (default text)
 `
 
 // version is set at build time with -ldflags.
@@ -82,7 +82,7 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	logger := telemetry.NewLogger(os.Getenv("SIRIUS_LOG_LEVEL"), os.Getenv("SIRIUS_LOG_FORMAT"))
+	logger := telemetry.NewLogger(os.Getenv("PHOENIX_LOG_LEVEL"), os.Getenv("PHOENIX_LOG_FORMAT"))
 
 	switch os.Args[1] {
 	case "serve":
@@ -117,7 +117,7 @@ func run() error {
 
 // runServe starts the API.
 //
-// The console is not served here. It ships as its own image (sirius-console)
+// The console is not served here. It ships as its own image (phoenix-console)
 // that proxies /api/ to this listener, so a front-end release neither rebuilds
 // nor restarts the process that holds the background loops' leases.
 //
@@ -213,7 +213,7 @@ func runServe(ctx context.Context, cfg config.Config, logger *slog.Logger) error
 		}
 		if cfg.Postgres.SecretsKey == "" {
 			logger.Warn("second-factor seeds and channel tokens are stored unencrypted: " +
-				"set SIRIUS_SECRETS_KEY to the output of `openssl rand -base64 32`")
+				"set PHOENIX_SECRETS_KEY to the output of `openssl rand -base64 32`")
 		}
 		readiness = append(readiness, api.ReadinessCheck{Name: "postgres", Check: pgClient.Pool.Ping})
 		controlPlaneStats = pgClient.ControlPlaneStats
@@ -681,9 +681,9 @@ func bootstrapOwner(ctx context.Context, a *auth.Authenticator, store auth.Direc
 		return err
 	}
 	if first {
-		logger.Warn("the first owner still signs in with the password from SIRIUS_BOOTSTRAP_PASSWORD, "+
+		logger.Warn("the first owner still signs in with the password from PHOENIX_BOOTSTRAP_PASSWORD, "+
 			"which anybody who can read the deployment's settings knows: change it in the console, or with "+
-			"`sirius bootstrap --reset-password`", "email", cfg.Auth.BootstrapEmail)
+			"`phoenix bootstrap --reset-password`", "email", cfg.Auth.BootstrapEmail)
 	}
 	count, err := store.CountUsers(ctx)
 	if err != nil {
@@ -694,8 +694,8 @@ func bootstrapOwner(ctx context.Context, a *auth.Authenticator, store auth.Direc
 		// in this state serves the login screen and refuses every credential.
 		// Saying so at boot is the difference between a five-minute fix and an
 		// afternoon.
-		logger.Warn("no accounts exist: nobody can log in until `sirius bootstrap` is run, " +
-			"or SIRIUS_BOOTSTRAP_EMAIL and SIRIUS_BOOTSTRAP_PASSWORD are set")
+		logger.Warn("no accounts exist: nobody can log in until `phoenix bootstrap` is run, " +
+			"or PHOENIX_BOOTSTRAP_EMAIL and PHOENIX_BOOTSTRAP_PASSWORD are set")
 	}
 	return nil
 }
@@ -718,7 +718,7 @@ func runBootstrap(ctx context.Context, cfg config.Config, logger *slog.Logger, a
 	}
 
 	if cfg.Auth.BootstrapEmail == "" || cfg.Auth.BootstrapPassword == "" {
-		return errors.New("set SIRIUS_BOOTSTRAP_EMAIL and SIRIUS_BOOTSTRAP_PASSWORD first")
+		return errors.New("set PHOENIX_BOOTSTRAP_EMAIL and PHOENIX_BOOTSTRAP_PASSWORD first")
 	}
 
 	connectCtx, cancel := context.WithTimeout(ctx, 30*time.Second)

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 // One failure, told once, and the cause before the symptom.

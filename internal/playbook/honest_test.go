@@ -3,7 +3,7 @@ package playbook
 import (
 	"testing"
 
-	"github.com/sirius-io/sirius/internal/model"
+	"github.com/phoenix-io/phoenix/internal/model"
 )
 
 func find(books []Playbook, id string) (Playbook, bool) {

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirius-io/sirius/internal/model"
-	chstore "github.com/sirius-io/sirius/internal/storage/clickhouse"
+	"github.com/phoenix-io/phoenix/internal/model"
+	chstore "github.com/phoenix-io/phoenix/internal/storage/clickhouse"
 )
 
 // Two CPU samples and one heap sample: the top picks CPU time unasked, ranks

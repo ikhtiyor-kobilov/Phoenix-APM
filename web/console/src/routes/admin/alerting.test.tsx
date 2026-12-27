@@ -75,7 +75,7 @@ const telegram = {
 }
 
 beforeEach(() => {
-  document.cookie = 'sirius_csrf=csrf-value'
+  document.cookie = 'phoenix_csrf=csrf-value'
 })
 
 afterEach(() => {

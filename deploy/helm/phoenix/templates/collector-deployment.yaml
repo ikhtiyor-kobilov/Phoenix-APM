@@ -4,9 +4,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "sirius.fullname" . }}-collector
+  name: {{ include "phoenix.fullname" . }}-collector
   labels:
-    {{- include "sirius.labels" . | nindent 4 }}
+    {{- include "phoenix.labels" . | nindent 4 }}
     app.kubernetes.io/component: collector
 spec:
   replicas: {{ .Values.collector.replicaCount }}
@@ -16,13 +16,13 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "sirius.name" . }}
+      app.kubernetes.io/name: {{ include "phoenix.name" . }}
       app.kubernetes.io/instance: {{ .Release.Name }}
       app.kubernetes.io/component: collector
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: {{ include "sirius.name" . }}
+        app.kubernetes.io/name: {{ include "phoenix.name" . }}
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: collector
       {{- with .Values.podAnnotations }}
@@ -34,7 +34,7 @@ spec:
       # the Kubernetes default of exactly 30 races: the kubelet's SIGKILL
       # would land as the last batch was being written.
       terminationGracePeriodSeconds: 45
-      serviceAccountName: {{ include "sirius.serviceAccountName" . }}
+      serviceAccountName: {{ include "phoenix.serviceAccountName" . }}
       # Nothing here calls the Kubernetes API, so there is no token to lose.
       automountServiceAccountToken: false
       {{- with .Values.imagePullSecrets }}
@@ -45,19 +45,19 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: collector
-          image: {{ include "sirius.image" . | quote }}
+          image: {{ include "phoenix.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.containerSecurityContext | nindent 12 }}
-          command: ["sirius-collector"]
+          command: ["phoenix-collector"]
           env:
-            {{- include "sirius.env" . | nindent 12 }}
-            - name: SIRIUS_OTLP_GRPC_ADDR
+            {{- include "phoenix.env" . | nindent 12 }}
+            - name: PHOENIX_OTLP_GRPC_ADDR
               value: ":{{ .Values.collector.service.otlpGRPCPort }}"
-            - name: SIRIUS_OTLP_HTTP_ADDR
+            - name: PHOENIX_OTLP_HTTP_ADDR
               value: ":{{ .Values.collector.service.otlpHTTPPort }}"
-            - name: SIRIUS_WAL_DIR
-              value: /var/lib/sirius/wal
+            - name: PHOENIX_WAL_DIR
+              value: /var/lib/phoenix/wal
           ports:
             - name: otlp-grpc
               containerPort: {{ .Values.collector.service.otlpGRPCPort }}
@@ -76,14 +76,14 @@ spec:
             periodSeconds: 30
           volumeMounts:
             - name: wal
-              mountPath: /var/lib/sirius
+              mountPath: /var/lib/phoenix
           resources:
             {{- toYaml .Values.collector.resources | nindent 12 }}
       volumes:
         - name: wal
         {{- if .Values.collector.persistence.enabled }}
           persistentVolumeClaim:
-            claimName: {{ include "sirius.fullname" . }}-wal
+            claimName: {{ include "phoenix.fullname" . }}-wal
         {{- else }}
           # Survives a container restart and not a pod one. That is the honest
           # default: a PVC is a storage decision, and a chart should not make
@@ -106,9 +106,9 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "sirius.fullname" . }}-collector
+  name: {{ include "phoenix.fullname" . }}-collector
   labels:
-    {{- include "sirius.labels" . | nindent 4 }}
+    {{- include "phoenix.labels" . | nindent 4 }}
     app.kubernetes.io/component: collector
 spec:
   type: {{ .Values.collector.service.type }}
@@ -120,7 +120,7 @@ spec:
       port: {{ .Values.collector.service.otlpHTTPPort }}
       targetPort: otlp-http
   selector:
-    app.kubernetes.io/name: {{ include "sirius.name" . }}
+    app.kubernetes.io/name: {{ include "phoenix.name" . }}
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/component: collector
 {{- if .Values.collector.persistence.enabled }}
@@ -128,9 +128,9 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "sirius.fullname" . }}-wal
+  name: {{ include "phoenix.fullname" . }}-wal
   labels:
-    {{- include "sirius.labels" . | nindent 4 }}
+    {{- include "phoenix.labels" . | nindent 4 }}
 spec:
   accessModes: ["ReadWriteOnce"]
   resources:

@@ -1,4 +1,4 @@
-// Package telemetry configures process-level observability for SIRIUS itself.
+// Package telemetry configures process-level observability for Phoenix itself.
 //
 // A monitoring system that cannot explain its own behaviour is not credible, so
 // the collector and API emit structured logs from the first line of main.

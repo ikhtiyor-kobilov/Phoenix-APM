@@ -190,7 +190,7 @@ const (
 	// ActionSilence suppresses this alert for an hour.
 	ActionSilence Action = "silence"
 	// ActionOpen is a link into the console, handled by the phone rather than
-	// by SIRIUS.
+	// by Phoenix.
 	ActionOpen Action = "open"
 )
 
@@ -225,7 +225,7 @@ type Message struct {
 	Buttons  []Button
 }
 
-// Quote marks lines as read from telemetry rather than said by SIRIUS, the way
+// Quote marks lines as read from telemetry rather than said by Phoenix, the way
 // a mail and Slack mark a quotation.
 func Quote(lines []string) []string {
 	var quoted []string
