@@ -124,7 +124,7 @@ export function Login() {
 
       <section className="login-panel" {...{ [IGNORE_ATTR]: '' }}>
         <div className="login-brand login-enter" style={step(0)}>
-          <img className="login-logo" src="/phoenix-login.png" alt="" width="384" height="384" />
+          <img className="login-logo" src="/phoenix-login.png" alt="" width="512" height="512" />
           <span className="brand-name">Phoenix</span>
         </div>
 

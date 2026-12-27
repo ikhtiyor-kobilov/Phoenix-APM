@@ -74,16 +74,15 @@
   color: var(--fg);
 }
 
-/* The picture's ground is black; lighten drops it and leaves the light. */
+/* The margins take back the picture's empty edge, so the wing meets the text's left side. */
 .login-logo {
   display: block;
-  width: 120px;
-  height: 120px;
-  margin: -8px 0 -8px -8px;
-  mix-blend-mode: lighten;
+  width: min(160px, 36vw, 22vh);
+  height: auto;
+  margin: -12px 0 -12px -12px;
 }
 
-/* The bird's own lines brighten; black times anything stays black, so no haze. */
+/* The bird's own lines brighten; its ground is transparent, so no haze. */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduce']) .login-logo {
     animation: login-glow 2.4s ease-in-out infinite alternate;
