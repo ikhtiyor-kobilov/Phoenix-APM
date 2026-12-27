@@ -48,7 +48,7 @@ export function useTabStatus(everyMs = 60_000): Incident[] | null {
         body: [ruleTitle(t, incident.title), incident.service].filter(Boolean).join(' — '),
         // The same incident is one notification, even from two open tabs.
         tag: `phoenix-incident-${incident.id}`,
-        icon: '/favicon-alert.svg',
+        icon: '/favicon-alert.png',
       })
       shown.onclick = () => {
         window.focus()
@@ -94,8 +94,8 @@ export function useTabStatus(everyMs = 60_000): Incident[] | null {
     if (!alerting) return
     const link = document.createElement('link')
     link.rel = 'icon'
-    link.type = 'image/svg+xml'
-    link.href = '/favicon-alert.svg'
+    link.type = 'image/png'
+    link.href = '/favicon-alert.png'
     document.head.appendChild(link)
     return () => link.remove()
   }, [alerting])

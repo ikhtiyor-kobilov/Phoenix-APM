@@ -40,7 +40,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
   </MemoryRouter>
 )
 
-const alertIcon = () => document.head.querySelector('link[rel="icon"][href="/favicon-alert.svg"]')
+const alertIcon = () => document.head.querySelector('link[rel="icon"][href="/favicon-alert.png"]')
 
 afterEach(() => {
   vi.unstubAllGlobals()

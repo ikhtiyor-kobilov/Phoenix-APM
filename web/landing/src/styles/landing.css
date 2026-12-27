@@ -121,10 +121,47 @@ code {
   text-decoration: none;
 }
 
-.wordmark-bird {
-  width: 17px;
-  height: 17px;
-  fill: var(--accent-500);
+.brand-mark {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.brand-mark img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+}
+
+/* The glow is a layer behind the picture, so breathing moves only opacity and
+   scale: the compositor does it, and a page open all day costs no repaint. */
+.brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-500) 70%, transparent), color-mix(in srgb, var(--accent-500) 22%, transparent) 60%, transparent);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce']) .brand-mark::before {
+    animation: brand-glow 2.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes brand-glow {
+  from {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
 }
 
 .nav nav {

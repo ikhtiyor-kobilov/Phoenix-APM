@@ -5,7 +5,6 @@ import { Navigate, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../lib/api'
 import { pathHere } from '../lib/safeLink'
 import { useAuth } from '../auth/AuthProvider'
-import { BrandMark } from '../shell/BrandMark'
 import { useI18n } from '../i18n/I18nProvider'
 import type { GraphPhase } from '../login-graph/motion'
 import { GraphBackdrop, IGNORE_ATTR } from '../login-graph/GraphBackdrop'
@@ -125,8 +124,7 @@ export function Login() {
 
       <section className="login-panel" {...{ [IGNORE_ATTR]: '' }}>
         <div className="login-brand login-enter" style={step(0)}>
-          <BrandMark />
-          <span className="brand-name">Phoenix</span>
+          <img className="login-logo" src="/phoenix-logo.jpg" alt="Phoenix" width="736" height="736" />
         </div>
 
         <div className="login-body">

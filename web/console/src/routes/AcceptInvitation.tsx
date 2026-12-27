@@ -6,7 +6,6 @@ import { useI18n } from '../i18n/I18nProvider'
 import { ApiError, acceptInvitation, getInvitation } from '../lib/api'
 import type { PendingInvitation } from '../lib/api'
 import { GraphBackdrop } from '../login-graph/GraphBackdrop'
-import { BrandMark } from '../shell/BrandMark'
 import './login.css'
 
 /*
@@ -64,8 +63,7 @@ export function AcceptInvitation() {
 
       <section className="login-panel">
         <div className="login-brand">
-          <BrandMark />
-          <span className="brand-name">Phoenix</span>
+          <img className="login-logo" src="/phoenix-logo.jpg" alt="Phoenix" width="736" height="736" />
         </div>
 
         <div className="login-body">

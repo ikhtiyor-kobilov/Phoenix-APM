@@ -1,26 +1,46 @@
 /*
- * The logo's own stylesheet, because the logo outlives the shell.
- *
- * The sign-in screen draws the same mark and is not inside the shell, so
- * these rules travel with shell/BrandMark.tsx rather than with the top bar
- * that happens to be their other caller.
- *
- * The phoenix is fire, so the mark takes the gold accent; the token has its own
- * value in each theme.
+ * The logo's own stylesheet: the mark beside the name at the top of the rail.
  */
 
 .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
+  position: relative;
+  width: 36px;
+  height: 36px;
   flex: none;
-  color: var(--accent-500);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent-500) 35%, transparent));
 }
 
-.brand-mark svg {
-  width: 17px;
-  height: 17px;
-  fill: currentColor;
+.brand-mark img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+}
+
+/* The glow is a layer behind the picture, so breathing moves only opacity and
+   scale: the compositor does it, and a page open all day costs no repaint. */
+.brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent-500) 70%, transparent), color-mix(in srgb, var(--accent-500) 22%, transparent) 60%, transparent);
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduce']) .brand-mark::before {
+    animation: brand-glow 2.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes brand-glow {
+  from {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
 }

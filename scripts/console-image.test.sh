@@ -126,7 +126,7 @@ else
 fi
 check "$(status "$BASE/assets/gone-0000.js")" 404 "a stale bundle is a 404, not the document"
 check "$(status "$BASE/assets/")" 404 "the assets directory is not listed"
-check "$(header Cache-Control "$BASE/favicon.svg")" no-cache "an unhashed file is revalidated"
+check "$(header Cache-Control "$BASE/favicon.png")" no-cache "an unhashed file is revalidated"
 check "$(status -X POST "$BASE/")" 405 "the app answers GET and HEAD only"
 check "$(status -I "$BASE/")" 200 "HEAD is allowed"
 
