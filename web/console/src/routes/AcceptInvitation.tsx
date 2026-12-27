@@ -63,7 +63,8 @@ export function AcceptInvitation() {
 
       <section className="login-panel">
         <div className="login-brand">
-          <img className="login-logo" src="/phoenix-logo.jpg" alt="Phoenix" width="736" height="736" />
+          <img className="login-logo" src="/phoenix-login.png" alt="" width="384" height="384" />
+          <span className="brand-name">Phoenix</span>
         </div>
 
         <div className="login-body">
