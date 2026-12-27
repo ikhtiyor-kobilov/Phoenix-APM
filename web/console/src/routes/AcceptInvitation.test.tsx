@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
+import { I18nProvider } from '../i18n/I18nProvider'
 import { AcceptInvitation } from './AcceptInvitation'
 
 /*
@@ -40,12 +41,14 @@ function stub({ invitation = 200, accept = 200 }: { invitation?: number; accept?
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/invitations/tok3n']}>
-      <Routes>
-        <Route path="/invitations/:token" element={<AcceptInvitation />} />
-        <Route path="/login" element={<p>login page</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <I18nProvider initial="en">
+      <MemoryRouter initialEntries={['/invitations/tok3n']}>
+        <Routes>
+          <Route path="/invitations/:token" element={<AcceptInvitation />} />
+          <Route path="/login" element={<p>login page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </I18nProvider>,
   )
 }
 
@@ -73,6 +76,16 @@ describe('accepting an invitation', () => {
     // Nor a form it could never send: the way on is the sign-in page.
     expect(screen.queryByRole('button', { name: 'Create my account' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Go to sign in' })).toBeInTheDocument()
+  })
+
+  it('changes to the language picked, a refusal already showing included', async () => {
+    stub({ invitation: 404 })
+    renderPage()
+    await screen.findByRole('alert')
+
+    await userEvent.click(screen.getByRole('button', { name: 'RU' }))
+    expect(await screen.findByRole('heading', { name: 'Присоединиться к Phoenix' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Эта ссылка-приглашение недействительна')
   })
 
   it('creates the account and sends them to sign in, not signed in', async () => {

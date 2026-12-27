@@ -208,12 +208,11 @@ export function GraphBackdrop({ phase, onSettled }: Props) {
         </div>
       )}
 
-      {/* Says what the picture is: an illustration, generated in the
-          browser. Nobody should read it as their estate's health. */}
+      {/* Names the picture and claims nothing about it: it is drawn in the
+          browser, so words like "all systems healthy" would not be true. */}
       <p className="graph-status">
         <span className="graph-status-dot" />
         <span>{t('login.graph.status')}</span>
-        <span className="graph-status-note">{t('login.graph.demo')}</span>
       </p>
     </div>
   )

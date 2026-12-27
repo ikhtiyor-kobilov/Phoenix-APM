@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/I18nProvider'
 import { ApiError, acceptInvitation, getInvitation } from '../lib/api'
 import type { PendingInvitation } from '../lib/api'
 import { GraphBackdrop } from '../login-graph/GraphBackdrop'
+import { LocaleButtons } from './LocaleButtons'
 import './login.css'
 
 /*
@@ -22,7 +23,7 @@ export function AcceptInvitation() {
   const { t, tx } = useI18n()
   const { token = '' } = useParams()
   const [invitation, setInvitation] = useState<PendingInvitation | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -35,7 +36,7 @@ export function AcceptInvitation() {
         setInvitation(pending)
         setError(null)
       })
-      .catch(() => setError(t('invite.invalid')))
+      .catch(setError)
   }, [token])
 
   async function onAccept(event: FormEvent) {
@@ -46,9 +47,7 @@ export function AcceptInvitation() {
       setDone(true)
       setError(null)
     } catch (failure) {
-      setError(
-        failure instanceof ApiError ? failure.message : t('invite.failed'),
-      )
+      setError(failure)
     } finally {
       setBusy(false)
     }
@@ -56,10 +55,21 @@ export function AcceptInvitation() {
 
   // A link the server refused has nothing to fill in.
   const refused = error !== null && invitation === null
+  // Worded at render, so it follows the language buttons.
+  const problem =
+    error === null
+      ? null
+      : refused
+        ? t('invite.invalid')
+        : error instanceof ApiError
+          ? error.message
+          : t('invite.failed')
 
   return (
     <main className="login">
-      <GraphBackdrop phase={done ? 'focus' : error ? 'error' : busy ? 'submitting' : 'idle'} onSettled={() => {}} />
+      <GraphBackdrop phase={done ? 'focus' : problem ? 'error' : busy ? 'submitting' : 'idle'} onSettled={() => {}} />
+
+      <LocaleButtons />
 
       <section className="login-panel">
         <div className="login-brand">
@@ -87,20 +97,20 @@ export function AcceptInvitation() {
                     })
                   : // Only while the answer is out: a link the API refused said
                     // "Checking the link…" under its own error for good.
-                    !error && t('invite.checking')}
+                    !problem && t('invite.checking')}
               </p>
 
               {refused ? (
                 <>
                   <p className="login-error" role="alert">
-                    {error}
+                    {problem}
                   </p>
                   <Link className="login-submit" to="/login">
                     {t('invite.goToSignIn')}
                   </Link>
                 </>
               ) : (
-                <form className="login-form" data-invalid={error ? '' : undefined} onSubmit={onAccept}>
+                <form className="login-form" data-invalid={problem ? '' : undefined} onSubmit={onAccept}>
                   <div className="login-field">
                     <label htmlFor="display-name">{t('invite.yourName')}</label>
                     <input
@@ -129,9 +139,9 @@ export function AcceptInvitation() {
                     </p>
                   </div>
 
-                  {error && (
+                  {problem && (
                     <p className="login-error" role="alert">
-                      {error}
+                      {problem}
                     </p>
                   )}
 

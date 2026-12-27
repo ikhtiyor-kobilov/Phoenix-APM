@@ -53,7 +53,7 @@ describe('the Uzbek catalogue', () => {
     [/\bsynthetic\b/i, 'sintetik'],
     [/\bcritical path/i, 'kritik yoʻl'],
     [/\broot(ʼ|\b)/i, 'ildiz'],
-    [/\bemail\b/i, 'e-pochta'],
+    [/\bemail/i, 'e-pochta'],
     [/\bxatolik/i, 'xato'],
     [/\bbucket/i, 'vaqt oraligʻi'],
     [/\bbaseline/i, 'odatdagi qiymat'],

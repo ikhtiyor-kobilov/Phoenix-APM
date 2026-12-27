@@ -98,6 +98,37 @@
   }
 }
 
+/* The page's top right corner: over the graph on a wide screen, beside the
+   brand on a narrow one. */
+.login-locales {
+  position: absolute;
+  z-index: 1;
+  top: clamp(16px, 3.5vh, 36px);
+  right: clamp(16px, 3vw, 40px);
+  display: flex;
+  gap: 4px;
+}
+
+.login-locales button {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-muted);
+  transition:
+    color 200ms var(--ease),
+    background-color 200ms var(--ease);
+}
+
+.login-locales button:hover,
+.login-locales button:focus-visible,
+.login-locales button[aria-pressed='true'] {
+  color: var(--graph-cyan);
+  background: color-mix(in srgb, var(--graph-cyan) 10%, transparent);
+}
+
 .login-body {
   display: flex;
   flex-direction: column;
@@ -115,6 +146,11 @@
   letter-spacing: -0.015em;
   color: var(--fg);
   text-wrap: balance;
+}
+
+/* Unbounded's kerning pulls ʻ on top of the o before it. */
+.login-headline:lang(uz) {
+  font-kerning: none;
 }
 
 .login-lede {
@@ -441,6 +477,18 @@
 
   .login-brand {
     align-self: flex-start;
+  }
+
+  .login-locales {
+    top: 8px;
+    right: 4px;
+    gap: 0;
+  }
+
+  .login-locales button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 8px;
   }
 
   .login-body {

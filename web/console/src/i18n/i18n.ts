@@ -16,7 +16,7 @@ export type Locale = (typeof LOCALES)[number]
 
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English',
-  uz: "O'zbekcha",
+  uz: 'Oʻzbekcha',
   ru: 'Русский',
 }
 

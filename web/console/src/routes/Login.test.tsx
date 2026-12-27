@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthProvider } from '../auth/AuthProvider'
+import { I18nProvider } from '../i18n/I18nProvider'
 import { Login } from './Login'
 
 /*
@@ -55,14 +56,16 @@ afterEach(() => {
 async function openLogin() {
   fetchMock.mockResolvedValueOnce(jsonResponse(401, { error: {} }))
   render(
-    <MemoryRouter initialEntries={['/login?next=%2Fmap']}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/map" element={<div>the map</div>} />
-        </Routes>
-      </AuthProvider>
-    </MemoryRouter>,
+    <I18nProvider initial="en">
+      <MemoryRouter initialEntries={['/login?next=%2Fmap']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/map" element={<div>the map</div>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    </I18nProvider>,
   )
   await screen.findByLabelText('Work email')
 }
@@ -162,6 +165,22 @@ describe('Login form', () => {
     await userEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText(/does not send reset emails/)).toBeVisible()
+  })
+
+  it('changes the whole page to the language picked, an error already showing included', async () => {
+    await openLogin()
+    fetchMock.mockResolvedValueOnce(jsonResponse(401, { error: {} }))
+    await signIn()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is wrong.')
+
+    await userEvent.click(screen.getByRole('button', { name: 'RU' }))
+    expect(await screen.findByLabelText('Рабочая почта')).toHaveValue('editor@example.com')
+    expect(screen.getByRole('alert')).toHaveTextContent('Неверная почта или пароль.')
+    expect(screen.getByRole('button', { name: 'RU' })).toHaveAttribute('aria-pressed', 'true')
+    expect(window.localStorage.getItem('phoenix.locale')).toBe('ru')
+
+    await userEvent.click(screen.getByRole('button', { name: 'UZ' }))
+    expect(await screen.findByLabelText('Ish e-pochtasi')).toBeInTheDocument()
   })
 
   it('keeps the form out of the graph: the pointer over it is not the picture', async () => {

@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useI18n } from '../i18n/I18nProvider'
 import type { GraphPhase } from '../login-graph/motion'
 import { GraphBackdrop, IGNORE_ATTR } from '../login-graph/GraphBackdrop'
+import { LocaleButtons } from './LocaleButtons'
 // The login screen's faces (see --font-ui in tokens.css). Imported here
 // rather than globally so the rest of the console never asks for them.
 import './login.css'
@@ -23,9 +24,8 @@ import './login.css'
  *  and a wrong password call for different actions.
  *
  *  The status decides which sentence; the sentence itself comes from the
- *  catalogue, because this is the one screen somebody sees before they have
- *  had a chance to pick a language and the browser's is the only clue there
- *  is. `error.message` stays as the server wrote it: it is not ours to
+ *  catalogue, looked up at render so it follows the language buttons.
+ *  `error.message` stays as the server wrote it: it is not ours to
  *  translate. */
 function explain(error: unknown, t: (key: string) => string): string {
   if (error instanceof ApiError) {
@@ -50,7 +50,7 @@ export function Login() {
   // null until the server says this account has a second step; then the
   // password field gives way to the code field and both are sent again.
   const [code, setCode] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
   const [submitting, setSubmitting] = useState(false)
   const [succeeded, setSucceeded] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -109,7 +109,7 @@ export function Login() {
         setCode('')
         return
       }
-      setError(explain(failure, t))
+      setError(failure)
     } finally {
       setSubmitting(false)
     }
@@ -121,6 +121,8 @@ export function Login() {
   return (
     <main className="login" data-phase={phase}>
       <GraphBackdrop phase={phase} onSettled={leave} />
+
+      <LocaleButtons />
 
       <section className="login-panel" {...{ [IGNORE_ATTR]: '' }}>
         <div className="login-brand login-enter" style={step(0)}>
@@ -223,9 +225,9 @@ export function Login() {
               </p>
             </div>
 
-            {error && (
+            {error !== null && (
               <p className="login-error" role="alert">
-                {error}
+                {explain(error, t)}
               </p>
             )}
 

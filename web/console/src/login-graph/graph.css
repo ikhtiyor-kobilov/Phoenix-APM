@@ -216,14 +216,6 @@
   }
 }
 
-.graph-status-note {
-  padding-left: 10px;
-  border-left: 1px solid var(--line-strong);
-  letter-spacing: 0.06em;
-  text-transform: none;
-  color: var(--graph-haze);
-}
-
 @media (max-width: 1100px) {
   .graph-status {
     display: none;

@@ -204,9 +204,9 @@ describe('GraphBackdrop with WebGL', () => {
     expect(scene.select).toHaveBeenCalledTimes(1)
   })
 
-  it('says the picture is an illustration, not the estate', () => {
+  it('names the picture without claiming anything about the estate', () => {
     const { container } = mount()
-    expect(container).toHaveTextContent('Illustration — not live data')
+    expect(container.querySelector('.graph-status')).toHaveTextContent(/^Service map$/)
   })
 
   it('releases the GPU when the page goes', async () => {
