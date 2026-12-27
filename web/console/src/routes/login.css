@@ -76,7 +76,6 @@
 
 /* The picture's ground is black; lighten drops it and leaves the light. */
 .login-logo {
-  position: relative;
   display: block;
   width: 120px;
   height: 120px;
@@ -84,35 +83,19 @@
   mix-blend-mode: lighten;
 }
 
-.login-panel .login-brand {
-  position: relative;
-}
-
-/* The glow behind the bird. */
-.login-brand:has(.login-logo)::before {
-  content: '';
-  position: absolute;
-  left: -18px;
-  top: 50%;
-  width: 140px;
-  height: 140px;
-  margin-top: -70px;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--secondary-500) 38%, transparent), transparent);
-  opacity: 0.6;
-}
-
+/* The bird's own lines brighten; black times anything stays black, so no haze. */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduce']) .login-brand:has(.login-logo)::before {
+  :root:not([data-motion='reduce']) .login-logo {
     animation: login-glow 2.4s ease-in-out infinite alternate;
   }
 }
 
 @keyframes login-glow {
   from {
-    opacity: 0.2;
+    filter: brightness(0.85);
   }
   to {
-    opacity: 1;
+    filter: brightness(1.6);
   }
 }
 
