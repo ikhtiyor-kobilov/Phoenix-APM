@@ -71,6 +71,8 @@ export interface Column<T> {
 
 /** The least a growing column keeps before a droppable column gives way. */
 const GROW_MIN = 240
+/** What it is drawn at however short its content: .col-grow's min-width. */
+const GROW_FLOOR = 160
 
 export type SortDirection = 'asc' | 'desc'
 
@@ -416,7 +418,7 @@ function useFitColumns<T>(
 
       const need = (column: Column<T>) => {
         const width = widths.current.get(column.key) ?? 0
-        return column.grow ? Math.min(width, GROW_MIN) : width
+        return column.grow ? Math.min(Math.max(width, GROW_FLOOR), GROW_MIN) : width
       }
       const next = new Set(hidden)
       let total = columns.filter((column) => !next.has(column.key)).reduce((sum, column) => sum + need(column), 0)

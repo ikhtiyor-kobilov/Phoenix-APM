@@ -567,10 +567,23 @@
 
 /* --- applications ---------------------------------------------------------- */
 
+/* What narrows and orders the list, above it. */
+.app-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.app-sort {
+  margin-left: auto;
+}
+
+/* Three to a row at 1280 and 1440 px, four at 1920. */
 .app-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 317px), 1fr));
+  gap: var(--sp-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -579,10 +592,9 @@
 .app-card {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
   height: 100%;
-  min-height: 260px;
-  padding: var(--sp-5);
+  padding: var(--sp-4);
   border-radius: var(--radius-lg);
   background: var(--bg-panel);
   border: 1px solid var(--line);
@@ -618,17 +630,22 @@
   gap: var(--sp-3);
 }
 
+.app-card-head .tx-verdict {
+  flex: none;
+  font-size: var(--text-sm);
+}
+
 .app-card-mark {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--accent-glow);
   color: var(--accent-300);
   font-weight: 700;
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
 }
 
@@ -639,8 +656,13 @@
 
 .app-card-name {
   margin: 0;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
+}
+
+.app-card-name,
+.app-card-sub {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -651,68 +673,48 @@
   color: var(--fg-faint);
 }
 
+.app-card-measures {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-4);
+}
+
 .app-card-numbers {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--sp-3);
+  display: flex;
+  gap: var(--sp-4);
   margin: 0;
 }
 
-.app-card-numbers > div {
-  min-width: 0;
-}
-
-/* One line each, so the three numbers sit on one baseline whichever label
-   is longest in the reader's language. */
+/* One line each, so the numbers sit on one baseline whichever label is longest
+   in the reader's language. */
 .app-card-numbers dt {
   color: var(--fg-faint);
   font-size: var(--text-xs);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .app-card-numbers dd {
   margin: 2px 0 0;
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 640;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .app-card-trend {
-  margin: 0 calc(var(--sp-5) * -1);
-  height: 36px;
+  flex: 1;
+  min-width: 0;
 }
 
 .app-card-trend .sparkline {
   display: block;
   width: 100%;
-  height: 36px;
+  height: 32px;
 }
 
-.app-card-txbar {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.app-card-txbar i {
-  min-width: 0;
-}
-
-.app-card-tx {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-2);
-  margin: -8px 0 0;
-  font-size: var(--text-xs);
-}
-
+/* One line of names: a long one is cut before it takes a second. */
 .app-card-services {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   margin: auto 0 0;
   padding: 0;
@@ -720,14 +722,20 @@
 }
 
 .app-card-services li {
+  min-width: 0;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--bg-hover);
   color: var(--fg-muted);
   font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-card-services li.more {
+  flex: none;
+  padding-inline: 0;
   background: transparent;
   color: var(--fg-faint);
 }
@@ -936,7 +944,11 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-500) 55%, transparent) inset;
 }
 
-/* What other pages know about the application, in one line under its bar. */
+/* What is wrong with the application and what changed in it, under its numbers. */
+.app-card-facts:empty {
+  display: none;
+}
+
 .app-card-facts {
   display: flex;
   flex-wrap: wrap;
