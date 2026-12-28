@@ -79,7 +79,8 @@
 .data-table .col-grow {
   width: 100%;
   /* The floor wins over the zero: with many columns beside it the name was cut
-     to a letter or two, and the table scrolls instead. */
+     to a letter or two, and the table scrolls instead. GROW_FLOOR in
+     DataTable.tsx counts on this width. */
   min-width: 160px;
   max-width: 0;
 }

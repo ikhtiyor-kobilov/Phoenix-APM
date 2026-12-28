@@ -268,6 +268,19 @@ describe('DataTable fitting its box', () => {
     vi.unstubAllGlobals()
   })
 
+  // The applications table at 1440 px: names of 100 px were counted as 100, drawn
+  // at their floor of 160, and the last column ran past the panel's edge.
+  it('counts a growing column of short names at the width it is drawn', () => {
+    natural.name = 100
+    box = 720
+    stubLayout()
+    render(<DataTable columns={wide} rows={[{ name: 'auth' }]} rowKey={(row) => row.name} />)
+
+    expect(headers()).toEqual(['Service', 'Calls', 'Rate'])
+    natural.name = 600
+    vi.unstubAllGlobals()
+  })
+
   it('never hides a column without a drop, however narrow the box', () => {
     box = 100
     stubLayout()

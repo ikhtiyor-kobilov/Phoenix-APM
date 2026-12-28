@@ -1,15 +1,16 @@
 import { useCallback, useMemo } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { NameSearch, matchesName, useNameQuery } from '../ui/NameSearch'
-import { Pager, usePage } from '../ui/Pager'
+import { Pager, isPageParam, usePage } from '../ui/Pager'
+import { SelectField } from '../ui/Field'
 
 import { getApplications, getChanges, getErrorRules, getIncidents, getServiceTrends, getTransactionRules } from '../lib/api'
 import { alignTrends, totalsOf } from '../lib/trends'
 import { Sparkline } from '../charts/Sparkline'
 import { WatchlistPanel } from '../watchlist/WatchlistPanel'
-import type { Application } from '../lib/api'
+import type { Application, TransactionLevel } from '../lib/api'
 import { DataTable } from '../ui/DataTable'
-import type { Column } from '../ui/DataTable'
+import type { Column, SortDirection } from '../ui/DataTable'
 import { appExtras, isStale } from './appExtras'
 import type { AppExtras } from './appExtras'
 import { useResource } from '../hooks/useResource'
@@ -18,8 +19,9 @@ import { useQueryState, useWindowResolver } from '../state/query'
 import { useI18n, useT } from '../i18n/I18nProvider'
 import { EmptyState, ErrorState, PageHeader, Panel, Spinner, StatusDot } from '../ui/primitives'
 import { formatPercent, formatRate, formatRelative } from '../lib/format'
-import { TX_LEVEL_HEALTH } from '../transactions/status'
+import { TX_LEVEL_HEALTH, TX_LEVEL_RANK } from '../transactions/status'
 import { HEALTH_VAR } from '../lib/health'
+import type { Health } from '../lib/health'
 import { appInitials } from '../shell/AppSwitch'
 import { retiredNames } from './RetiredNote'
 import { ExcludedTransactions } from '../transactions/ExcludedTransactions'
@@ -46,9 +48,9 @@ import './routes.css'
  * them as a group.
  *
  * Each card also carries what the other pages know about the application —
- * its open incidents, its last deploy and how fresh its
- * data is — and the same rows can be read as a sortable table (?view=table),
- * which is the better shape for forty applications than forty cards.
+ * its open incidents, its last deploy and that its data stopped — and the
+ * same rows can be read as a sortable table (?view=table), which is the better
+ * shape for comparing them.
  *
  * A service that has sent nothing for as long as the settings allow is left
  * out, and so is an application with nothing else in it: this is a list of
@@ -56,12 +58,40 @@ import './routes.css'
  * numbers, incidents and deploys on a card are still the whole application's:
  * an open incident on a service that crashed must not leave with it.
  *
- * The cards are paged. Twelve is a screenful at 1440 px (three or four rows),
- * and the order is the server's — worst first — so page one is still where the
- * trouble is.
+ * The cards are paged. Twenty-four fills whole rows of two, three or four, and
+ * is two screens at 1440 px. The order is the server's — worst first — until
+ * the reader picks another, so page one is still where the trouble is.
+ *
+ * A hundred applications are narrowed before they are read: by verdict
+ * (?health=critical), to those with an open incident (?incidents=1), by name.
+ * The same filters hold for the cards and the table; the table's own headers
+ * do the sorting there.
  */
 
-const APPS_PER_PAGE = 12
+const APPS_PER_PAGE = 24
+/** Service names on a card; the rest are a count, and all of them its title. */
+const CARD_SERVICES = 2
+
+const LEVELS: readonly TransactionLevel[] = ['critical', 'warning', 'normal', 'unknown']
+
+/** What the list sorts by: each is a column of the table too. */
+const SORTS = ['status', 'name', 'rate', 'errors', 'incidents', 'deploy'] as const
+type SortKey = (typeof SORTS)[number]
+
+/** Ascending, as DataTable asks for them; both views share these, so "most
+ *  errors" is the same order on the cards and in the table. */
+function comparers(extras: ReadonlyMap<string, AppExtras>): Record<SortKey, (a: Application, b: Application) => number> {
+  const incidents = (app: Application) => extras.get(app.name)?.incidents ?? 0
+  const deployed = (app: Application) => Date.parse(extras.get(app.name)?.lastDeploy?.occurred_at ?? '') || 0
+  return {
+    status: (a, b) => TX_LEVEL_RANK[a.status.level] - TX_LEVEL_RANK[b.status.level],
+    name: (a, b) => a.name.localeCompare(b.name),
+    rate: (a, b) => a.calls - b.calls,
+    errors: (a, b) => a.error_rate - b.error_rate,
+    incidents: (a, b) => incidents(a) - incidents(b),
+    deploy: (a, b) => deployed(a) - deployed(b),
+  }
+}
 
 export function Applications() {
   const { t, tn } = useI18n()
@@ -72,6 +102,8 @@ export function Applications() {
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'table' ? 'table' : 'cards'
   const showStopped = params.get('stopped') === '1'
+  const health = LEVELS.find((level) => level === params.get('health'))
+  const sort = SORTS.find((key) => key === params.get('sort')) ?? 'status'
   const setParam = useCallback(
     (key: string, value: string) =>
       setParams(
@@ -79,6 +111,8 @@ export function Applications() {
           const out = new URLSearchParams(previous)
           if (value) out.set(key, value)
           else out.delete(key)
+          // Another filter or order is another list: it starts on page one.
+          for (const other of [...out.keys()]) if (isPageParam(other)) out.delete(other)
           return out
         },
         { replace: true },
@@ -98,7 +132,7 @@ export function Applications() {
   // card then says "—" for that number rather than losing the page.
   const readIncidents = can('incidents:read')
   const incidents = useResource(
-    (signal) => (readIncidents ? getIncidents({ limit: 200 }, signal).catch(() => null) : Promise.resolve(null)),
+    (signal) => (readIncidents ? getIncidents({ status: 'unresolved', limit: 500 }, signal).catch(() => null) : Promise.resolve(null)),
     [readIncidents],
     refresh.ms,
   )
@@ -125,8 +159,7 @@ export function Applications() {
         .filter((app) => app.services.length > 0)
   // An application matches by its own name or by any service in it: the
   // name an operator remembers during an incident is usually the service's.
-  const apps = listed.filter((app) => matchesName(query, app.name, ...app.services))
-  const appPage = usePage(apps.length, APPS_PER_PAGE)
+  const named = listed.filter((app) => matchesName(query, app.name, ...app.services))
 
   // Transaction detection rules moved here with the transactions: what is
   // left out of every application's list is decided once, for all of them.
@@ -166,6 +199,20 @@ export function Applications() {
       }),
     [allApps, services.data, incidents.data, deploys.data],
   )
+
+  // A number on a filter is what pressing it would list, so each is counted
+  // with the other one applied.
+  const inTrouble = (app: Application) => (extras.get(app.name)?.incidents ?? 0) > 0
+  const onlyIncidents = params.get('incidents') === '1' && incidents.data !== null
+  const byIncidents = onlyIncidents ? named.filter(inTrouble) : named
+  const byHealth = health ? named.filter((app) => app.status.level === health) : named
+  const compare = comparers(extras)
+  const direction = sort === 'name' ? 'asc' : 'desc'
+  // Stable, so equals keep the server's order: worst first, then busiest.
+  const apps = (health ? byIncidents.filter((app) => app.status.level === health) : [...byIncidents]).sort((a, b) =>
+    direction === 'asc' ? compare[sort](a, b) : compare[sort](b, a),
+  )
+  const appPage = usePage(apps.length, APPS_PER_PAGE)
 
   return (
     <>
@@ -208,6 +255,41 @@ export function Applications() {
 
       <WatchlistPanel services={services.data?.services ?? null} trends={trends.data} />
 
+      {listed.length > 0 && (
+        <div className="app-filters">
+          <div className="tx-levels" role="group" aria-label={t('apps.filter')}>
+            <FilterButton label={t('txs.level.all')} count={byIncidents.length} on={!health} onClick={() => setParam('health', '')} />
+            {LEVELS.map((level) => (
+              <FilterButton
+                key={level}
+                label={t(`txs.level.${level}`)}
+                health={TX_LEVEL_HEALTH[level]}
+                count={byIncidents.filter((app) => app.status.level === level).length}
+                on={health === level}
+                onClick={() => setParam('health', health === level ? '' : level)}
+              />
+            ))}
+          </div>
+          {incidents.data && (
+            <FilterButton
+              label={t('apps.filter.incidents')}
+              count={byHealth.filter(inTrouble).length}
+              on={onlyIncidents}
+              onClick={() => setParam('incidents', onlyIncidents ? '' : '1')}
+            />
+          )}
+          {view === 'cards' && (
+            <SelectField
+              className="app-sort"
+              label={t('registry.order')}
+              value={sort}
+              onChange={(value) => setParam('sort', value === 'status' ? '' : value)}
+              options={SORTS.filter((key) => key !== 'incidents' || incidents.data).map((key) => ({ value: key, label: t(`apps.sort.${key}`) }))}
+            />
+          )}
+        </div>
+      )}
+
       {loaded.loading && !loaded.data ? (
         <Panel>
           <Spinner label={t('apps.loading')} />
@@ -230,7 +312,7 @@ export function Applications() {
         </Panel>
       ) : view === 'table' ? (
         <Panel flush>
-          <AppTable apps={apps} extras={extras} traffic={traffic} search={search} />
+          <AppTable apps={apps} extras={extras} traffic={traffic} initialSort={{ key: sort, direction }} search={search} />
         </Panel>
       ) : (
         <>
@@ -243,6 +325,7 @@ export function Applications() {
                   traffic={traffic.get(app.name)}
                   active={active}
                   quiet={quiet}
+                  query={query}
                   search={search}
                 />
               </li>
@@ -276,12 +359,34 @@ export function Applications() {
   )
 }
 
+function FilterButton({
+  label,
+  count,
+  on,
+  health,
+  onClick,
+}: {
+  label: string
+  count: number
+  on: boolean
+  health?: Health
+  onClick: () => void
+}) {
+  return (
+    <button type="button" className={on ? 'tx-level is-active' : 'tx-level'} aria-pressed={on} disabled={count === 0 && !on} onClick={onClick}>
+      {health && <StatusDot health={health} decorative />}
+      {label} <span className="num">{count}</span>
+    </button>
+  )
+}
+
 function AppCard({
   app,
   extras,
   traffic,
   active,
   quiet,
+  query,
   search,
 }: {
   app: Application
@@ -289,13 +394,16 @@ function AppCard({
   traffic: number[] | undefined
   active: ReadonlySet<string> | undefined
   quiet: ReadonlySet<string>
+  query: string
   search: string
 }) {
   const { t } = useI18n()
   const level = app.status.level
   const counts = app.transactions
-  const shown = app.services.slice(0, 8)
-  const totalTx = counts.critical + counts.warning + counts.normal + counts.unknown
+  // The services the filter matched come first, or a card found by its fifth
+  // service would not say why it is here.
+  const services = [...app.services].sort((a, b) => Number(matchesName(query, b)) - Number(matchesName(query, a)))
+  const shown = services.slice(0, CARD_SERVICES)
 
   return (
     <Link className={`app-card app-card-${level}`} to={{ pathname: `/applications/${encodeURIComponent(app.name)}`, search }}>
@@ -304,7 +412,9 @@ function AppCard({
           {appInitials(app.name)}
         </span>
         <div className="app-card-titles">
-          <h2 className="app-card-name">{app.name}</h2>
+          <h2 className="app-card-name" title={app.name}>
+            {app.name}
+          </h2>
           <TierCount className="app-card-sub" members={app.services} active={active} />
         </div>
         <span className={`tx-verdict tx-verdict-${level}`}>
@@ -313,108 +423,71 @@ function AppCard({
         </span>
       </header>
 
-      <dl className="app-card-numbers">
-        <div>
-          <dt>{t('txs.stat.load')}</dt>
-          <dd className="num">{formatRate(app.calls_per_sec)}</dd>
-        </div>
-        <div>
-          <dt>{t('txs.stat.errors')}</dt>
-          <dd className={app.errors > 0 ? 'num cell-bad' : 'num'}>{formatPercent(app.error_rate)}</dd>
-        </div>
-        <div>
-          <dt>{t('apps.transactions.short')}</dt>
-          <dd className="num">{totalTx}</dd>
-        </div>
-      </dl>
-
-      {/* The application's calls over the window, under its numbers: a flat
-          line and a cliff can have the same average. */}
-      {traffic && (
-        <div className="app-card-trend">
-          <Sparkline
-            values={traffic}
-            label={t('apps.trend.label', { app: app.name })}
-            color={HEALTH_VAR[TX_LEVEL_HEALTH[level]]}
-            width={320}
-            height={36}
-          />
-        </div>
-      )}
-
-      {/* The business transactions' verdicts as one bar: how much of what
-          customers do here is in trouble, before reading a single number. */}
-      <div className="app-card-txbar" aria-hidden="true">
-        {totalTx > 0 ? (
-          <>
-            <i style={{ flexGrow: counts.critical, background: 'var(--crit)' }} />
-            <i style={{ flexGrow: counts.warning, background: 'var(--warn)' }} />
-            <i style={{ flexGrow: counts.normal, background: 'var(--ok)' }} />
-            <i style={{ flexGrow: counts.unknown, background: 'var(--idle)' }} />
-          </>
-        ) : (
-          <i style={{ flexGrow: 1, background: 'var(--bg-hover)' }} />
+      {/* The application's calls over the window stand beside its numbers: a
+          flat line and a cliff can have the same average. */}
+      <div className="app-card-measures">
+        <dl className="app-card-numbers">
+          <div>
+            <dt>{t('txs.stat.load')}</dt>
+            <dd className="num">{formatRate(app.calls_per_sec)}</dd>
+          </div>
+          <div>
+            <dt>{t('txs.stat.errors')}</dt>
+            <dd className={app.errors > 0 ? 'num cell-bad' : 'num'}>{formatPercent(app.error_rate)}</dd>
+          </div>
+        </dl>
+        {traffic && (
+          <div className="app-card-trend">
+            <Sparkline
+              values={traffic}
+              label={t('apps.trend.label', { app: app.name })}
+              color={HEALTH_VAR[TX_LEVEL_HEALTH[level]]}
+              width={120}
+              height={32}
+            />
+          </div>
         )}
       </div>
-      {/* Each count the bar draws is named under it, and none of them when
-          there is nothing to count: "0 normal" under an empty bar read as a
-          verdict on transactions that were never seen. */}
-      <p className="app-card-tx">
-        {totalTx === 0 ? (
-          <span className="cell-sub">{t('apps.tx.none')}</span>
-        ) : (
-          <>
-            {counts.critical > 0 && <span className="tx-reason-critical">{t('apps.tx.critical', { count: counts.critical })}</span>}
-            {counts.warning > 0 && <span className="tx-reason-warning">{t('apps.tx.warning', { count: counts.warning })}</span>}
-            {counts.normal > 0 && <span className="cell-sub">{t('apps.tx.normal', { count: counts.normal })}</span>}
-            {counts.unknown > 0 && <span className="cell-sub">{t('apps.tx.unknown', { count: counts.unknown })}</span>}
-          </>
-        )}
-      </p>
 
-      {/* No button here: the card is one link. The application's page has the restore. */}
-      {app.retired_sending?.length ? (
-        <p className="app-card-tx">
+      {/* Why the verdict is what it is, and nothing about what is fine. */}
+      <p className="app-card-facts">
+        {counts.critical > 0 && <span className="tx-reason-critical">{t('apps.tx.critical', { count: counts.critical })}</span>}
+        {counts.warning > 0 && <span className="tx-reason-warning">{t('apps.tx.warning', { count: counts.warning })}</span>}
+        {/* No button here: the card is one link. The application's page has the restore. */}
+        {app.retired_sending?.length ? (
           <span className="tx-reason-warning">{t('retired.card', { services: retiredNames(app.retired_sending) })}</span>
-        </p>
-      ) : null}
-
-      {extras && <AppFacts extras={extras} />}
+        ) : null}
+        {extras && <AppFacts extras={extras} />}
+      </p>
 
       <ul className="app-card-services" title={app.services.join(' · ')}>
         {shown.map((service) => (
           <li key={service}>{quiet.has(service) ? t('apps.service.stopped', { service }) : service}</li>
         ))}
-        {app.services.length > shown.length && <li className="more">+{app.services.length - shown.length}</li>}
+        {services.length > shown.length && <li className="more">+{services.length - shown.length}</li>}
       </ul>
     </Link>
   )
 }
 
-/** The card's line of what other pages know: budget, incidents, deploy,
- *  freshness. A number that could not be read is left out rather than shown
- *  as a zero. */
+/** What other pages know about the application: its open incidents, its last
+ *  deploy, and that its data stopped. What could not be read is left out. */
 function AppFacts({ extras }: { extras: AppExtras }) {
   const { t, tn } = useI18n()
   const deploy = extras.lastDeploy
   return (
-    <p className="app-card-facts">
-      {extras.incidents !== null && (
-        <span className={extras.incidents > 0 ? 'cell-bad' : undefined}>{tn('apps.fact.incidents', extras.incidents)}</span>
-      )}
+    <>
+      {extras.incidents ? <span className="cell-bad">{tn('apps.fact.incidents', extras.incidents)}</span> : null}
       {deploy && (
         <span className={deploy.verdict?.verdict === 'regressed' ? 'cell-bad' : undefined}>
           {t('apps.fact.deploy', { when: formatRelative(deploy.occurred_at), service: deploy.service })}
           {deploy.verdict?.verdict === 'regressed' && ` · ${t('apps.fact.regressed')}`}
         </span>
       )}
-      {extras.lastSeen &&
-        (isStale(extras.lastSeen) ? (
-          <span className="cell-bad">{t('apps.fact.stale', { when: formatRelative(extras.lastSeen) })}</span>
-        ) : (
-          <span className="cell-sub">{t('apps.fact.seen', { when: formatRelative(extras.lastSeen) })}</span>
-        ))}
-    </p>
+      {extras.lastSeen && isStale(extras.lastSeen) && (
+        <span className="cell-bad">{t('apps.fact.stale', { when: formatRelative(extras.lastSeen) })}</span>
+      )}
+    </>
   )
 }
 
@@ -422,25 +495,34 @@ function AppTable({
   apps,
   extras,
   traffic,
+  initialSort,
   search,
 }: {
   apps: Application[]
   extras: Map<string, AppExtras>
   traffic: Map<string, number[]>
+  initialSort: { key: SortKey; direction: SortDirection }
   search: string
 }) {
   const t = useT()
   const x = (app: Application) => extras.get(app.name)
+  const compare = comparers(extras)
   const columns: Column<Application>[] = [
     {
       key: 'name',
       grow: true,
       header: t('apps.column.name'),
-      compare: (a, b) => a.name.localeCompare(b.name),
+      compare: compare.name,
+      render: (app) => <span className="cell-name">{app.name}</span>,
+    },
+    {
+      key: 'status',
+      header: t('common.status'),
+      compare: compare.status,
       render: (app) => (
-        <span className="tx-row-name">
-          <StatusDot health={TX_LEVEL_HEALTH[app.status.level]} title={t(`txs.level.${app.status.level}`)} />
-          <span className="cell-name">{app.name}</span>
+        <span className={`tx-verdict tx-verdict-${app.status.level}`}>
+          <StatusDot health={TX_LEVEL_HEALTH[app.status.level]} decorative />
+          {t(`txs.level.${app.status.level}`)}
         </span>
       ),
     },
@@ -457,13 +539,13 @@ function AppTable({
         )
       },
     },
-    { key: 'tiers', header: t('txs.column.tiers'), numeric: true, align: 'right', compare: (a, b) => a.services.length - b.services.length, render: (app) => app.services.length },
+    { key: 'tiers', drop: 4, header: t('txs.column.tiers'), numeric: true, align: 'right', compare: (a, b) => a.services.length - b.services.length, render: (app) => app.services.length },
     {
       key: 'rate',
       header: t('txs.column.rate'),
       numeric: true,
       align: 'right',
-      compare: (a, b) => a.calls - b.calls,
+      compare: compare.rate,
       magnitude: (app) => app.calls,
       render: (app) => formatRate(app.calls_per_sec),
     },
@@ -472,7 +554,7 @@ function AppTable({
       header: t('txs.column.errors'),
       numeric: true,
       align: 'right',
-      compare: (a, b) => a.error_rate - b.error_rate,
+      compare: compare.errors,
       magnitude: (app) => app.error_rate,
       magnitudeColor: () => 'var(--error)',
       render: (app) => <span className={app.errors > 0 ? 'cell-bad' : undefined}>{formatPercent(app.error_rate)}</span>,
@@ -482,7 +564,7 @@ function AppTable({
       header: t('tiers.column.incidents'),
       numeric: true,
       align: 'right',
-      compare: (a, b) => (x(a)?.incidents ?? 0) - (x(b)?.incidents ?? 0),
+      compare: compare.incidents,
       render: (app) => {
         const n = x(app)?.incidents ?? null
         return n === null ? <span className="cell-sub">—</span> : <span className={n > 0 ? 'cell-bad' : undefined}>{n}</span>
@@ -494,7 +576,7 @@ function AppTable({
       header: t('apps.column.deploy'),
       numeric: true,
       align: 'right',
-      compare: (a, b) => Date.parse(x(a)?.lastDeploy?.occurred_at ?? '0') - Date.parse(x(b)?.lastDeploy?.occurred_at ?? '0'),
+      compare: compare.deploy,
       render: (app) => {
         const deploy = x(app)?.lastDeploy
         if (!deploy) return <span className="cell-sub">—</span>
@@ -527,7 +609,7 @@ function AppTable({
       rowKey={(app) => app.name}
       rowHref={(app) => `/applications/${encodeURIComponent(app.name)}${search}`}
       linkLabel={(app) => app.name}
-      initialSort={{ key: 'errors', direction: 'desc' }}
+      initialSort={initialSort}
       pageSize={50}
     />
   )

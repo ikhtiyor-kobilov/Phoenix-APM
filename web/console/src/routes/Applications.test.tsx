@@ -105,11 +105,66 @@ describe('the applications page', () => {
     render_('/applications?range=1h')
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'app-01' })).toBeInTheDocument())
-    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(12)
-    await userEvent.click(screen.getByRole('button', { name: 'Page 3' }))
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(24)
+    await userEvent.click(screen.getByRole('button', { name: 'Page 2' }))
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(6)
     expect(screen.getByRole('heading', { name: 'app-30' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /app-30/ })).toHaveAttribute('href', expect.stringContaining('page=3'))
+    expect(screen.getByRole('link', { name: /app-30/ })).toHaveAttribute('href', expect.stringContaining('page=2'))
+  })
+
+  const app = (name: string, level: string, calls: number, error_rate: number, services = [`${name}-api`]) => ({
+    ...shop, name, services, calls, error_rate, status: { level },
+  })
+  const estate = [app('pay', 'critical', 10, 0.02), app('search', 'warning', 500, 0.3), app('blog', 'normal', 90, 0), app('auth', 'normal', 40, 0)]
+  const names = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+  it('narrows the list by verdict and by open incidents, and counts what each filter would list', async () => {
+    stub(
+      [
+        { match: '/applications', body: { applications: estate, unassigned: [] } },
+        { match: '/incidents', body: { incidents: [{ id: 1, service: 'pay-api', status: 'open' }, { id: 2, service: 'blog-api', status: 'open' }, { id: 3, service: 'auth-api', status: 'resolved' }] } },
+      ],
+      ['telemetry:read', 'incidents:read'],
+    )
+    render_('/applications?range=1h&page=2')
+    const troubled = await screen.findByRole('button', { name: 'With open incidents 2' })
+    expect(names()).toEqual(['pay', 'search', 'blog', 'auth'])
+    expect(screen.getByRole('button', { name: 'Too little traffic 0' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Normal 2' }))
+    expect(names()).toEqual(['blog', 'auth'])
+    expect(screen.getByRole('link', { name: /blog/ })).toHaveAttribute('href', expect.not.stringContaining('page='))
+    expect(screen.getByRole('button', { name: 'With open incidents 1' })).toBe(troubled)
+
+    await userEvent.click(troubled)
+    expect(names()).toEqual(['blog'])
+    expect(screen.getByRole('button', { name: 'All 2' })).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(screen.getByRole('button', { name: 'All 2' }))
+    expect(names()).toEqual(['pay', 'blog'])
+  })
+
+  it('sorts the cards, and opens the table in the same order', async () => {
+    stub([{ match: '/applications', body: { applications: estate, unassigned: [] } }])
+    render_('/applications?range=1h')
+    await waitFor(() => expect(names()).toEqual(['pay', 'search', 'blog', 'auth']))
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Sort' }))
+    // Without the incidents there is nothing to sort by them with.
+    expect(screen.queryByRole('option', { name: 'Most open incidents' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('option', { name: 'Highest load' }))
+    expect(names()).toEqual(['search', 'blog', 'auth', 'pay'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Table' }))
+    await screen.findByRole('table', { name: 'Applications' })
+    expect(screen.getAllByRole('row').slice(1).map((row) => row.querySelector('a')?.textContent)).toEqual(['search', 'blog', 'auth', 'pay'])
+    expect(screen.queryByRole('combobox', { name: 'Sort' })).not.toBeInTheDocument()
+  })
+
+  it('names the service the filter found, even when it is the last of many', async () => {
+    stub([{ match: '/applications', body: { applications: [app('pay', 'normal', 10, 0, ['a', 'b', 'c', 'd', 'ledger'])], unassigned: [] } }])
+    render_('/applications?range=1h&q=ledger')
+    expect(await screen.findByText('ledger')).toBeInTheDocument()
+    expect(screen.getByText('+3')).toBeInTheDocument()
   })
 
   it('carries incidents and the last deploy, and reads as a table', async () => {
