@@ -3,8 +3,10 @@ package api_test
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/phoenix-io/phoenix/internal/auth"
 	"github.com/phoenix-io/phoenix/internal/model"
@@ -118,5 +120,60 @@ func TestRegistry_RefusesAnApplicationNameWithASlash(t *testing.T) {
 	rec := request(t, h.handler, http.MethodPut, "/api/v1/registry/checkout", `{"application":"shop/eu"}`, withSession(token, csrf))
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want 400", rec.Code)
+	}
+}
+
+// A stopped service is named as quiet once it has been silent for as long as
+// the admin allowed, and stays a member: its traces are still wanted.
+func TestApplications_NameTheServicesThatWentQuiet(t *testing.T) {
+	h := newAuthServer(t, authTestConfig())
+	token, csrf := h.seed(t, "admin@example.com", auth.RoleAdmin)
+	seedApplications(t, h)
+	h.registry.mu.Lock()
+	key := registryKey("cart", "")
+	entry := h.registry.entries[key]
+	entry.LastSeenAt = time.Now().Add(-45 * time.Minute)
+	h.registry.entries[key] = entry
+	h.registry.mu.Unlock()
+
+	quiet := func(query string) []string {
+		t.Helper()
+		rec := request(t, h.handler, http.MethodGet, "/api/v1/applications"+query, "", withSession(token, csrf))
+		var body struct {
+			Applications []model.Application `json:"applications"`
+			Quiet        []string            `json:"quiet"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, err = %v, body = %s", rec.Code, err, rec.Body)
+		}
+		if len(body.Applications) != 2 || len(body.Applications[0].Services) != 2 {
+			t.Errorf("applications = %+v; a quiet service must stay a member", body.Applications)
+		}
+		return body.Quiet
+	}
+
+	if got := quiet(""); !slices.Equal(got, []string{"cart"}) {
+		t.Errorf("quiet = %v, want cart after the default half hour", got)
+	}
+	// An hour ago it was running, and a look at that hour lists it.
+	at := func(ago time.Duration) string { return time.Now().Add(-ago).UTC().Format(time.RFC3339) }
+	if got := quiet("?from=" + at(2*time.Hour) + "&to=" + at(time.Hour)); len(got) != 0 {
+		t.Errorf("quiet an hour ago = %v, want none", got)
+	}
+
+	put := func(body string) {
+		t.Helper()
+		if rec := request(t, h.handler, http.MethodPut, "/api/v1/admin/settings", body, withSession(token, csrf)); rec.Code != http.StatusOK {
+			t.Fatalf("put = %d, body = %s", rec.Code, rec.Body)
+		}
+	}
+	put(`{"instance_name":"X","quiet_after_minutes":60,"retention":{"raw_days":7,"rollup_days":30}}`)
+	if got := quiet(""); len(got) != 0 {
+		t.Errorf("quiet = %v, want none once an hour is allowed", got)
+	}
+	// A console older than the setting sends none, and must not reset it.
+	put(`{"instance_name":"X","retention":{"raw_days":7,"rollup_days":30}}`)
+	if got := quiet(""); len(got) != 0 {
+		t.Errorf("quiet = %v; a save without the field must keep it", got)
 	}
 }

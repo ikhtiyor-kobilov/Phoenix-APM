@@ -287,6 +287,19 @@ export function Settings() {
             options={LOCALES.map((code) => ({ value: code, label: LOCALE_NAMES[code] }))}
           />
         </SettingRow>
+        <SettingRow label={t('settings.quietAfter')} htmlFor="quiet-after" hint={t('settings.hint.quietAfter')} changed={differs('quiet_after_minutes')} onReset={resetTo('quiet_after_minutes')}>
+          <input
+            id="quiet-after"
+            type="number"
+            // Not with an older API: it sends no value, and an empty required
+            // field would refuse every other save.
+            required={saved.quiet_after_minutes !== undefined}
+            min={1}
+            max={43200}
+            value={settings.quiet_after_minutes || ''}
+            onChange={(event) => edit({ quiet_after_minutes: Number(event.target.value) })}
+          />
+        </SettingRow>
       </section>
 
       <section className="settings-group" aria-labelledby="settings-ingest">

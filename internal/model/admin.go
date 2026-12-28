@@ -127,7 +127,14 @@ type InstanceSettings struct {
 	// attribute is stored anyway; these are the ones each request in a list
 	// carries beside its timing, and the ones worth searching by.
 	DataCollectors []string `json:"data_collectors"`
+	// QuietAfterMinutes is how long a service may send nothing before the
+	// application list leaves it out. See QuietServices.
+	QuietAfterMinutes int `json:"quiet_after_minutes"`
 }
+
+// MaxQuietAfterMinutes is thirty days: a service silent for longer is one to
+// retire, not one to keep listing.
+const MaxQuietAfterMinutes = 30 * 24 * 60
 
 // MaxDataCollectors bounds the list. Each is a column on every request row,
 // and a table thirty columns wide is read by nobody.
@@ -257,5 +264,6 @@ func DefaultSettings() InstanceSettings {
 		NotificationLanguage: "en",
 		DefaultEnvironment:   "production",
 		Retention:            RetentionPolicy{RawDays: 7, RollupDays: 30},
+		QuietAfterMinutes:    30,
 	}
 }

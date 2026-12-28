@@ -392,6 +392,9 @@ export interface ApplicationsResponse {
   applications: Application[]
   /** Services filed under no application. */
   unassigned: string[]
+  /** Services, still members above, that have sent nothing for as long as the
+   *  instance's settings allow. Absent from an older API. */
+  quiet?: string[]
 }
 
 export interface ApplicationDetail extends Application {

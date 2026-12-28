@@ -114,6 +114,29 @@ func TestApplicationMembers_AgreesWithBuildApplicationsAcrossEnvironments(t *tes
 	}
 }
 
+func TestQuietServices(t *testing.T) {
+	now := time.Now()
+	since := now.Add(-30 * time.Minute)
+	long := now.Add(-48 * time.Hour)
+	entries := []ServiceRegistryEntry{
+		{Service: "live", LastSeenAt: now},
+		{Service: "stopped", LastSeenAt: long},
+		// Silent in one environment, sending in the other: still running. Both
+		// orders, because the registry's is by last sighting.
+		{Service: "half", Environment: "prod", LastSeenAt: now},
+		{Service: "half", Environment: "dev", LastSeenAt: long},
+		{Service: "other-half", Environment: "dev", LastSeenAt: long},
+		{Service: "other-half", Environment: "prod", LastSeenAt: now},
+		{Service: "both", Environment: "dev", LastSeenAt: long},
+		{Service: "both", Environment: "prod", LastSeenAt: long},
+		// Retired is out of the list already, whatever it sends.
+		{Service: "retired", LastSeenAt: long, RetiredAt: &long},
+	}
+	if got, want := QuietServices(entries, since), []string{"both", "stopped"}; !slices.Equal(got, want) {
+		t.Errorf("quiet = %v, want %v", got, want)
+	}
+}
+
 func TestMarkRetiredSending_NamesRetiredServicesThatStillSend(t *testing.T) {
 	now := time.Now()
 	retiredAt := now.Add(-48 * time.Hour)

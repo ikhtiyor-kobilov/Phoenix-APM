@@ -271,6 +271,7 @@ messages are written in, and retention. `GET` answers with the document under
     "otlp_grpc_endpoint": "phoenix.example.com:4317",
     "default_environment": "production",
     "notification_language": "en",
+    "quiet_after_minutes": 30,
     "retention": { "raw_days": 7, "rollup_days": 30 }
   }
 }
@@ -282,6 +283,10 @@ the alert's summary and its likely cause. Names — services, operations, rules 
 are never translated. Webhooks and on-call services get the same text. The
 words come from the console's catalogues, copied into the binary by
 `make server-catalog`.
+
+`quiet_after_minutes` (1 to 43200) is how long a service may send nothing
+before `GET /api/v1/applications` names it under `quiet`. Left out of a `PUT`,
+it keeps its value.
 
 `PUT` replaces the document. A changed retention is pushed into the ClickHouse
 table TTLs before the response returns, and the response names the tables it
@@ -331,9 +336,15 @@ services in no application are listed under `unassigned` rather than hidden.
       "status": { "level": "critical", "reasons": [ … ] }
     }
   ],
-  "unassigned": ["cron"]
+  "unassigned": ["cron"],
+  "quiet": ["cart"]
 }
 ```
+
+`quiet` names the services, from `applications` and `unassigned` alike, that
+had sent no telemetry of any kind for `quiet_after_minutes` when the window
+ended. They stay members, so their traces and incidents are still reachable;
+the console leaves them out of the list unless it is asked to show them.
 
 The load and failures are summed over the services' own server and consumer
 spans: the requests they served and the messages they consumed. There is

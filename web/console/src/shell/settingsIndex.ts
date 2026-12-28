@@ -30,6 +30,7 @@ export const SETTING_ENTRIES: readonly SettingEntry[] = [
   ),
   { id: 'setting:instance-name', labelKey: 'settings.instanceName', whereKey: SETTINGS, to: '/admin/settings#instance-name', permission: 'settings:read', keywords: ['name', 'title'] },
   { id: 'setting:default-env', labelKey: 'settings.defaultEnv', whereKey: SETTINGS, to: '/admin/settings#default-env', permission: 'settings:read', keywords: ['environment', 'env'] },
+  { id: 'setting:quiet-after', labelKey: 'settings.quietAfter', whereKey: SETTINGS, to: '/admin/settings#quiet-after', permission: 'settings:read', keywords: ['stopped', 'silent', 'applications', 'hide'] },
   { id: 'setting:notify-language', labelKey: 'settings.notifyLanguage', whereKey: SETTINGS, to: '/admin/settings#notify-language', permission: 'settings:read', keywords: ['telegram', 'slack', 'email', 'language'] },
   { id: 'setting:otlp-http', labelKey: 'settings.otlpHttp', whereKey: SETTINGS, to: '/admin/settings#otlp-http', permission: 'settings:read', keywords: ['endpoint', '4318', 'otlp'] },
   { id: 'setting:otlp-grpc', labelKey: 'settings.otlpGrpc', whereKey: SETTINGS, to: '/admin/settings#otlp-grpc', permission: 'settings:read', keywords: ['endpoint', '4317', 'otlp'] },
