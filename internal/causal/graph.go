@@ -68,38 +68,86 @@ func BuildGraph(events []model.SignalEvent, opts GraphOptions) model.CausalGraph
 	ordered := make([]model.SignalEvent, len(events))
 	copy(ordered, events)
 	sort.SliceStable(ordered, func(i, j int) bool {
-		if !ordered[i].Timestamp.Equal(ordered[j].Timestamp) {
-			return ordered[i].Timestamp.Before(ordered[j].Timestamp)
+		if a, b := ordered[i].FailedAt(), ordered[j].FailedAt(); !a.Equal(b) {
+			return a.Before(b)
 		}
 		return ordered[i].ID < ordered[j].ID
 	})
 
 	reach := callReach(opts.Topology)
-	edges := make([]model.CausalEdge, 0, len(ordered))
+	calls := make(map[[2]string]bool, len(opts.Topology.Edges))
+	for _, edge := range opts.Topology.Edges {
+		calls[[2]string{edge.Client, edge.Server}] = true
+	}
+
+	// The first links in time, up to the limit, and beside them the best one
+	// for every call a failure travelled along. In a storm the first few
+	// requests alone fill the limit; without the second set, a hundred
+	// services that failed for one reason would look like a hundred reasons.
+	var first []link
+	best := map[[2]string]link{}
 
 	// Only pairs inside the propagation window are considered, which is what
 	// keeps this linear in practice: the inner loop stops as soon as the gap
 	// is too wide, and the events are sorted.
-	for i := 0; i < len(ordered) && len(edges) < opts.MaxEdges; i++ {
+	for i := range ordered {
 		for j := i + 1; j < len(ordered); j++ {
-			delta := ordered[j].Timestamp.Sub(ordered[i].Timestamp)
+			delta := ordered[j].FailedAt().Sub(ordered[i].FailedAt())
 			if delta > opts.Propagation {
 				break
 			}
-			edge, ok := classify(ordered[i], ordered[j], delta, reach, opts)
+			found, ok := classify(ordered[i], ordered[j], delta, reach, opts)
 			if !ok {
 				continue
 			}
-			edges = append(edges, edge)
-			if len(edges) >= opts.MaxEdges {
-				break
+			if len(first) < opts.MaxEdges {
+				first = append(first, found)
+			}
+			pair := [2]string{found.edge.TargetComponent, found.edge.SourceComponent}
+			if !found.edge.Type.Causal() || pair[0] == pair[1] || !calls[pair] {
+				continue
+			}
+			if held, ok := best[pair]; !ok || found.edge.Confidence > held.edge.Confidence {
+				best[pair] = found
 			}
 		}
+	}
+
+	edges := make([]model.CausalEdge, 0, len(first))
+	kept := make(map[[2]string]bool, len(first))
+	keep := func(l link) {
+		if id := [2]string{l.edge.Source, l.edge.Target}; !kept[id] {
+			kept[id] = true
+			l.edge.Explanation = explainEdge(l.source, l.target, l.edge.Type, l.delta, l.path, l.trace)
+			edges = append(edges, l.edge)
+		}
+	}
+	for _, l := range first {
+		keep(l)
+	}
+	pairs := make([][2]string, 0, len(best))
+	for pair := range best {
+		pairs = append(pairs, pair)
+	}
+	sort.Slice(pairs, func(i, j int) bool {
+		return pairs[i][0] < pairs[j][0] || (pairs[i][0] == pairs[j][0] && pairs[i][1] < pairs[j][1])
+	})
+	for _, pair := range pairs {
+		keep(best[pair])
 	}
 
 	graph := model.CausalGraph{Events: ordered, Edges: edges}
 	graph.Chain, graph.ChainLabels = chainOf(ordered, edges)
 	return graph
+}
+
+// link is an edge before its sentence is written: a storm classifies hundreds
+// of thousands of pairs and keeps a few hundred.
+type link struct {
+	edge           model.CausalEdge
+	source, target model.SignalEvent
+	delta          time.Duration
+	path, trace    bool
 }
 
 // classify decides what, if anything, links two events.
@@ -111,10 +159,23 @@ func classify(
 	delta time.Duration,
 	reach map[string]map[string]struct{},
 	opts GraphOptions,
-) (model.CausalEdge, bool) {
+) (link, bool) {
 	from, to := source.Component(), target.Component()
 	if from == "" || to == "" {
-		return model.CausalEdge{}, false
+		return link{}, false
+	}
+
+	sharedTrace := source.TraceID != "" && source.TraceID == target.TraceID
+
+	// Inside one request the calls say which way the failure went, and they
+	// outrank the clocks: two hosts disagree by milliseconds, and a caller
+	// that gave up waiting fails before the thing it was waiting for.
+	timing := 1 - float64(delta)/float64(opts.Propagation)
+	if _, calls := reach[from][to]; sharedTrace && calls {
+		if _, back := reach[to][from]; !back {
+			source, target, from, to = target, source, to, from
+			delta, timing = 0, 0
+		}
 	}
 
 	// Causation runs from the callee to the caller: the target has to be able
@@ -124,7 +185,6 @@ func classify(
 	sameComponent := from == to
 	path := structural || sameComponent
 
-	sharedTrace := source.TraceID != "" && source.TraceID == target.TraceID
 	bothFail := source.Type.IsFailure() && target.Type.IsFailure()
 	inWindow := delta >= 0 && delta <= opts.Propagation
 
@@ -145,7 +205,7 @@ func classify(
 		evidence++
 		// Nearer in time is better, linearly, so a failure that reached the
 		// next service in two seconds outranks one that took ninety.
-		confidence += confidenceTiming * (1 - float64(delta)/float64(opts.Propagation))
+		confidence += confidenceTiming * timing
 	}
 	if bothFail {
 		evidence++
@@ -185,19 +245,21 @@ func classify(
 		// root-cause scoring.
 		relationship = model.RelCorrelated
 	default:
-		return model.CausalEdge{}, false
+		return link{}, false
 	}
 
-	return model.CausalEdge{
-		Source:           source.ID,
-		Target:           target.ID,
-		Type:             relationship,
-		TimeDeltaSeconds: delta.Seconds(),
-		EvidenceCount:    evidence,
-		Confidence:       math.Round(confidence*1000) / 1000,
-		Explanation:      explainEdge(source, target, relationship, delta, path, sharedTrace),
-		SourceComponent:  from,
-		TargetComponent:  to,
+	return link{
+		edge: model.CausalEdge{
+			Source:           source.ID,
+			Target:           target.ID,
+			Type:             relationship,
+			TimeDeltaSeconds: delta.Seconds(),
+			EvidenceCount:    evidence,
+			Confidence:       math.Round(confidence*1000) / 1000,
+			SourceComponent:  from,
+			TargetComponent:  to,
+		},
+		source: source, target: target, delta: delta, path: path, trace: sharedTrace,
 	}, true
 }
 

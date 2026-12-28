@@ -225,8 +225,9 @@ type Investigator interface {
 	Health(ctx context.Context, service, environment string, window model.TimeRange, allowed []string) (model.HealthScore, error)
 	ExplainService(ctx context.Context, service, environment string, window model.TimeRange, allowed []string) (model.Explanation, error)
 	Playbooks(ctx context.Context, service, environment string, window model.TimeRange, allowed []string) ([]playbook.Playbook, error)
-	// Investigate runs the pipeline now. Only a scoped caller's view of an
-	// incident needs it; everybody else is served what the worker stored.
+	// Investigate runs the pipeline now: for a scoped caller's view of an
+	// incident, and for a window somebody asks about without one. Everybody
+	// else is served what the worker stored.
 	Investigate(ctx context.Context, req investigate.Request) (investigate.Investigation, error)
 }
 
@@ -403,6 +404,7 @@ type Server struct {
 
 	investigator          Investigator
 	scopedInvestigations  scopedInvestigations
+	windowInvestigations  scopedInvestigations
 	investigations        Investigations
 	investigationQueue    InvestigationQueue
 	transactionRules      TransactionRules

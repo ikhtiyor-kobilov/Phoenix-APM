@@ -64,6 +64,12 @@ type FirstBadResult struct {
 
 // FirstBad returns the earliest event that could have started the incident.
 func FirstBad(events []model.SignalEvent, opts FirstBadOptions) (FirstBadResult, bool) {
+	return firstBadIn(events, opts, callReach(opts.Topology), dependencyDepth(opts.Topology))
+}
+
+// firstBadIn is FirstBad over a graph somebody already walked: the ranking
+// asks it once per group of failures.
+func firstBadIn(events []model.SignalEvent, opts FirstBadOptions, reach map[string]map[string]struct{}, depth map[string]int) (FirstBadResult, bool) {
 	opts = opts.withDefaults()
 
 	candidates := make([]model.SignalEvent, 0, len(events))
@@ -78,17 +84,15 @@ func FirstBad(events []model.SignalEvent, opts FirstBadOptions) (FirstBadResult,
 
 	// Earliest first; among simultaneous events the deeper dependency first,
 	// because that is the direction causation runs in a request tree.
-	reach := callReach(opts.Topology)
-	depth := dependencyDepth(opts.Topology)
 	sort.SliceStable(candidates, func(i, j int) bool {
 		a, b := candidates[i], candidates[j]
-		if gap := a.Timestamp.Sub(b.Timestamp).Abs(); gap > opts.TieWindow {
-			return a.Timestamp.Before(b.Timestamp)
+		if gap := a.FailedAt().Sub(b.FailedAt()).Abs(); gap > opts.TieWindow {
+			return a.FailedAt().Before(b.FailedAt())
 		}
 		if da, db := depth[a.Component()], depth[b.Component()]; da != db {
 			return da > db
 		}
-		return a.Timestamp.Before(b.Timestamp)
+		return a.FailedAt().Before(b.FailedAt())
 	})
 
 	var rejected []string
@@ -173,7 +177,7 @@ func callsALaterCandidate(
 		// Only events that are genuinely later, or simultaneous: an event ten
 		// minutes afterwards is a consequence and must not disqualify its own
 		// cause.
-		if other.Timestamp.Sub(c.Timestamp) > tie {
+		if other.FailedAt().Sub(c.FailedAt()) > tie {
 			continue
 		}
 		if _, ok := reach[from][to]; ok {

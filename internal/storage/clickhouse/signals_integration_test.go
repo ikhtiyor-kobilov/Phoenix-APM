@@ -93,6 +93,38 @@ func TestQueries_FailureEventsNameADatabaseAsTheMapDoes(t *testing.T) {
 	}
 }
 
+// In a storm the first thousand failures are all the busiest service's. Asked
+// per component, the quiet database underneath is in the sample too.
+func TestQueries_FailureEventsSampleEveryComponent(t *testing.T) {
+	client := connect(t)
+	service := uniqueService(t)
+	cleanup(t, client, service)
+
+	at := bucketStart()
+	spans := make([]model.Span, 0, 41)
+	for i := range 40 {
+		spans = append(spans, serverSpanAt(service, at.Add(time.Duration(i)*time.Millisecond), uniqueTraceID(t), byte(i+1), 1_000_000, model.StatusError))
+	}
+	spans = append(spans, dbCallAt(service, at.Add(time.Second), uniqueTraceID(t), 1, 2_000_000, model.StatusError, "SELECT 1"))
+	writeSpans(t, client, spans)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	events, err := chstore.NewQueries(client).FailureEvents(ctx, model.SignalFilter{
+		Range: testRange(at), Service: service, PerComponent: 3, Limit: 20,
+	})
+	if err != nil {
+		t.Fatalf("FailureEvents: %v", err)
+	}
+	byComponent := map[string]int{}
+	for _, e := range events {
+		byComponent[e.Component()]++
+	}
+	if want := map[string]int{service: 3, "postgresql": 1}; !reflect.DeepEqual(byComponent, want) {
+		t.Fatalf("sampled %v, want %v", byComponent, want)
+	}
+}
+
 // An ORM writes statements of several kilobytes, and every sampled event
 // carries one: the timeline keeps enough of it to recognise, not all of it.
 func TestQueries_FailureEventsBoundTheStatement(t *testing.T) {

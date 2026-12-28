@@ -209,6 +209,14 @@ func (e SignalEvent) Component() string {
 	return e.Service
 }
 
+// FailedAt is when the event was over: a span is stamped with its start, and
+// it fails at its end. The difference decides which way a cascade reads. In
+// one request the gateway starts first and the database last, and they fail in
+// the opposite order.
+func (e SignalEvent) FailedAt() time.Time {
+	return e.Timestamp.Add(time.Duration(e.DurationNS))
+}
+
 // DeriveID computes the deterministic identifier and stores it.
 //
 // The inputs are everything that distinguishes one event from another at the
@@ -245,6 +253,9 @@ type Issue struct {
 	SampleMessage string `json:"sample_message,omitempty"`
 	// Plain says it in words when it names a network code, as ErrorClass's.
 	Plain *Phrase `json:"plain,omitempty"`
+	// Advice names the kind of failure its own words say it is, as ErrorClass's.
+	// Empty when they say none: advice for an unknown error is no advice.
+	Advice string `json:"advice,omitempty"`
 	// Location is where in the code it was thrown, `app.py:48 · product`: the
 	// application's own innermost frame of the most recent stack, or the span's
 	// code.* attributes. Empty when the telemetry said neither; the endpoint is
@@ -362,6 +373,10 @@ type SignalFilter struct {
 	// the caller's timeout budget, not of the storage layer.
 	SlowThresholdNS uint64
 	Limit           int
+	// PerComponent, when set, keeps the first few failures of every component
+	// instead of the first Limit of the window. In a storm those are all from
+	// the busiest services, and the quiet one underneath is not among them.
+	PerComponent int
 
 	AllowedServices []string
 }

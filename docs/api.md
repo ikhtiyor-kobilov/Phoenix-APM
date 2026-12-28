@@ -2093,6 +2093,20 @@ slope, the r², and when the line reaches the limit. A poor fit is why a
 prediction is absent, which is the honest answer for a series that is merely
 noisy.
 
+### `GET /api/v1/investigation` — `telemetry:read`
+
+The investigation an incident gets, for a window nobody opened an incident
+about: the ranked root causes, how far the ranking can be trusted, which
+failures led to which, the issues, the blast radius and the playbooks. Takes
+`from`, `to`, `env` and either `app` or `service`; without both it covers every
+service the caller may see. Named services are read together with everything
+they call, so a cause in a database two calls below them is found.
+
+A window longer than six hours is read from its last six, and `range` in the
+answer says what was covered. The events themselves (`timeline`,
+`causal_graph.events`) are left out: the edges name their components.
+Answers are shared for a minute between callers with the same visibility.
+
 ### `GET /api/v1/services/{name}/health` — `telemetry:read`
 
 A 0..100 score with the factors that earned it. A factor nothing could measure

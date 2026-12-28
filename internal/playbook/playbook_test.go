@@ -121,6 +121,21 @@ func TestConnectionRefusedMatchesOnFlatLatency(t *testing.T) {
 	}
 }
 
+// A database out of connections refuses its callers, and they answer 503. That
+// is a full dependency, not an absent one.
+func TestConnectionRefusedIsNotAFullPool(t *testing.T) {
+	books := Match(Signals{
+		Service: "order", Dependency: "orders-db", LatencyRatio: 1.0,
+		EventCounts: map[model.EventType]int{model.EventDependencyFailure: 300, model.EventPoolExhaustion: 3},
+	})
+	if _, ok := matched(books, ConnectionRefused); ok {
+		t.Fatal("a full database was reported as one that is not there")
+	}
+	if _, ok := matched(books, DBPoolExhaustion); !ok {
+		t.Fatalf("pool exhaustion did not match: %#v", books)
+	}
+}
+
 func TestRetryStormMatches(t *testing.T) {
 	books := Match(Signals{
 		Service: "gateway", Dependency: "order",

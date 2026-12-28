@@ -33,6 +33,10 @@ type memoryInvestigator struct {
 	// on the way.
 	lastScope   []string
 	lastService string
+	// lastRequest is the last investigation asked for, and investigated how
+	// many were run.
+	lastRequest  investigate.Request
+	investigated int
 }
 
 func newMemoryInvestigator() *memoryInvestigator {
@@ -63,6 +67,18 @@ func (m *memoryInvestigator) record(service string, allowed []string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.lastService, m.lastScope = service, allowed
+}
+
+func (m *memoryInvestigator) request() investigate.Request {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.lastRequest
+}
+
+func (m *memoryInvestigator) investigations() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.investigated
 }
 
 func (m *memoryInvestigator) scope() []string {
@@ -110,8 +126,13 @@ func (m *memoryInvestigator) ExplainService(_ context.Context, service, _ string
 // Investigate answers with the services it was allowed, and nothing else.
 func (m *memoryInvestigator) Investigate(_ context.Context, req investigate.Request) (investigate.Investigation, error) {
 	m.record(req.Service, req.AllowedServices)
+	m.mu.Lock()
+	m.lastRequest = req
+	m.investigated++
+	m.mu.Unlock()
 	return investigate.Investigation{
 		IncidentID: req.IncidentID, Range: req.Range, Blast: model.BlastRadius{Services: req.AllowedServices},
+		Timeline: []model.SignalEvent{{ID: "e1"}}, Graph: model.CausalGraph{Events: []model.SignalEvent{{ID: "e1"}}},
 	}, m.err
 }
 

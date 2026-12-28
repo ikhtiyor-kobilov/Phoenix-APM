@@ -337,6 +337,12 @@ var registry = []rule{
 			if s.ConnectionType == "messaging" || s.MessagingSystem != "" {
 				return nil, 0
 			}
+			// "Too many clients" is an answer: the dependency is up and full, and
+			// starting another instance of it is not the fix. The 503s its callers
+			// return look like refused calls and are its consequence.
+			if s.count(model.EventPoolExhaustion) > 0 {
+				return nil, 0
+			}
 			var c conditions
 			c.require(s.count(model.EventDependencyFailure) > 0,
 				"dependency calls are failing rather than slowing")

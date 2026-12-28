@@ -318,6 +318,9 @@ func (q *Queries) Issues(ctx context.Context, f model.IssueFilter) ([]model.Issu
 				issue.SampleMessage = redacted
 			}
 			issue.Plain = playbook.PlainFailure(exception, issue.Message, issue.SampleMessage, dependency)
+			if advice := playbook.AdviceFor(exception, shown); advice != playbook.AdviceUnknown {
+				issue.Advice = advice
+			}
 			merged[fingerprint] = issue
 			order = append(order, fingerprint)
 			existing = issue
@@ -387,6 +390,11 @@ func buildFailureEventsQuery(db string, f model.SignalFilter) (string, []any) {
 		p.add("status_code = 'error'")
 	}
 
+	perComponent := ""
+	if f.PerComponent > 0 {
+		perComponent = fmt.Sprintf("\nLIMIT %d BY service_name, component", f.PerComponent)
+	}
+
 	sql := fmt.Sprintf(`SELECT
 	timestamp,
 	lower(hex(trace_id))       AS trace_id,
@@ -410,8 +418,8 @@ func buildFailureEventsQuery(db string, f model.SignalFilter) (string, []any) {
 	resource_attrs['host.name'] AS host,
 	substringUTF8(trimBoth(%s), 1, %d) AS statement
 FROM %s.spans%s
-ORDER BY timestamp
-LIMIT %d`, messageExpr, exceptionAttr("exception.type"), dependencyExpr, componentExpr, shapeExpr("db_statement"), maxEventStatement, db, p.where(), boundedEventLimit(f.Limit))
+ORDER BY timestamp%s
+LIMIT %d`, messageExpr, exceptionAttr("exception.type"), dependencyExpr, componentExpr, shapeExpr("db_statement"), maxEventStatement, db, p.where(), perComponent, boundedEventLimit(f.Limit))
 
 	return sql, p.args
 }

@@ -70,6 +70,17 @@ func TestSignalBuilders_EmptyScopeMatchesNothing(t *testing.T) {
 // The event projection has to include the slow dependency calls, not only the
 // errors: a database that got slow without erroring emits no error span at
 // all, and it is exactly the thing an investigation is looking for.
+func TestFailureEventsQuerySamplesEveryComponentWhenAsked(t *testing.T) {
+	sql, _ := buildFailureEventsQuery("phoenix", model.SignalFilter{Range: window, PerComponent: 6, Limit: 2000})
+	if !strings.Contains(sql, "ORDER BY timestamp\nLIMIT 6 BY service_name, component\nLIMIT 2000") {
+		t.Errorf("the sample is not taken per component:\n%s", sql)
+	}
+	sql, _ = buildFailureEventsQuery("phoenix", model.SignalFilter{Range: window})
+	if strings.Contains(sql, " BY service_name, component") {
+		t.Error("an ordinary read was sampled")
+	}
+}
+
 func TestFailureEventsQueryIncludesSlowDependencies(t *testing.T) {
 	sql, _ := buildFailureEventsQuery("phoenix", model.SignalFilter{Range: window, SlowThresholdNS: 1_000_000_000})
 	if !strings.Contains(sql, "duration_ns >= ?") {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"sort"
 	"strconv"
 	"time"
@@ -177,6 +178,12 @@ const (
 	// concluded from it: see separateChronic.
 	failureEventLimit = 1000
 
+	// failuresPerComponent and spreadEventLimit are the sample read instead
+	// when that one is full: three hundred components, the first few failures
+	// of each.
+	failuresPerComponent = 6
+	spreadEventLimit     = 2000
+
 	// changeHorizon matches the RCA package's, deliberately: two answers to
 	// "was this the deploy" that disagree is worse than either.
 	changeHorizon = 30 * time.Minute
@@ -230,11 +237,16 @@ type Request struct {
 	Environment string
 	// Service and Services narrow the window. Both empty investigates the
 	// whole estate, which is what the incident centre's overview wants.
-	Service    string
-	Services   []string
-	Source     string
-	StartedAt  time.Time
-	ResolvedAt *time.Time
+	Service  string
+	Services []string
+	// FollowCalls reads the failures of everything the named services reach
+	// as well as their own. An incident is about one service; a reader who
+	// asks what is wrong with an application wants the database two services
+	// below it named, and its failures are recorded on those services.
+	FollowCalls bool
+	Source      string
+	StartedAt   time.Time
+	ResolvedAt  *time.Time
 
 	AllowedServices []string
 }
@@ -289,19 +301,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 		AllowedServices: req.AllowedServices,
 	}
 
-	// 1. What the window holds.
-	events, err := e.signals.FailureEvents(ctx, filter)
-	if err != nil {
-		return Investigation{}, fmt.Errorf("investigate: failure events: %w", err)
-	}
-	counts, err := e.signals.SignalCounts(ctx, filter)
-	if err != nil {
-		return Investigation{}, fmt.Errorf("investigate: counts: %w", err)
-	}
-	result.Issues = e.issues(ctx, req, &result)
-	coverage := e.coverage(ctx, filter, &result)
-
-	// 2. Who calls whom, always from telemetry and never from configuration.
+	// 1. Who calls whom, always from telemetry and never from configuration.
 	topology, err := e.telemetry.Topology(ctx, model.TopologyFilter{
 		Range:           req.Range,
 		Environment:     req.Environment,
@@ -313,6 +313,43 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 	if len(topology.Edges) == 0 {
 		result.note("no call between services was observed in this window, so causation could not be established structurally", model.Say("say.note.noTopology"))
 	}
+	issueFilter := model.IssueFilter{
+		Range:           req.Range,
+		Service:         req.Service,
+		Environment:     req.Environment,
+		AllowedServices: req.AllowedServices,
+	}
+	if req.FollowCalls {
+		if scope := incidentScope(req, topology); scope != nil {
+			filter.Service, filter.Services = "", scope
+			// An issue filter names one service or a set it may read.
+			issueFilter.Service, issueFilter.AllowedServices = "", within(scope, req.AllowedServices)
+		}
+	}
+
+	// 2. What the window holds.
+	events, err := e.signals.FailureEvents(ctx, filter)
+	if err != nil {
+		return Investigation{}, fmt.Errorf("investigate: failure events: %w", err)
+	}
+	// A full sample is the storm's first moments, seen from its busiest
+	// services. The first few failures of each component say what started and
+	// how it spread, whatever the size of the estate.
+	full := len(events) >= failureEventLimit
+	if full {
+		spread := filter
+		spread.PerComponent, spread.Limit = failuresPerComponent, spreadEventLimit
+		if events, err = e.signals.FailureEvents(ctx, spread); err != nil {
+			return Investigation{}, fmt.Errorf("investigate: failure events per component: %w", err)
+		}
+	}
+	topology = withObservedCalls(topology, events)
+	counts, err := e.signals.SignalCounts(ctx, filter)
+	if err != nil {
+		return Investigation{}, fmt.Errorf("investigate: counts: %w", err)
+	}
+	result.Issues = e.issues(ctx, issueFilter, &result)
+	coverage := e.coverage(ctx, filter, &result)
 
 	// Resources are read for everything the incident's service reaches: a
 	// database reports its own metrics under its own name, below the service
@@ -326,7 +363,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 	// The failures that were already happening before the incident started,
 	// at the rate they happen since. They are the background, and the
 	// earliest of them would otherwise be the "first bad event".
-	events, chronic := e.separateChronic(req, events, &result)
+	events, chronic := e.separateChronic(req, events, full, &result)
 
 	// 3. The services worth analysing: the ones that actually failed, not the
 	// ones that exist.
@@ -390,7 +427,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 		Topology:           topology,
 		Changes:            result.Deployments,
 		FirstBadID:         firstBadID,
-		AffectedServices:   result.Blast.Services,
+		AffectedServices:   failingServices(events),
 		TraceCoverage:      coverage.Shares,
 		Saturation:         saturationSet(resources),
 		ChangeLogAvailable: e.changes != nil,
@@ -433,6 +470,20 @@ func incidentScope(req Request, topology model.Topology) []string {
 	return nil
 }
 
+// within is the names a caller may read. No restriction keeps them all.
+func within(names, allowed []string) []string {
+	if allowed == nil {
+		return names
+	}
+	out := make([]string, 0, len(names))
+	for _, name := range names {
+		if slices.Contains(allowed, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
 // downstreamOf is the named services and everything they reach through the
 // topology, in no particular order.
 func downstreamOf(topology model.Topology, from []string) []string {
@@ -458,13 +509,13 @@ func downstreamOf(topology model.Topology, from []string) []string {
 
 // separateChronic takes the chronic failures out of events, marked, so they
 // can go back on the timeline without taking part in the reasoning.
-func (e *Engine) separateChronic(req Request, events []model.SignalEvent, result *Investigation) (kept, chronic []model.SignalEvent) {
+func (e *Engine) separateChronic(req Request, events []model.SignalEvent, full bool, result *Investigation) (kept, chronic []model.SignalEvent) {
 	if !req.StartedAt.After(req.Range.From) || !req.StartedAt.Before(req.Range.To) {
 		return events, nil
 	}
-	if len(events) >= failureEventLimit {
-		// The sample is cut at the limit in time order, so the stretch after
-		// the start is the part missing, and every rate there would read low.
+	if full {
+		// The sample holds the first failures of each component, not all of
+		// them, so there is no rate to compare.
 		result.note("the failure sample was full, so failures already happening before the incident started could not be told apart from new ones", model.Say("say.note.chronicSampleFull"))
 		return events, nil
 	}
@@ -551,13 +602,8 @@ func (e *Engine) statementFindings(ctx context.Context, req Request, topology mo
 
 // issues reads the error fingerprints, and records why it could not rather
 // than reporting an incident with no errors in it.
-func (e *Engine) issues(ctx context.Context, req Request, result *Investigation) []model.Issue {
-	issues, err := e.signals.Issues(ctx, model.IssueFilter{
-		Range:           req.Range,
-		Service:         req.Service,
-		Environment:     req.Environment,
-		AllowedServices: req.AllowedServices,
-	})
+func (e *Engine) issues(ctx context.Context, filter model.IssueFilter, result *Investigation) []model.Issue {
+	issues, err := e.signals.Issues(ctx, filter)
 	if err != nil {
 		e.logger.Warn("investigate: issues unavailable", "error", err)
 		result.note("the error fingerprints could not be read for this window", model.Say("say.note.noIssues"))
@@ -618,27 +664,63 @@ func saturationSet(resources map[string]model.ResourceSnapshot) map[string]bool 
 	return out
 }
 
-// affectedServices is the set worth analysing: what actually failed, plus
-// whatever the caller named.
-func affectedServices(events []model.SignalEvent, req Request) []string {
-	set := map[string]struct{}{}
+// withObservedCalls adds the calls the failures themselves prove. The map
+// waits for both sides of a call before it draws one, and a database never
+// sends its side: in the first seconds of an outage the edge that matters most
+// is the one still missing, while the failed call names both its ends.
+func withObservedCalls(topology model.Topology, events []model.SignalEvent) model.Topology {
+	known := make(map[[2]string]bool, len(topology.Edges))
+	for _, edge := range topology.Edges {
+		known[[2]string{edge.Client, edge.Server}] = true
+	}
+	// A copy: the topology belongs to whoever read it.
+	edges := slices.Clone(topology.Edges)
+	for _, e := range events {
+		call := [2]string{e.Service, e.Dependency}
+		if call[0] == "" || call[1] == "" || call[0] == call[1] || known[call] {
+			continue
+		}
+		known[call] = true
+		edges = append(edges, model.TopologyEdge{Client: call[0], Server: call[1]})
+	}
+	topology.Edges = edges
+	return topology
+}
+
+// failingServices is every service with an event of its own. The blast radius
+// lists fifty names to be read; the ranking needs all of them, or a cause is
+// judged against whichever services come first in the alphabet.
+func failingServices(events []model.SignalEvent) []string {
+	names := make([]string, 0, len(events))
 	for _, e := range events {
 		if e.Service != "" {
-			set[e.Service] = struct{}{}
+			names = append(names, e.Service)
 		}
 	}
-	if req.Service != "" {
-		set[req.Service] = struct{}{}
-	}
-	for _, service := range req.Services {
-		set[service] = struct{}{}
-	}
+	sort.Strings(names)
+	return slices.Compact(names)
+}
 
-	out := make([]string, 0, len(set))
-	for name := range set {
-		out = append(out, name)
+// affectedServices is the set worth analysing: what actually failed, then
+// whatever the caller named. In that order, because the list is cut: an
+// application of twenty services must not push the failing one off its end.
+func affectedServices(events []model.SignalEvent, req Request) []string {
+	failed := make([]string, 0, len(events))
+	for _, e := range events {
+		failed = append(failed, e.Service)
 	}
-	sort.Strings(out)
+	sort.Strings(failed)
+	named := append([]string{req.Service}, req.Services...)
+	sort.Strings(named)
+
+	seen := map[string]bool{"": true}
+	out := make([]string, 0, maxAnalysedServices)
+	for _, name := range append(failed, named...) {
+		if !seen[name] {
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
 	if len(out) > maxAnalysedServices {
 		out = out[:maxAnalysedServices]
 	}

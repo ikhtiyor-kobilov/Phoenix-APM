@@ -39,6 +39,9 @@ type fakeStore struct {
 
 	// statementFilter is the last statement comparison asked for.
 	statementFilter model.StatementFilter
+	// eventFilter and issueFilter are the last failure reads asked for.
+	eventFilter model.SignalFilter
+	issueFilter model.IssueFilter
 	// resourceFilter is the last resource read asked for.
 	resourceFilter model.SignalFilter
 	// hosts is what the host store returns, and hostFilter what it was asked.
@@ -78,7 +81,20 @@ func (f *fakeStore) Service(_ context.Context, name string, _ model.ServiceFilte
 	return model.ServiceDetail{ServiceSummary: model.ServiceSummary{Name: name}}, nil
 }
 
-func (f *fakeStore) FailureEvents(context.Context, model.SignalFilter) ([]model.SignalEvent, error) {
+func (f *fakeStore) FailureEvents(_ context.Context, filter model.SignalFilter) ([]model.SignalEvent, error) {
+	f.eventFilter = filter
+	if filter.Limit > 0 {
+		// The store's sampling: the first of each component, then the first.
+		taken := map[string]int{}
+		kept := make([]model.SignalEvent, 0, len(f.events))
+		for _, e := range f.events {
+			key := e.Service + " " + e.Component()
+			if taken[key]++; filter.PerComponent == 0 || taken[key] <= filter.PerComponent {
+				kept = append(kept, e)
+			}
+		}
+		return kept[:min(len(kept), filter.Limit)], nil
+	}
 	return f.events, nil
 }
 
@@ -90,7 +106,8 @@ func (f *fakeStore) StatementShifts(_ context.Context, filter model.StatementFil
 	return f.shifts, nil
 }
 
-func (f *fakeStore) Issues(context.Context, model.IssueFilter) ([]model.Issue, error) {
+func (f *fakeStore) Issues(_ context.Context, filter model.IssueFilter) ([]model.Issue, error) {
+	f.issueFilter = filter
 	if f.failIssues {
 		return nil, errUnavailable
 	}

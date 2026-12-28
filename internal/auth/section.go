@@ -66,6 +66,7 @@ var sectionRoutes = []struct {
 }{
 	{"logs/root-cause", SectionRCA},
 	{"rca", SectionRCA},
+	{"investigation", SectionRCA},
 	{"services/{name}/explain", SectionRCA},
 	{"services/{name}/playbook", SectionRCA},
 

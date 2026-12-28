@@ -4939,6 +4939,44 @@
         "x-phoenix-permission": "ingest:write"
       }
     },
+    "/api/v1/investigation": {
+      "get": {
+        "operationId": "get_investigation",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/Budget"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "GET /api/v1/investigation",
+        "tags": [
+          "investigation"
+        ],
+        "x-phoenix-permission": "telemetry:read"
+      }
+    },
     "/api/v1/invitations/{token}": {
       "get": {
         "operationId": "get_invitations_token",

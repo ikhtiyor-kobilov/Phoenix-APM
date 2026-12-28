@@ -116,6 +116,7 @@ func Score(in ScoreInput) []model.RootCauseCandidate {
 	reach := callReach(in.Topology)
 	hops := hopsFromAffected(in.Topology, in.AffectedServices)
 	propagation := crossComponentEdges(in.Graph)
+	origins := newGroupOrigins(in, firsts, reach, firstBad, hasFirstBad)
 	changes := changesByService(in.Changes)
 	kinds := componentKinds(in.Topology)
 
@@ -134,9 +135,9 @@ func Score(in ScoreInput) []model.RootCauseCandidate {
 		}
 
 		terms := []model.ScoreTerm{
-			firstAnomalyTerm(in, component, firsts, firstBad, hasFirstBad),
+			firstAnomalyTerm(in, component, firsts, origins, reach),
 			directDependencyTerm(in, component, hops),
-			temporalTerm(in, component, firsts),
+			temporalTerm(in, component, firsts, reach),
 			traceEvidenceTerm(in, component),
 			errorPropagationTerm(in, component, propagation),
 			deploymentTerm(in, component, firsts, changes, &candidate),
@@ -200,8 +201,15 @@ func normalize(terms []model.ScoreTerm, penalty model.ScoreTerm) float64 {
 // firstAnomalyTerm rewards the component that moved first. It is the heaviest
 // term because, in a cascade, being first is the strongest single piece of
 // evidence there is.
-func firstAnomalyTerm(in ScoreInput, component string, firsts map[string]time.Time, firstBad model.SignalEvent, has bool) model.ScoreTerm {
+//
+// First among the failures it is connected to. Being earlier than something no
+// call ties it to says nothing: a mail server that has been failing all
+// morning did not break the database at noon.
+func firstAnomalyTerm(in ScoreInput, component string, firsts map[string]time.Time,
+	origins *groupOrigins, reach map[string]map[string]struct{}) model.ScoreTerm {
+
 	term := model.ScoreTerm{Name: "first_anomaly", Weight: in.Weights.FirstAnomaly, Evaluable: true}
+	firstBad, has := origins.of(component)
 	if !has {
 		term.Evaluable = false
 		term.Why = "no confirmed first event was found in this window"
@@ -209,7 +217,7 @@ func firstAnomalyTerm(in ScoreInput, component string, firsts map[string]time.Ti
 		return term
 	}
 
-	origin := firstBad.Timestamp
+	origin := firstBad.FailedAt()
 	own, ok := firsts[component]
 	if !ok {
 		term.Why = "this component has no event in the window"
@@ -217,7 +225,19 @@ func firstAnomalyTerm(in ScoreInput, component string, firsts map[string]time.Ti
 		return term
 	}
 	lead := own.Sub(origin)
+	// A caller is stamped first as often as not: the two failed together, and
+	// the calls say which of them is the effect.
+	_, caller := reach[component][firstBad.Component()]
+	caller = caller && component != firstBad.Component()
 	switch {
+	case lead <= 0 && caller:
+		term.Earned = term.Weight * 0.6
+		term.Why = fmt.Sprintf("it failed together with %s, which it calls", firstBad.Component())
+		term.WhyPhrase = model.Say("say.term.firstAnomaly.caller", "component", firstBad.Component())
+	case lead <= 0 && origins.alone(component):
+		term.Earned = term.Weight * 0.6
+		term.Why = "it failed first, and nothing else that failed calls it or is called by it"
+		term.WhyPhrase = model.Say("say.term.firstAnomaly.alone")
 	case lead <= 0:
 		term.Earned = term.Weight
 		term.Why = fmt.Sprintf("the first confirmed event of the incident, at %s, is on this component",
@@ -282,22 +302,28 @@ func directDependencyTerm(in ScoreInput, component string, hops map[string]int) 
 
 // temporalTerm rewards moving before the other failing components, which is
 // the direction causation runs.
-func temporalTerm(in ScoreInput, component string, firsts map[string]time.Time) model.ScoreTerm {
+func temporalTerm(in ScoreInput, component string, firsts map[string]time.Time, reach map[string]map[string]struct{}) model.ScoreTerm {
 	term := model.ScoreTerm{Name: "temporal_relation", Weight: in.Weights.TemporalRelation, Evaluable: true}
 	own, ok := firsts[component]
-	if !ok || len(firsts) < 2 {
+	others := make([]time.Time, 0, len(firsts))
+	for name, ts := range firsts {
+		if name != component && (len(in.Topology.Edges) == 0 || related(component, name, reach)) {
+			others = append(others, ts)
+		}
+	}
+	if ok && len(others) == 0 && len(firsts) > 1 {
+		term.Evaluable = false
+		term.Why = "nothing it calls or is called by failed, so there is no order to judge"
+		term.WhyPhrase = model.Say("say.term.temporal.unconnected")
+		return term
+	}
+	if !ok || len(others) == 0 {
 		term.Evaluable = false
 		term.Why = "there is only one component in this incident, so there is no order to judge"
 		term.WhyPhrase = model.Say("say.term.temporal.alone")
 		return term
 	}
 
-	others := make([]time.Time, 0, len(firsts)-1)
-	for name, ts := range firsts {
-		if name != component {
-			others = append(others, ts)
-		}
-	}
 	sort.Slice(others, func(i, j int) bool { return others[i].Before(others[j]) })
 	middle := others[len(others)/2]
 
@@ -498,6 +524,70 @@ func competingTerm(in ScoreInput, component string, firsts map[string]time.Time,
 
 // --- supporting shapes ------------------------------------------------------
 
+// related reports whether a call path joins two components, either way round.
+func related(a, b string, reach map[string]map[string]struct{}) bool {
+	if _, ok := reach[a][b]; ok {
+		return true
+	}
+	_, ok := reach[b][a]
+	return ok
+}
+
+// groupOrigins answers where the failures a component is connected to began.
+// One window can hold several incidents, and each has a first event of its own.
+type groupOrigins struct {
+	in     ScoreInput
+	firsts map[string]time.Time
+	reach  map[string]map[string]struct{}
+	depth  map[string]int
+	whole  model.SignalEvent
+	has    bool
+}
+
+func newGroupOrigins(in ScoreInput, firsts map[string]time.Time, reach map[string]map[string]struct{},
+	whole model.SignalEvent, has bool) *groupOrigins {
+	return &groupOrigins{in: in, firsts: firsts, reach: reach, whole: whole, has: has}
+}
+
+// alone reports whether other components failed and no call ties this one to
+// any of them. Without a call graph nobody can say that of anything.
+func (g *groupOrigins) alone(component string) bool {
+	if len(g.in.Topology.Edges) == 0 || len(g.firsts) < 2 {
+		return false
+	}
+	for name := range g.firsts {
+		if name != component && related(component, name, g.reach) {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *groupOrigins) of(component string) (model.SignalEvent, bool) {
+	if !g.has || component == g.whole.Component() || related(component, g.whole.Component(), g.reach) {
+		return g.whole, g.has
+	}
+	// A failure tied to nothing is not a cause of anything seen here, and
+	// being first in a group of one earns nothing.
+	if g.alone(component) {
+		return g.whole, g.has
+	}
+	group := make([]model.SignalEvent, 0, len(g.in.Events))
+	for _, e := range g.in.Events {
+		if name := e.Component(); name == component || related(component, name, g.reach) {
+			group = append(group, e)
+		}
+	}
+	if g.depth == nil {
+		g.depth = dependencyDepth(g.in.Topology)
+	}
+	found, ok := firstBadIn(group, FirstBadOptions{Topology: g.in.Topology}, g.reach, g.depth)
+	if !ok {
+		return g.whole, g.has
+	}
+	return found.Event, true
+}
+
 func groupByComponent(events []model.SignalEvent) map[string][]model.SignalEvent {
 	out := map[string][]model.SignalEvent{}
 	for _, e := range events {
@@ -518,7 +608,7 @@ func firstEventPerComponent(byComponent map[string][]model.SignalEvent) map[stri
 	out := make(map[string]time.Time, len(byComponent))
 	for component, events := range byComponent {
 		if earliest, ok := earliestEvent(events); ok {
-			out[component] = earliest.Timestamp
+			out[component] = earliest.FailedAt()
 		}
 	}
 	return out
@@ -528,7 +618,7 @@ func earliestEvent(events []model.SignalEvent) (model.SignalEvent, bool) {
 	var best model.SignalEvent
 	var found bool
 	for _, e := range events {
-		if !found || e.Timestamp.Before(best.Timestamp) {
+		if !found || e.FailedAt().Before(best.FailedAt()) {
 			best, found = e, true
 		}
 	}
@@ -601,8 +691,9 @@ func hopsFromAffected(topology model.Topology, affected []string) map[string]int
 	return best
 }
 
-// crossComponentEdges counts, per component, how many other components' events
-// its own events are the causal source of.
+// crossComponentEdges counts, per component, how many other components' failures
+// lead back to its own, over any number of steps: a database that broke one
+// service that broke a hundred is behind all hundred and one.
 func crossComponentEdges(graph model.CausalGraph) map[string]int {
 	targets := map[string]map[string]struct{}{}
 	for _, edge := range graph.Edges {
@@ -615,8 +706,17 @@ func crossComponentEdges(graph model.CausalGraph) map[string]int {
 		targets[edge.SourceComponent][edge.TargetComponent] = struct{}{}
 	}
 	out := make(map[string]int, len(targets))
-	for component, set := range targets {
-		out[component] = len(set)
+	for component := range targets {
+		seen := map[string]bool{component: true}
+		for queue := []string{component}; len(queue) > 0; queue = queue[1:] {
+			for next := range targets[queue[0]] {
+				if !seen[next] {
+					seen[next] = true
+					queue = append(queue, next)
+				}
+			}
+		}
+		out[component] = len(seen) - 1
 	}
 	return out
 }

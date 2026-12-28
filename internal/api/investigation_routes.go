@@ -28,6 +28,7 @@ func (s *Server) investigationRoutes(mux *http.ServeMux) {
 		s.route(mux, http.MethodGet, "/api/v1/issues/{fingerprint}", auth.PermTelemetryRead, s.handleIssue)
 		s.route(mux, http.MethodGet, "/api/v1/anomalies", auth.PermTelemetryRead, s.handleAnomalies)
 		s.route(mux, http.MethodGet, "/api/v1/predictions", auth.PermTelemetryRead, s.handlePredictions)
+		s.route(mux, http.MethodGet, "/api/v1/investigation", auth.PermTelemetryRead, s.handleWindowInvestigation)
 		s.route(mux, http.MethodGet, "/api/v1/services/{name}/health", auth.PermTelemetryRead, s.handleServiceHealth)
 		s.route(mux, http.MethodGet, "/api/v1/services/{name}/explain", auth.PermTelemetryRead, s.handleServiceExplain)
 		s.route(mux, http.MethodGet, "/api/v1/services/{name}/playbook", auth.PermTelemetryRead, s.handleServicePlaybook)

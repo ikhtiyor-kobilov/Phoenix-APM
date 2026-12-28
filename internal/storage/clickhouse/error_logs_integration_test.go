@@ -164,6 +164,9 @@ func TestQueries_AnIssueSaysItsRealMessageInWords(t *testing.T) {
 	if issue.Plain == nil || issue.Plain.Key != "say.failure.refused.at" || issue.Plain.Args["target"] != "api" || issue.Plain.Args["address"] != "10.0.3.9:4000" {
 		t.Fatalf("plain = %+v, want api (10.0.3.9:4000) refused", issue.Plain)
 	}
+	if issue.Advice != "connection_refused" {
+		t.Fatalf("advice = %q, want the one its own words name", issue.Advice)
+	}
 }
 
 // The trace's span panel says what the errors page says about the same span:
