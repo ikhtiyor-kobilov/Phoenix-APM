@@ -89,48 +89,56 @@ def checkout():
     ref = uuid.uuid4().hex[:12]
     conn = db()
     _inflight[ref] = conn
-    total = 0.0
-    for it in items:
-        row = conn.execute("select price from products where id = %s", (it["product"],)).fetchone()
-        if row is None:
+    try:
+        total = 0.0
+        for it in items:
+            row = conn.execute("select price from products where id = %s", (it["product"],)).fetchone()
+            if row is None:
+                conn.close()
+                del _inflight[ref]
+                return jsonify(error=f"product {it['product']} not found"), 404
+            total += float(row[0]) * it["qty"]
+        if coupon:
+            rate = COUPONS.get(coupon)
+            if rate == 0:          # FREE: buyurtma bepul
+                total = 0.0
+            elif rate:             # SAVE10, SAVE20
+                total -= total / rate
+        # zaxirani kamaytiramiz va to'lovni shu tranzaksiya ichida kutamiz
+        for it in items:
+            conn.execute("update products set stock = stock - %s where id = %s", (it["qty"], it["product"]))
+            cache.delete(f"product:{it['product']}")
+        try:
+            r = requests.post(f"{PAYMENTS}/charge", json={"order_ref": ref, "amount": round(total, 2)}, timeout=2)
+        except requests.RequestException as e:
+            conn.rollback()
             conn.close()
             del _inflight[ref]
-            return jsonify(error=f"product {it['product']} not found"), 404
-        total += float(row[0]) * it["qty"]
-    if coupon:
-        total -= total / COUPONS[coupon]
+            log.error("payment call failed ref=%s: %s", ref, e)
+            return jsonify(error="payment unavailable"), 503
+        if r.status_code != 200:
+            conn.rollback()
+            conn.close()
+            del _inflight[ref]
+            log.error("payment rejected ref=%s status=%s body=%s", ref, r.status_code, r.text)
+            return jsonify(error="payment failed"), 402 if r.status_code == 402 else 502
 
-    # zaxirani kamaytiramiz va to'lovni shu tranzaksiya ichida kutamiz
-    for it in items:
-        conn.execute("update products set stock = stock - %s where id = %s", (it["qty"], it["product"]))
-        cache.set(f"product:{it['product']}", "dirty")
-    try:
-        r = requests.post(f"{PAYMENTS}/charge", json={"order_ref": ref, "amount": round(total, 2)}, timeout=2)
-    except requests.RequestException as e:
-        conn.rollback()
+        oid = conn.execute(
+            "insert into orders (user_id, total) values (%s, %s) returning id", (uid, round(total, 2))
+        ).fetchone()[0]
+        for it in items:
+            conn.execute(
+                "insert into order_items (order_id, product_id, qty) values (%s, %s, %s)", (oid, it["product"], it["qty"])
+            )
+        conn.commit()
         conn.close()
         del _inflight[ref]
-        log.error("payment call failed ref=%s: %s", ref, e)
-        return jsonify(error="payment unavailable"), 503
-    if r.status_code != 200:
-        conn.rollback()
+        log.info("order %s placed user=%s total=%.2f", oid, uid, total)
+        return jsonify(order=oid, total=round(total, 2)), 201
+    finally:
+        # har qanday xatoda ham ulanish bazaga qaytadi, aks holda max_connections to'ladi
         conn.close()
-        del _inflight[ref]
-        log.error("payment rejected ref=%s status=%s body=%s", ref, r.status_code, r.text)
-        return jsonify(error="payment failed"), 402 if r.status_code == 402 else 502
-
-    oid = conn.execute(
-        "insert into orders (user_id, total) values (%s, %s) returning id", (uid, round(total, 2))
-    ).fetchone()[0]
-    for it in items:
-        conn.execute(
-            "insert into order_items (order_id, product_id, qty) values (%s, %s, %s)", (oid, it["product"], it["qty"])
-        )
-    conn.commit()
-    conn.close()
-    del _inflight[ref]
-    log.info("order %s placed user=%s total=%.2f", oid, uid, total)
-    return jsonify(order=oid, total=round(total, 2)), 201
+        _inflight.pop(ref, None)
 
 
 @app.get("/report")

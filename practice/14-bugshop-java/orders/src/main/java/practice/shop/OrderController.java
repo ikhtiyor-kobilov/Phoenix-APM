@@ -115,7 +115,7 @@ public class OrderController {
         orders.save(order);
 
         Map<String, Object> event = Map.of("order", order.getId(), "user", user.intValue(),
-                "total", String.format(Locale.US, "%,.2f", total));
+                "total", String.format(Locale.US, "%.2f", total));
         try {
             kafka.send("orders", String.valueOf(order.getId()), json.writeValueAsString(event));
         } catch (JsonProcessingException e) {

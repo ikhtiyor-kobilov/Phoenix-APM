@@ -26,6 +26,9 @@ public class StorefrontApplication {
 
     @Bean
     RestClient partnerClient(RestClient.Builder builder) {
-        return builder.clone().baseUrl("http://partner:9000").build();
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
+        factory.setReadTimeout(Duration.ofSeconds(2));
+        return builder.clone().baseUrl("http://partner:9000").requestFactory(factory).build();
     }
 }

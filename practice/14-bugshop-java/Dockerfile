@@ -14,6 +14,11 @@ ADD --checksum=sha256:da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac85
     https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.34.0/opentelemetry-javaagent.jar \
     /otel/agent.jar
 RUN chmod 444 /otel/agent.jar && adduser -D -H app
+# Statements as written: literals kept, bound values sent as
+# db.query.parameter.N, so Phoenix shows the SQL a request really ran.
+# Practice only: on a real system this puts personal data in the traces.
+ENV OTEL_INSTRUMENTATION_COMMON_DB_STATEMENT_SANITIZER_ENABLED=false \
+    OTEL_INSTRUMENTATION_JDBC_EXPERIMENTAL_CAPTURE_QUERY_PARAMETERS=true
 USER app
 WORKDIR /app
 ENTRYPOINT ["sh", "-c", "exec java -javaagent:/otel/agent.jar $JAVA_OPTS -jar /app/app.jar"]
