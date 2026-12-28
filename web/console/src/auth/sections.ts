@@ -24,3 +24,9 @@ export function sectionOfPage(pathname: string): string | undefined {
   const top = `/${pathname.split('/')[1] ?? ''}`
   return SECTION_OF_PAGE[top]
 }
+
+/** What a deep inspection quotes. The API refuses it to an account denied any
+ *  of these (internal/api/investigation_window.go), so it is not offered. */
+export const INSPECTION_SECTIONS: readonly string[] = [
+  'rca', 'map', 'errors', 'performance', 'databases', 'logs', 'infrastructure', 'changes', 'incidents',
+]

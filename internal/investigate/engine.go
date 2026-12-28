@@ -343,12 +343,21 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 			return Investigation{}, fmt.Errorf("investigate: failure events per component: %w", err)
 		}
 	}
+	// Before anything reads them: a name left on an event here ends up in the
+	// graph, the scores and the sentences.
+	events = withoutHidden(events, topology, req.AllowedServices)
 	topology = withObservedCalls(topology, events)
 	counts, err := e.signals.SignalCounts(ctx, filter)
 	if err != nil {
 		return Investigation{}, fmt.Errorf("investigate: counts: %w", err)
 	}
 	result.Issues = e.issues(ctx, issueFilter, &result)
+	visible := visibleNames(topology, req.AllowedServices)
+	for i := range result.Issues {
+		if !visible(result.Issues[i].Dependency) {
+			result.Issues[i].Dependency = ""
+		}
+	}
 	coverage := e.coverage(ctx, filter, &result)
 
 	// Resources are read for everything the incident's service reaches: a
@@ -664,6 +673,40 @@ func saturationSet(resources map[string]model.ResourceSnapshot) map[string]bool 
 	return out
 }
 
+// visibleNames reports whether the caller may be told a name. Beyond their own
+// services that is what their map draws: the store has already taken out of it
+// every service they may not see, and left the databases. A name on neither
+// could be either, so it is withheld until the map says which.
+func visibleNames(topology model.Topology, allowed []string) func(name string) bool {
+	if allowed == nil {
+		return func(string) bool { return true }
+	}
+	visible := map[string]bool{"": true}
+	for _, name := range allowed {
+		visible[name] = true
+	}
+	for _, edge := range topology.Edges {
+		visible[edge.Client], visible[edge.Server] = true, true
+	}
+	return func(name string) bool { return visible[name] }
+}
+
+// withoutHidden takes the services a scoped caller may not see out of the
+// failures of the ones they may. The failure stays, as the calling service's.
+func withoutHidden(events []model.SignalEvent, topology model.Topology, allowed []string) []model.SignalEvent {
+	if allowed == nil {
+		return events
+	}
+	visible := visibleNames(topology, allowed)
+	out := slices.Clone(events)
+	for i := range out {
+		if !visible(out[i].Dependency) {
+			out[i].Dependency = ""
+		}
+	}
+	return out
+}
+
 // withObservedCalls adds the calls the failures themselves prove. The map
 // waits for both sides of a call before it draws one, and a database never
 // sends its side: in the first seconds of an outage the edge that matters most
@@ -831,6 +874,17 @@ func (e *Engine) deployments(ctx context.Context, req Request, services []string
 	if e.changes == nil {
 		result.note("no change log is configured, so deploy proximity did not contribute to any score", model.Say("say.note.noChangeLog"))
 		return nil
+	}
+	// The change log has no scope of its own, and to it an empty list is every
+	// service: with nothing failing, a scoped caller was answered with every
+	// team's deploys.
+	if req.AllowedServices != nil {
+		if services = within(services, req.AllowedServices); len(services) == 0 {
+			services = req.AllowedServices
+		}
+		if len(services) == 0 {
+			return nil
+		}
 	}
 	changes, err := e.changes.Changes(ctx, model.ChangeFilter{
 		Range: model.TimeRange{

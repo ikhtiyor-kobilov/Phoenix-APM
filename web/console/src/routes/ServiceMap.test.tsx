@@ -52,6 +52,11 @@ const breakdown = {
 }
 
 let requested: string[] = []
+let denied: string[] = []
+vi.mock('../auth/AuthProvider', async (original) => ({
+  ...(await original<object>()),
+  useCanSee: () => (section: string | undefined) => !section || !denied.includes(section),
+}))
 let current: Topology = topology
 let inspection: object = {}
 let applications: { name: string; services: string[] }[] = []
@@ -151,6 +156,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   current = topology
   applications = []
+  denied = []
 })
 
 const card = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}:`) })
@@ -384,6 +390,14 @@ describe('the service map page', () => {
     // A problem opens its service, and the map keeps the mode.
     await userEvent.click(within(main).getByRole('button', { name: 'payment' }))
     await waitFor(() => expect(screen.getByTestId('here').textContent).toBe('?inspect=1&service=payment'))
+  })
+
+  it('does not offer the inspection to an account denied a section it quotes', async () => {
+    denied = ['changes']
+    show('/map?inspect=1')
+    await card('payment')
+    expect(screen.queryByRole('button', { name: 'Deep inspection' })).toBeNull()
+    expect(requested.some((u) => u.includes('/investigation'))).toBe(false)
   })
 
   it('keeps a folded group lit when the main problem reached one of its services', async () => {

@@ -2107,6 +2107,9 @@ answer says what was covered. The events themselves (`timeline`,
 `causal_graph.events`) are left out: the edges name their components.
 Answers are shared for a minute between callers with the same visibility.
 
+The answer quotes the map, errors, performance, databases, logs, infrastructure,
+changes and incidents sections, so an account denied any of them gets `403`.
+
 ### `GET /api/v1/services/{name}/health` — `telemetry:read`
 
 A 0..100 score with the factors that earned it. A factor nothing could measure

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/phoenix-io/phoenix/internal/auth"
 	"github.com/phoenix-io/phoenix/internal/investigate"
 )
 
@@ -24,9 +25,25 @@ const (
 // windowSlots is the server-wide allowance.
 var windowSlots = make(chan struct{}, windowInvestigationsAtOnce)
 
+// investigationSections are the sections one investigation quotes, beside its
+// own: the map's calls, the error text, the statements, the log lines, the
+// deploys. They are in its sentences as well as its fields, so an account
+// denied one of them is refused rather than handed an answer with holes that
+// may still say it.
+var investigationSections = []auth.Section{
+	auth.SectionMap, auth.SectionErrors, auth.SectionPerformance, auth.SectionDatabases,
+	auth.SectionLogs, auth.SectionInfrastructure, auth.SectionChanges, auth.SectionIncidents,
+}
+
 // handleWindowInvestigation answers "what is wrong here, and what is it all
 // coming from" for a window, without an incident having been opened.
 func (s *Server) handleWindowInvestigation(w http.ResponseWriter, r *http.Request) error {
+	for _, section := range investigationSections {
+		if !principal(r).CanSeeSection(section) {
+			return &httpError{status: http.StatusForbidden, code: codeForbidden,
+				message: "an investigation quotes the " + string(section) + " section, which this account has no access to"}
+		}
+	}
 	q := r.URL.Query()
 	window, err := parseTimeRange(q, s.now())
 	if err != nil {

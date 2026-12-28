@@ -28,7 +28,9 @@ type fakeStore struct {
 	services  []model.ServiceSummary
 	details   map[string]model.ServiceDetail
 	changes   []model.ChangeEvent
-	shifts    []model.StatementShift
+	// changeFilters is every read of the change log.
+	changeFilters []model.ChangeFilter
+	shifts        []model.StatementShift
 
 	// failures make one query fail, to prove the pipeline degrades into a note
 	// rather than an error.
@@ -138,7 +140,8 @@ func (f *fakeStore) Hosts(_ context.Context, filter model.SignalFilter) (map[str
 	return f.hosts, nil
 }
 
-func (f *fakeStore) Changes(context.Context, model.ChangeFilter) ([]model.ChangeEvent, error) {
+func (f *fakeStore) Changes(_ context.Context, filter model.ChangeFilter) ([]model.ChangeEvent, error) {
+	f.changeFilters = append(f.changeFilters, filter)
 	return f.changes, nil
 }
 

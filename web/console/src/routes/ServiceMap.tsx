@@ -3,6 +3,8 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 
 import { getApplications, getTopology, getTransactions, investigateWindow } from '../lib/api'
 import { UNASSIGNED_APP } from '../lib/app'
+import { useCanSee } from '../auth/AuthProvider'
+import { INSPECTION_SECTIONS } from '../auth/sections'
 import type { Investigation, Topology, TopologyEdge, TopologyNode } from '../lib/api'
 import { useResource } from '../hooks/useResource'
 import { useAppWindowResolver, useQueryState, useWindowResolver } from '../state/query'
@@ -154,7 +156,8 @@ export function ServiceMap() {
   }, [apps.data])
   // Deep inspection: the problems in view tied together, the one they come from
   // on top. Asked for, never polled: it is the most expensive read there is.
-  const inspecting = params.get('inspect') === '1'
+  const canInspect = INSPECTION_SECTIONS.every(useCanSee())
+  const inspecting = canInspect && params.get('inspect') === '1'
   const inspected = focus ? (owners.has(focus) ? { service: focus } : {}) : app ? { app } : {}
   const inspection = useResource<Investigation | null>(
     (signal) => (inspecting ? investigateWindow({ ...resolveWindow(), ...inspected }, signal) : Promise.resolve(null)),
@@ -344,15 +347,17 @@ export function ServiceMap() {
           <button type="button" className="button" aria-pressed={wide} onClick={() => setParam('wide', wide ? '' : '1')}>
             {t('map.wide')}
           </button>
-          <button
-            type="button"
-            className="button"
-            aria-pressed={inspecting}
-            title={t('map.inspect.hint')}
-            onClick={() => setParam('inspect', inspecting ? '' : '1')}
-          >
-            {t('map.inspect')}
-          </button>
+          {canInspect && (
+            <button
+              type="button"
+              className="button"
+              aria-pressed={inspecting}
+              title={t('map.inspect.hint')}
+              onClick={() => setParam('inspect', inspecting ? '' : '1')}
+            >
+              {t('map.inspect')}
+            </button>
+          )}
           <button
             type="button"
             className="button"

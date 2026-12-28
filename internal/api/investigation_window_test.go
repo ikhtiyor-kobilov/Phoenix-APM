@@ -89,3 +89,29 @@ func TestWindowInvestigation_ReadsAtMostSixHoursOnceAMinute(t *testing.T) {
 		t.Errorf("ran %d times for one question", h.investigator.investigations())
 	}
 }
+
+// The answer quotes deploys, statements and log lines. It must not be the way
+// around a section the account is denied.
+func TestWindowInvestigation_IsRefusedToAnAccountDeniedWhatItQuotes(t *testing.T) {
+	for _, section := range []string{"rca", "map", "errors", "performance", "databases", "logs", "infrastructure", "changes", "incidents"} {
+		h := newAuthServer(t, authTestConfig())
+		token, csrf := h.seed(t, "viewer@example.com", auth.RoleViewer)
+		admin, adminCSRF := h.seed(t, "admin@example.com", auth.RoleAdmin)
+		viewer, err := h.dir.UserByEmail(t.Context(), "viewer@example.com")
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := request(t, h.handler, http.MethodPut, pathOfAccess(viewer.ID),
+			`{"scope_mode":"all","applications":[],"denied_sections":["`+section+`"]}`, withSession(admin, adminCSRF))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("set access = %d, %s", rec.Code, rec.Body)
+		}
+		rec = request(t, h.handler, http.MethodGet, "/api/v1/investigation", "", withSession(token, csrf))
+		if rec.Code != http.StatusForbidden {
+			t.Errorf("denied %s: status = %d, want 403", section, rec.Code)
+		}
+		if h.investigator.investigations() != 0 {
+			t.Errorf("denied %s: the investigation ran anyway", section)
+		}
+	}
+}
