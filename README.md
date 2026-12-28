@@ -9,7 +9,7 @@
 [![ci](https://github.com/ikhtiyor-kobilov/Phoenix-APM/actions/workflows/ci.yml/badge.svg)](https://github.com/ikhtiyor-kobilov/Phoenix-APM/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Quick start](#quick-start) · [Screenshots](#screenshots) · [How it works](docs/concepts.md) · [API](docs/api.md) · [Operations](docs/operations.md) · [Connect a service](docs/ulanish/README.md)
+[Watch it](#watch-it) · [Quick start](#quick-start) · [Screenshots](#screenshots) · [How it works](docs/concepts.md) · [API](docs/api.md) · [Operations](docs/operations.md) · [Connect a service](docs/ulanish/README.md)
 
 </div>
 
@@ -18,6 +18,18 @@ traces, logs and metrics over OTLP, draws the service map from the traffic itsel
 and follows every failed and slow request to the place where it broke.
 
 ![The service map with every service, and the panel that adds up their requests](docs/screenshots/service-map.png)
+
+## Watch it
+
+https://github.com/user-attachments/assets/c55a40d2-e5a8-44e9-9cb3-8b7afaeec856
+
+Three minutes, no sound needed. Everything on screen is the real console, fed by the
+two demo shops in [`practice/`](practice/README.md).
+
+| | English | Oʻzbekcha |
+|---|---|---|
+| **Phoenix in three minutes** | [watch](https://github.com/user-attachments/assets/c55a40d2-e5a8-44e9-9cb3-8b7afaeec856) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-en.mp4) | [watch](https://github.com/user-attachments/assets/058ee70c-979c-4968-b0a9-9ed6748df0e9) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-uz.mp4) |
+| **From an alert to a line of code**, one failure followed to its cause | [watch](https://github.com/user-attachments/assets/4534d73f-b801-47cf-acfc-5a96ead54031) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-en.mp4) | [watch](https://github.com/user-attachments/assets/1013a0de-31d6-4adc-995a-710e348370e8) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-uz.mp4) |
 
 ## What it does
 
