@@ -82,6 +82,17 @@ func TestBuildTransactionsQuery_LimitIsAlwaysBounded(t *testing.T) {
 	}
 }
 
+// The application list grades every application at once. Two hundred rows for
+// the whole estate went to its busiest services, and a quiet application whose
+// checkout was critical was listed as having no transactions.
+func TestBuildTransactionsQuery_EachServiceKeepsItsOwnBusiest(t *testing.T) {
+	sql, args := buildTransactionsQuery("phoenix", model.TransactionFilter{Range: window, Limit: 200, EachService: true})
+	assertBindable(t, sql, args)
+	if !strings.Contains(sql, "LIMIT 200 BY service\nLIMIT 20000") {
+		t.Errorf("the limit is not each service's own, or the whole read is unbounded:\n%s", sql)
+	}
+}
+
 func TestBuildTransactionsQuery_ScopesTheEntryPoint(t *testing.T) {
 	// Scoped to nothing must match nothing. The empty-but-not-nil slice is a
 	// caller with no teams, and treating it as unrestricted would hand them

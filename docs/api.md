@@ -353,7 +353,8 @@ describes neither, and the transactions carry real ones. The verdict is the
 worse of the application's worst business transaction — a transaction belongs
 to the application of its entry service — and its own summed error rate graded
 by the transaction error rule, so an application whose traffic is not traced
-end to end is still judged. Worst first, then busiest.
+end to end is still judged. Each application is judged by its own 200 busiest
+transactions, however busy the others are. Worst first, then busiest.
 
 ### `GET /api/v1/applications/{name}` — `telemetry:read`
 

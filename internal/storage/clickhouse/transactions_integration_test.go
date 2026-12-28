@@ -224,3 +224,36 @@ func TestQueries_ExcludedTransactionsAreLeftOutOfTheList(t *testing.T) {
 		t.Errorf("an excluded transaction asked for by name returned %d rows, want 1", len(one))
 	}
 }
+
+// A limit of one for each service: the busy one keeps its busiest and the quiet
+// one is still there, which a limit of one for the whole list would drop.
+func TestQueries_TheEstateIsLimitedServiceByService(t *testing.T) {
+	client := connect(t)
+	busy := uniqueService(t)
+	quiet := busy + "_quiet"
+	cleanupRollups(t, client, busy)
+	cleanupRollups(t, client, quiet)
+
+	at := bucketStart()
+	var spans []model.Span
+	for i, root := range []struct{ service, name string }{
+		{busy, "GET /cart"}, {busy, "GET /cart"}, {busy, "GET /cart"}, {busy, "GET /help"}, {busy, "GET /help"}, {quiet, "POST /pay"},
+	} {
+		span := serverSpanAt(root.service, at.Add(time.Duration(i)*time.Second), uniqueTraceID(t), 1, 5_000_000, model.StatusOK)
+		span.Name = root.name
+		spans = append(spans, span)
+	}
+	writeSpans(t, client, spans)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	got, err := chstore.NewQueries(client).Transactions(ctx, model.TransactionFilter{
+		Range: testRange(at), Environment: "itest", Services: []string{busy, quiet}, Limit: 1, EachService: true,
+	})
+	if err != nil {
+		t.Fatalf("Transactions: %v", err)
+	}
+	if len(got) != 2 || got[0].Name != "GET /cart" || got[1].Service != quiet {
+		t.Errorf("transactions = %+v, want each service's busiest", got)
+	}
+}

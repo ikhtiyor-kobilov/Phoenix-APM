@@ -99,6 +99,23 @@ func TestApplication_CarriesItsTiersTransactionsAndPartOfTheMap(t *testing.T) {
 	}
 }
 
+// The list asks for every service's own transactions; one application's page
+// asks for that application's, or a busier neighbour would use up its limit.
+func TestApplications_ABusyNeighbourDoesNotHideTheirTransactions(t *testing.T) {
+	h := newAuthServer(t, authTestConfig())
+	token, csrf := h.seed(t, "viewer@example.com", auth.RoleViewer)
+	seedApplications(t, h)
+
+	request(t, h.handler, http.MethodGet, "/api/v1/applications", "", withSession(token, csrf))
+	if filter := h.testStore.transactionFilter; !filter.EachService || filter.Services != nil {
+		t.Errorf("the list reads %+v, want each service's own transactions", filter)
+	}
+	request(t, h.handler, http.MethodGet, "/api/v1/applications/shop", "", withSession(token, csrf))
+	if filter := h.testStore.transactionFilter; filter.EachService || !slices.Equal(filter.Services, []string{"cart", "checkout"}) {
+		t.Errorf("the shop's page reads %+v, want only the shop's transactions", filter)
+	}
+}
+
 func TestApplications_NameOnlyServicesInScope(t *testing.T) {
 	h := newAuthServer(t, authTestConfig())
 	seedApplications(t, h)

@@ -18,6 +18,11 @@ import (
 // business transaction; the services' summed error rate is graded beside that
 // so an application whose traffic is not traced end to end is still judged.
 
+// ApplicationTransactionLimit is how many transactions an application's verdict
+// is read from, busiest first. The rollup's own ceiling: past two hundred entry
+// points, the quietest are not what decides whether the shop is up.
+const ApplicationTransactionLimit = 200
+
 // TransactionCounts is how many of an application's transactions sit at each
 // verdict.
 type TransactionCounts struct {
@@ -39,6 +44,8 @@ func (c *TransactionCounts) add(level TransactionLevel) {
 		c.Unknown++
 	}
 }
+
+func (c TransactionCounts) total() int { return c.Critical + c.Warning + c.Normal + c.Unknown }
 
 // Application is one row of the application list.
 type Application struct {
@@ -92,6 +99,9 @@ type ApplicationDetail struct {
 // estate is not in any application rather than pretending it is all covered.
 // A service registered in several environments is filed by the first entry
 // that names an application.
+//
+// Transactions come busiest first, and each application is judged by its first
+// ApplicationTransactionLimit: the ones its own page shows.
 func BuildApplications(entries []ServiceRegistryEntry, services []ServiceSummary, transactions []BusinessTransaction) ([]Application, []string) {
 	appOf, known := fileServices(entries)
 
@@ -134,11 +144,15 @@ func BuildApplications(entries []ServiceRegistryEntry, services []ServiceSummary
 		if !ok {
 			continue
 		}
+		app := get(name)
+		if app.Transactions.total() == ApplicationTransactionLimit {
+			continue
+		}
 		level := TransactionUnknown
 		if tx.Status != nil {
 			level = tx.Status.Level
 		}
-		get(name).Transactions.add(level)
+		app.Transactions.add(level)
 		if levelRank(level) > levelRank(worst[name]) {
 			worst[name] = level
 		}
