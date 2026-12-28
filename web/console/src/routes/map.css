@@ -294,12 +294,16 @@
 }
 
 .map-calls-name {
+  /* The growing column, also in a row that starts with no swatch: there the
+     name took the swatch's column and left the count ten pixels. */
+  grid-column: 2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .map-calls .num {
+  white-space: nowrap;
   font-size: var(--text-xs);
 }
 

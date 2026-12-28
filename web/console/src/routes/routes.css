@@ -97,11 +97,14 @@
 }
 
 .error-class-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--error);
 }
 
 .error-class-count {
+  flex: none;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
@@ -121,7 +124,9 @@
 
 .error-class-meta {
   display: flex;
-  gap: var(--sp-2);
+  flex-wrap: wrap;
+  gap: 2px var(--sp-2);
+  overflow-wrap: anywhere;
   font-size: var(--text-xs);
   color: var(--fg-faint);
 }
@@ -302,7 +307,13 @@
   text-overflow: ellipsis;
 }
 
+.db-share-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .db-share-name .cell-sub {
+  flex: none;
   font-size: var(--text-xs);
 }
 

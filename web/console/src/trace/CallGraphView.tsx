@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 import { getCallGraph } from '../lib/api'
 import type { CallGraph, CallGraphNode } from '../lib/api'
@@ -39,6 +40,7 @@ function CallGraphTree({ graph, selectedId, onSelect }: { graph: CallGraph } & O
   const t = useT()
   const [open, setOpen] = useState<ReadonlySet<string>>(() => hotPathKeys(graph.roots))
   const rows = useMemo(() => visibleCallRows(graph.roots, open), [graph.roots, open])
+  const maxDepth = useMemo(() => Math.max(1, ...rows.map((r) => r.depth)), [rows])
   const largestSelf = useMemo(() => Math.max(1, ...rows.map((r) => r.node.self_ns)), [rows])
 
   const toggle = (key: string) =>
@@ -96,7 +98,7 @@ function CallGraphTree({ graph, selectedId, onSelect }: { graph: CallGraph } & O
       </section>
 
       <div className="table-scroll">
-        <table className="data-table cg-table">
+        <table className="data-table cg-table" style={{ '--max-depth': maxDepth } as CSSProperties}>
           <thead>
             <tr>
               <th>{t('callgraph.col.call')}</th>
@@ -118,7 +120,7 @@ function CallGraphTree({ graph, selectedId, onSelect }: { graph: CallGraph } & O
                   .join(' ')}
               >
                 <td>
-                  <span className="cg-name" style={{ paddingLeft: `${depth * 16}px` }}>
+                  <span className="cg-name" style={{ '--depth': depth } as CSSProperties}>
                     {hasChildren ? (
                       <button
                         type="button"
@@ -132,7 +134,9 @@ function CallGraphTree({ graph, selectedId, onSelect }: { graph: CallGraph } & O
                     ) : (
                       <span className="cg-toggle" aria-hidden="true" />
                     )}
-                    <NodeName node={node} onSelect={onSelect} />
+                    <span className="cg-text">
+                      <NodeName node={node} onSelect={onSelect} />
+                    </span>
                   </span>
                 </td>
                 <td className="align-right cg-num">{time(node, node.total_ns)}</td>
@@ -164,7 +168,7 @@ function NodeName({ node, onSelect }: { node: CallGraphNode; onSelect: (spanId: 
   return (
     <>
       {node.span_id ? (
-        <button type="button" className="cg-link" onClick={() => onSelect(node.span_id!)} title={node.code}>
+        <button type="button" className="cg-link" onClick={() => onSelect(node.span_id!)} title={node.code ? `${node.name} · ${node.code}` : node.name}>
           {node.name}
         </button>
       ) : (

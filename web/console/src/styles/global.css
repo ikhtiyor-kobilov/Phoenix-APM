@@ -24,6 +24,10 @@ body {
   font-size: var(--text-base);
   font-weight: 400;
   line-height: 1.55;
+  /* Inherited: a class name, a URL or a host wider than its box breaks rather
+     than runs out of the panel. It does not make the box narrower, so a word
+     in a flex or grid row still needs `anywhere` of its own. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;

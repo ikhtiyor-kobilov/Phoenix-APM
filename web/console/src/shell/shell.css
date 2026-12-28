@@ -1193,6 +1193,9 @@
 /* --- main ----------------------------------------------------------------- */
 
 .shell-main {
+  /* Named, because the banner at the top of the page reaches back over it. */
+  --main-top: var(--sp-4);
+  --main-side: var(--sp-5);
   grid-area: main;
   position: relative;
   z-index: var(--z-content);
@@ -1200,7 +1203,7 @@
   flex-direction: column;
   overflow: auto;
   scroll-timeline: --page-scroll block;
-  padding: var(--sp-4) var(--sp-5) var(--sp-6);
+  padding: var(--main-top) var(--main-side) var(--sp-6);
   min-width: 0;
   scroll-padding-top: var(--sp-4);
 }
@@ -1358,7 +1361,9 @@
   }
 
   .shell-main {
-    padding: var(--sp-3) var(--sp-4) var(--sp-5);
+    --main-top: var(--sp-3);
+    --main-side: var(--sp-4);
+    padding-bottom: var(--sp-5);
   }
 
   .page-enter {
@@ -1517,7 +1522,7 @@
   }
 
   .shell-main {
-    padding: var(--sp-3) var(--sp-3) var(--sp-5);
+    --main-side: var(--sp-3);
   }
 }
 
@@ -1622,8 +1627,10 @@
   position: sticky;
   top: 0;
   z-index: var(--z-popover);
-  margin: calc(-1 * var(--sp-4)) calc(-1 * var(--sp-5)) var(--sp-3);
-  padding: var(--sp-2) var(--sp-5);
+  /* As far as the page's own padding and no further: fixed, it was wider than
+     a phone's page and every page scrolled sideways. */
+  margin: calc(-1 * var(--main-top)) calc(-1 * var(--main-side)) var(--sp-3);
+  padding: var(--sp-2) var(--main-side);
   border-bottom: 1px solid var(--warn);
   background: color-mix(in srgb, var(--warn) 16%, var(--bg-panel));
   color: var(--fg);

@@ -27,6 +27,17 @@ const PRINTS_TELEMETRY: [string, string][] = [
   ['routes/changes.css', '.deploy-verdict-op'],
   ['ui/Confirm.css', '.confirm-body'],
   ['problem/problem.css', '.problem-message'],
+  ['trace/callgraph.css', '.cg-heavy .cg-link'],
+  ['trace/replay.css', '.replay__span'],
+  ['ui/primitives.css', '.page-meta'],
+  ['incident/incident.css', '.evidence-summary'],
+  ['incident/incident.css', '.signal-message'],
+  ['routes/routes.css', '.error-class-type'],
+  ['routes/routes.css', '.error-class-meta'],
+  ['routes/now.css', '.now-name'],
+  ['routes/alerts.css', '.alert-service'],
+  ['incident/center.css', '.center-name'],
+  ['problem/problem.css', '.problem-worst a'],
 ]
 
 function declarations(file: string, selector: string): string {
@@ -40,6 +51,42 @@ function declarations(file: string, selector: string): string {
 describe('elements that print telemetry text', () => {
   it.each(PRINTS_TELEMETRY)('%s %s breaks a word wider than the screen', (file, selector) => {
     expect(declarations(file, selector)).toMatch(/overflow-wrap:\s*anywhere/)
+  })
+})
+
+/*
+ * A name, a service and a measurement on one line do not fit a phone. The
+ * measurement never breaks, so the row has to: without it the trace window
+ * scrolled sideways and the names were off the screen (prod, 2026-12-28).
+ */
+describe('a row of a name and its numbers', () => {
+  it.each([
+    ['trace/callgraph.css', '.cg-heavy li'],
+    ['trace/replay.css', '.replay__controls'],
+    ['ui/primitives.css', '.panel-head'],
+    ['ui/primitives.css', '.panel-actions'],
+    ['ui/primitives.css', '.page-meta'],
+    ['routes/routes.css', '.error-class-meta'],
+    ['routes/alerts.css', '.alert-row'],
+    ['problem/problem.css', '.problem-card'],
+    ['rca/rca.css', '.rca-controls'],
+  ])('%s %s wraps when it is too narrow', (file, selector) => {
+    expect(declarations(file, selector)).toMatch(/flex-wrap:\s*wrap/)
+  })
+})
+
+/*
+ * The banner above every page reached 20px past the page's edge on each side
+ * while a phone's page has 12px of padding, so every page scrolled sideways.
+ * It takes the page's own padding, wherever that is changed.
+ */
+describe('the banner over the page', () => {
+  it('reaches back exactly as far as the padding of the page', () => {
+    expect(declarations('shell/shell.css', '.shell-main')).toMatch(/padding:\s*var\(--main-top\) var\(--main-side\)/)
+    expect(declarations('shell/shell.css', '.connection-banner')).toMatch(/margin:\s*calc\(-1 \* var\(--main-top\)\) calc\(-1 \* var\(--main-side\)\)/)
+    // A phone's rule changes the variables, never the padding under them.
+    const css = readFileSync(`${ROOT}shell/shell.css`, 'utf8')
+    expect([...css.matchAll(/\n +\.shell-main\s*\{([^{}]*)\}/g)].filter(([, body]) => /padding(-inline|-left|-right)?:/.test(body))).toEqual([])
   })
 })
 

@@ -182,7 +182,27 @@
 }
 
 .score-term-why {
+  overflow-wrap: anywhere;
   color: var(--fg-faint);
+}
+
+/* On a phone the reason goes under the term and its score: in the third of
+   three columns it was one word a line. */
+@media (max-width: 700px) {
+  .score-terms tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 2px;
+  }
+
+  .score-terms .num {
+    padding-right: 0;
+  }
+
+  .score-terms .score-term-side,
+  .score-terms .score-term-why {
+    grid-column: 1 / -1;
+  }
 }
 
 /* --- why, first bad event, evidence --------------------------------------- */
@@ -254,6 +274,8 @@
 }
 
 .evidence-summary {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
 }
 
@@ -468,6 +490,7 @@
 
 .time-machine-buttons {
   display: inline-flex;
+  flex-wrap: wrap;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -553,6 +576,8 @@
 }
 
 .signal-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   overflow: hidden;
   text-overflow: ellipsis;

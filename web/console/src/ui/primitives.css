@@ -47,6 +47,7 @@
 
 .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-4);
@@ -60,6 +61,11 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+
+/* A written-out subtitle goes under a title it does not fit beside. */
+.panel-titles:has(> .panel-subtitle) {
+  flex-wrap: wrap;
 }
 
 /* Sentence case, not shouted capitals: a page has a dozen of these, and
@@ -157,11 +163,13 @@
   color: var(--fg-faint);
 }
 
+/* Under the title when the two do not fit side by side. */
 .panel-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  flex: none;
+  min-width: 0;
 }
 
 .panel-body {
@@ -516,6 +524,11 @@
   padding-bottom: var(--sp-1);
 }
 
+/* The title's side may be narrower than the longest name in it. */
+.page-head > :first-child {
+  min-width: 0;
+}
+
 /* The one large thing on a page: heavy and tight, and plain — the data
    under it is what should catch the eye. */
 .page-title {
@@ -532,10 +545,21 @@
 .page-meta {
   margin-top: 2px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-2);
+  gap: 2px var(--sp-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--text-sm);
   color: var(--fg-faint);
+}
+
+/* A service's whole name in the header: cut at the edge of the page, with the
+   name in full on the page the pill opens. */
+.page-meta :is(.pill, .pill-link) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .page-actions {
@@ -576,15 +600,8 @@
 /* A phone: a header's buttons wrap under its title rather than past the
    screen's edge, and a panel gives back some of its side padding. */
 @media (max-width: 700px) {
-  .page-actions,
-  .panel-head,
-  .panel-actions {
+  .page-actions {
     flex-wrap: wrap;
-  }
-
-  .panel-actions {
-    flex: 0 1 auto;
-    min-width: 0;
   }
 
   .panel-head {

@@ -282,7 +282,7 @@ export function TraceDetail() {
                 hint={t('trace.empty.hint')}
               />
             ) : (
-              <div className="wf">
+              <div className="wf" style={{ '--max-depth': Math.max(1, waterfall.maxDepth) } as React.CSSProperties}>
                 <TraceReplay
                   waterfall={waterfall}
                   {...(params.get('first_bad') ? { firstBadSpanID: params.get('first_bad')! } : {})}
@@ -425,7 +425,12 @@ function Row({
           <span className="wf-toggle wf-toggle-empty" aria-hidden="true" />
         )}
 
-        <button type="button" className="wf-name" onClick={() => onSelect(span.span_id)}>
+        <button
+          type="button"
+          className="wf-name"
+          title={`${span.service} ${span.operation}`}
+          onClick={() => onSelect(span.span_id)}
+        >
           <i className="wf-swatch" style={{ background: color }} aria-hidden="true" />
           <span className="wf-service">{span.service}</span>
           <span className="wf-operation">{span.operation}</span>
@@ -457,7 +462,7 @@ function Row({
         />
         <span
           className={`wf-bar-label wf-bar-label-${placement}`}
-          style={{ left: `${placement === 'after' ? end : start}%` }}
+          style={{ '--at': `${placement === 'after' ? end : start}%` } as React.CSSProperties}
         >
           {formatDurationNs(span.duration_ns)}
         </span>

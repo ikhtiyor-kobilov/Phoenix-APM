@@ -777,6 +777,7 @@
 
 .diagnosis {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
   font-size: var(--text-sm);
 }
@@ -804,6 +805,7 @@
 .diagnosis-reasons,
 .diagnosis-book ol {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding-left: 1.2em;
@@ -900,4 +902,33 @@
 
 .scorecard-compact .kpi-foot {
   grid-area: foot;
+}
+
+/* A phone gives three tiles less room than a side panel does: the same rows. */
+@media (max-width: 700px) {
+  .scorecard-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .kpi {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'label value' 'foot foot';
+    align-items: baseline;
+    padding: 8px var(--sp-3);
+  }
+
+  .kpi-label {
+    grid-area: label;
+  }
+
+  .kpi-value {
+    grid-area: value;
+    font-size: 18px;
+  }
+
+  .kpi-foot {
+    grid-area: foot;
+  }
 }

@@ -484,6 +484,12 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  max-width: 100%;
+}
+
+.tx-hot .cell-service {
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
 }
 
 .tx-hot .cell-name {
@@ -517,10 +523,11 @@
   display: inline-flex;
   flex-direction: column;
   min-width: 0;
+  max-width: 100%;
 }
 
 .tx-error-message {
-  max-width: 460px;
+  max-width: min(460px, 100%);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

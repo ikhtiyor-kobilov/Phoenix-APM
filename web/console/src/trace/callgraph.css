@@ -18,10 +18,18 @@
   padding: 0;
 }
 
+/* The time drops under the name when the row is too narrow for both, and stays
+   at the right edge there. */
 .cg-heavy li {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-2);
+  gap: 2px var(--sp-2);
+}
+
+/* A method's full name has no space to break at. */
+.cg-heavy .cg-link {
+  overflow-wrap: anywhere;
 }
 
 .cg-heavy .cg-num {
@@ -34,6 +42,16 @@
 }
 
 .cg-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  /* 16px a level, or less when the tree is deep: the deepest row keeps room
+     for its name (see .wf-label). */
+  padding-left: min(var(--depth, 0) * 16px, var(--depth, 0) * var(--cg-indent, 96px) / var(--max-depth, 1));
+}
+
+.cg-text {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
@@ -84,4 +102,66 @@
 
 .cg-error .cg-link {
   color: var(--error);
+}
+
+/* The name takes what the numbers leave and is cut with an ellipsis, its whole
+   text in the title: at its full width a long route pushed the times it was
+   opened for past the edge of the panel. */
+.data-table.cg-table :is(td, th):first-child {
+  width: 100%;
+  min-width: 260px;
+  max-width: 0;
+}
+
+.cg-table :is(.cg-name, .cg-text) {
+  display: flex;
+}
+
+.cg-table .cg-text {
+  flex: 1 1 auto;
+}
+
+.cg-table :is(.cg-link, .cell-sub) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cg-table .cell-sub {
+  flex: 0 0 auto;
+  max-width: 40%;
+}
+
+.cg-table :is(.cg-count, .cg-badge) {
+  flex: none;
+}
+
+/* On a phone the column also stays in place while the numbers scroll, so it
+   leaves them room, and the service goes under the name. */
+@media (max-width: 700px) {
+  .cg-table {
+    --cg-indent: 48px;
+  }
+
+  .data-table.cg-table :is(td, th):first-child {
+    min-width: 56vw;
+  }
+
+  .cg-table .cg-name {
+    gap: 2px;
+  }
+
+  .cg-table .cg-text {
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  .cg-table .cg-link {
+    max-width: calc(100% - 28px);
+  }
+
+  .cg-table .cell-sub {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
 }

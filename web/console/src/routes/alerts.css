@@ -124,9 +124,10 @@
 
 .alert-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--sp-3);
+  gap: 2px var(--sp-3);
 }
 
 .alert-identity {
@@ -175,6 +176,8 @@
 }
 
 .alert-service {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--fg-muted);
   font-size: var(--text-sm);
   font-weight: 520;

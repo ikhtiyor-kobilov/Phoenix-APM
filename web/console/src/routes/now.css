@@ -65,6 +65,8 @@
 }
 
 .now-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--fg);
 }
 

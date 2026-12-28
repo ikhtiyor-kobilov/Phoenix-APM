@@ -100,8 +100,10 @@
   align-items: center;
   gap: 2px;
   min-width: 0;
-  /* Depth is indentation. 14px a level keeps a ten-deep trace on screen. */
-  padding-left: calc(var(--sp-2) + var(--depth, 0) * 14px);
+  /* Depth is indentation: 14px a level, or less in a deep trace, where the
+     deepest row is indented by two fifths of the column and no more. Fixed, a
+     span sixteen levels down had no room left for its name. */
+  padding-left: calc(var(--sp-2) + min(var(--depth, 0) * 14px, var(--depth, 0) * 40% / var(--max-depth, 1)));
 }
 
 .wf-toggle {
@@ -150,12 +152,19 @@
 }
 
 .wf-service {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--fg);
   font-weight: 500;
 }
 
 .wf-operation {
+  flex: 1 1 40%;
+  min-width: 0;
   overflow: hidden;
   color: var(--fg-muted);
   text-overflow: ellipsis;
@@ -199,6 +208,7 @@
 
 .wf-bar-label {
   position: absolute;
+  left: var(--at);
   top: 3px;
   color: var(--fg);
   font-family: var(--font-mono);
@@ -447,15 +457,25 @@
    another. */
 @media (max-width: 700px) {
   .wf {
-    --wf-label: 46%;
+    --wf-label: 58%;
   }
 
   .wf-label {
-    padding-left: calc(var(--sp-1) + var(--depth, 0) * 8px);
+    padding-left: calc(var(--sp-1) + min(var(--depth, 0) * 8px, var(--depth, 0) * 25% / var(--max-depth, 1)));
+  }
+
+  .wf-service {
+    max-width: 35%;
   }
 
   .wf-tick:not(:first-child):not(:last-child) {
     display: none;
+  }
+
+  /* The track is too short to hold a duration past a bar that ends near its
+     edge: it stops at the edge, and the rows do not scroll sideways. */
+  .wf-bar-label-after {
+    left: min(var(--at), calc(100% - 58px));
   }
 
   /* A label drawn left of a late bar lands on the names here; the span's

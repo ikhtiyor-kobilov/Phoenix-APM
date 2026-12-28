@@ -233,7 +233,9 @@ function TimeShare({ rows, search }: { rows: Database[]; search: string }) {
           <li key={db.name}>
             <Link className="db-share-name" to={backendHref(db.name, search)}>
               <StatusDot health={health} />
-              {db.name}
+              <span className="db-share-text" title={db.name}>
+                {db.name}
+              </span>
               <span className="cell-sub">{db.technology || db.connection_type}</span>
             </Link>
             <span className="db-share-track">

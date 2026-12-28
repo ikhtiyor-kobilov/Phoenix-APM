@@ -13,12 +13,14 @@
 
 .replay__controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2) var(--sp-3);
 }
 
 .replay__scrub {
-  flex: 1;
+  flex: 1 1 120px;
+  min-width: 0;
   accent-color: var(--accent-500);
 }
 
@@ -104,7 +106,10 @@
 }
 
 .replay__span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: var(--sp-1);
   padding: 0;

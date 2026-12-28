@@ -24,6 +24,7 @@
 
 .backends-time {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: var(--sp-2);
 }
@@ -46,6 +47,10 @@
 .backends-table thead th.num,
 .backends-table tbody td {
   text-align: right;
+}
+
+.backends-table tbody td.num {
+  white-space: nowrap;
 }
 
 .backends-table tbody th {

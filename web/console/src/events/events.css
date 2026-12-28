@@ -142,7 +142,7 @@
 .events-row {
   position: relative;
   display: grid;
-  grid-template-columns: 76px 18px 96px minmax(0, 1fr) auto;
+  grid-template-columns: 76px 18px 128px minmax(0, 1fr) auto;
   align-items: start;
   gap: 0 var(--sp-3);
   padding: 9px var(--sp-5);
@@ -197,6 +197,9 @@
 
 .events-type {
   justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 1px 8px;
   border-radius: var(--radius-xs);
   font-family: var(--font-mono);
@@ -250,6 +253,22 @@
   border-top: 1px solid var(--line-soft);
   color: var(--fg-faint);
   font-size: var(--text-sm);
+}
+
+/* A tablet: the service's name takes what it needs, and the event itself was
+   left a column of single words. It goes on a line of its own. */
+@media (max-width: 1100px) {
+  .events-row {
+    grid-template-columns: 76px 18px 128px minmax(0, 1fr);
+  }
+
+  .events-service {
+    grid-column: 4;
+    justify-self: start;
+    max-width: 100%;
+    margin-top: 2px;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (max-width: 700px) {

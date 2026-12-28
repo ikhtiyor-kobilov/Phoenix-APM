@@ -78,6 +78,9 @@
    that they may cut. */
 .data-table .col-grow {
   width: 100%;
+  /* The floor wins over the zero: with many columns beside it the name was cut
+     to a letter or two, and the table scrolls instead. */
+  min-width: 160px;
   max-width: 0;
 }
 
@@ -102,6 +105,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The word after a name (`server`, the service) keeps its width and the name
+   gives way: shrinking together, a long name cut both to a letter or two. */
+.data-table td.col-grow .cell-service > .cell-sub {
+  flex: 0 0 auto;
+  max-width: 50%;
 }
 
 /* A link inside a sub-line (`orders → postgresql`) is part of that line, not a
@@ -130,6 +140,7 @@
 
 .data-table.measuring .col-grow {
   width: auto;
+  min-width: 0;
   max-width: none;
 }
 
