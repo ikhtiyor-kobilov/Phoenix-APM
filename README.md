@@ -21,15 +21,15 @@ and follows every failed and slow request to the place where it broke.
 
 ## Watch it
 
-https://github.com/user-attachments/assets/c55a40d2-e5a8-44e9-9cb3-8b7afaeec856
+https://github.com/user-attachments/assets/5e13dc6f-637d-4487-bba8-a40b2b0f2697
 
 Three minutes, no sound needed. Everything on screen is the real console, fed by the
 two demo shops in [`practice/`](practice/README.md).
 
 | | English | Oʻzbekcha |
 |---|---|---|
-| **Phoenix in three minutes** | [watch](https://github.com/user-attachments/assets/c55a40d2-e5a8-44e9-9cb3-8b7afaeec856) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-en.mp4) | [watch](https://github.com/user-attachments/assets/058ee70c-979c-4968-b0a9-9ed6748df0e9) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-uz.mp4) |
-| **From an alert to a line of code**, one failure followed to its cause | [watch](https://github.com/user-attachments/assets/4534d73f-b801-47cf-acfc-5a96ead54031) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-en.mp4) | [watch](https://github.com/user-attachments/assets/1013a0de-31d6-4adc-995a-710e348370e8) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-uz.mp4) |
+| **Phoenix in three minutes** | [watch](https://github.com/user-attachments/assets/5e13dc6f-637d-4487-bba8-a40b2b0f2697) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-en.mp4) | [watch](https://github.com/user-attachments/assets/db3d6f8f-e333-49a7-bda7-29fa624600d8) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-overview-uz.mp4) |
+| **From an alert to a line of code**, one failure followed to its cause | [watch](https://github.com/user-attachments/assets/7f3916e6-ee82-40b6-b723-19fc443db8dd) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-en.mp4) | [watch](https://github.com/user-attachments/assets/e41e3596-80c6-4d67-8324-8a0d314224ed) · [1080p file](https://github.com/ikhtiyor-kobilov/Phoenix-APM/releases/download/videos/phoenix-walkthrough-uz.mp4) |
 
 ## What it does
 
