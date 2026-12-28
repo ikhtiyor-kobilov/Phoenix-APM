@@ -305,12 +305,13 @@ export function FlowMap({
     setView({ k, x: x - target.left * k, y: Math.max(52, (tall - target.height * k) / 2 + 20) - target.top * k })
   }, [target.width, target.height, target.left, target.top, stageHeight, painter])
 
-  // Again whenever the stage's width changes, not only its height: the side
+  // Again whenever the stage's own size changes, not only stageHeight: the
+  // page's CSS can make it taller with the window (map.css), and the side
   // panel and the wide toggle change the width alone, and at estate scale the
   // height is already at its cap, so the old view would push the last column
   // (the databases) past the right edge. A resize resets a hand-made pan —
   // the drawing the reader panned no longer has the same edges.
-  useLayoutEffect(fit, [shape, full, stageHeight, size.width]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(fit, [shape, full, stageHeight, size.width, size.height]) // eslint-disable-line react-hooks/exhaustive-deps
   // Auto-arrange shows the whole new arrangement.
   const arrangedOnce = useRef(false)
   useEffect(() => {
