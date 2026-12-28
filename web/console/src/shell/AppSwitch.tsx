@@ -33,13 +33,15 @@ export function AppSwitch() {
   const labelID = useId()
   const navigate = useNavigate()
   const { search } = useLocation()
-  const { env, app, setApp, range } = useQueryState()
+  const { env, app, setApp, range, refresh } = useQueryState()
 
   // The picker lists every application whatever is selected, so it asks
   // without ?app=: the window and the environment decide what exists.
   const applications = useResource(
     (signal) => getApplications({ ...resolveRange(range), ...(env ? { env } : {}) }, signal),
     [range.id, env],
+    // Polled, so a service that stops leaves the picker without a reload.
+    refresh.ms,
   )
   // A selection nothing answers to would turn every page into a 404 with a
   // picker that cannot show it; drop it once the current list is in.
@@ -50,13 +52,18 @@ export function AppSwitch() {
     if (isStaleApp(app, { applications: known.applications ?? [], unassigned: known.unassigned ?? [] })) setApp('')
   }, [settled, applications.data, app, setApp])
 
-  const list = applications.data?.applications ?? []
+  // What stopped is left out, as on the applications page and by its switch;
+  // the open application stays, or the picker could not name it.
+  const showStopped = new URLSearchParams(search).get('stopped') === '1'
+  const quiet = new Set(applications.data?.quiet ?? [])
+  const listed = (services: readonly string[]) => showStopped || services.length === 0 || services.some((service) => !quiet.has(service))
+  const list = (applications.data?.applications ?? []).filter((a) => a.name === app || listed(a.services ?? []))
   const unassigned = applications.data?.unassigned ?? []
   const options = [
     { value: '', label: t('shell.app.none') },
     // An older API sends no status; the card must not take the rail down with it.
     ...list.map((a) => ({ value: a.name, label: a.name, ...(a.status ? { hint: t(`txs.level.${a.status.level}`) } : {}) })),
-    ...(unassigned.length > 0 || app === UNASSIGNED_APP ? [{ value: UNASSIGNED_APP, label: t('shell.app.unassigned') }] : []),
+    ...((unassigned.length > 0 && listed(unassigned)) || app === UNASSIGNED_APP ? [{ value: UNASSIGNED_APP, label: t('shell.app.unassigned') }] : []),
   ]
 
   const current = list.find((a) => a.name === app)

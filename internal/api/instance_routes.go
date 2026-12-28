@@ -99,6 +99,13 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) error
 	if _, ok := i18n.Parse(req.NotificationLanguage); !ok {
 		return badRequest("notification_language must be one of en, uz, ru")
 	}
+	// Absent likewise.
+	if req.QuietAfterMinutes == 0 {
+		req.QuietAfterMinutes = current.QuietAfterMinutes
+	}
+	if req.QuietAfterMinutes < 1 || req.QuietAfterMinutes > model.MaxQuietAfterMinutes {
+		return badRequest("quiet_after_minutes must be between 1 and %d", model.MaxQuietAfterMinutes)
+	}
 	for label, days := range map[string]int{
 		"retention.raw_days":    req.Retention.RawDays,
 		"retention.rollup_days": req.Retention.RollupDays,

@@ -192,6 +192,33 @@ func MarkRetiredSending(apps []Application, entries []ServiceRegistryEntry, sinc
 	}
 }
 
+// QuietServices names the services that sent no telemetry at all since the
+// given moment: stopped, or no longer instrumented. A service in several
+// environments is quiet only when every one of them is.
+//
+// It names them rather than dropping them from their application. Membership
+// decides whose traces and incidents a page may show, and a service that just
+// crashed is the one whose traces are wanted; only a list of what is running
+// leaves it out.
+func QuietServices(entries []ServiceRegistryEntry, since time.Time) []string {
+	quiet := make(map[string]bool, len(entries))
+	for _, entry := range entries {
+		if entry.RetiredAt != nil {
+			continue
+		}
+		was, seen := quiet[entry.Service]
+		quiet[entry.Service] = entry.LastSeenAt.Before(since) && (was || !seen)
+	}
+	names := []string{}
+	for service, is := range quiet {
+		if is {
+			names = append(names, service)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
 // fileServices files each service under one application. The registry keeps a
 // row per (service, environment): a service is filed under the first
 // application any of its live rows names, and is unassigned only when none

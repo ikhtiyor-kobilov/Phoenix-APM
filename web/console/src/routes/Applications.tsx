@@ -25,6 +25,7 @@ import { retiredNames } from './RetiredNote'
 import { ExcludedTransactions } from '../transactions/ExcludedTransactions'
 import { ErrorRules } from '../transactions/ErrorRules'
 import { TierCount } from './TierCount'
+import { Switch } from '../ui/Switch'
 import '../transactions/transactions.css'
 import './routes.css'
 
@@ -49,6 +50,12 @@ import './routes.css'
  * data is — and the same rows can be read as a sortable table (?view=table),
  * which is the better shape for forty applications than forty cards.
  *
+ * A service that has sent nothing for as long as the settings allow is left
+ * out, and so is an application with nothing else in it: this is a list of
+ * what is running. The switch in the header (?stopped=1) brings them back. The
+ * numbers, incidents and deploys on a card are still the whole application's:
+ * an open incident on a service that crashed must not leave with it.
+ *
  * The cards are paged. Twelve is a screenful at 1440 px (three or four rows),
  * and the order is the server's — worst first — so page one is still where the
  * trouble is.
@@ -64,13 +71,14 @@ export function Applications() {
   const { range, env, refresh, services } = useQueryState()
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'table' ? 'table' : 'cards'
-  const setView = useCallback(
-    (next: 'cards' | 'table') =>
+  const showStopped = params.get('stopped') === '1'
+  const setParam = useCallback(
+    (key: string, value: string) =>
       setParams(
         (previous) => {
           const out = new URLSearchParams(previous)
-          if (next === 'table') out.set('view', 'table')
-          else out.delete('view')
+          if (value) out.set(key, value)
+          else out.delete(key)
           return out
         },
         { replace: true },
@@ -108,9 +116,16 @@ export function Applications() {
   const [query] = useNameQuery()
   const allApps = loaded.data?.applications ?? []
   const allUnassigned = loaded.data?.unassigned ?? []
+  const quiet = new Set(loaded.data?.quiet ?? [])
+  const stopped = allApps.flatMap((app) => app.services).filter((service) => quiet.has(service)).length
+  const listed = showStopped
+    ? allApps
+    : allApps
+        .map((app) => ({ ...app, services: app.services.filter((service) => !quiet.has(service)) }))
+        .filter((app) => app.services.length > 0)
   // An application matches by its own name or by any service in it: the
   // name an operator remembers during an incident is usually the service's.
-  const apps = allApps.filter((app) => matchesName(query, app.name, ...app.services))
+  const apps = listed.filter((app) => matchesName(query, app.name, ...app.services))
   const appPage = usePage(apps.length, APPS_PER_PAGE)
 
   // Transaction detection rules moved here with the transactions: what is
@@ -159,18 +174,25 @@ export function Applications() {
         meta={
           <>
             <span>{range.label.toLowerCase()}</span>
-            {loaded.data && <span>{tn('apps.count', allApps.length)}</span>}
+            {loaded.data && <span>{tn('apps.count', listed.length)}</span>}
           </>
         }
         actions={
           <>
+            {allApps.length > 0 && (
+              <Switch
+                label={t('apps.showStopped', { count: stopped })}
+                checked={showStopped}
+                onChange={(on) => setParam('stopped', on ? '1' : '')}
+              />
+            )}
             {allApps.length > 0 && <NameSearch label={t('list.filter.search')} />}
             {allApps.length > 0 && (
               <div className="segmented" role="group" aria-label={t('apps.view')}>
-                <button type="button" className="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>
+                <button type="button" className="button" aria-pressed={view === 'cards'} onClick={() => setParam('view', '')}>
                   {t('apps.view.cards')}
                 </button>
-                <button type="button" className="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>
+                <button type="button" className="button" aria-pressed={view === 'table'} onClick={() => setParam('view', 'table')}>
                   {t('apps.view.table')}
                 </button>
               </div>
@@ -198,6 +220,10 @@ export function Applications() {
         <Panel>
           <EmptyState title={t('apps.none')} hint={t('apps.none.hint')} />
         </Panel>
+      ) : listed.length === 0 ? (
+        <Panel>
+          <EmptyState title={t('apps.allStopped')} hint={t('apps.allStopped.hint')} />
+        </Panel>
       ) : apps.length === 0 ? (
         <Panel>
           <EmptyState title={t('list.filter.none')} />
@@ -216,6 +242,7 @@ export function Applications() {
                   extras={extras.get(app.name)}
                   traffic={traffic.get(app.name)}
                   active={active}
+                  quiet={quiet}
                   search={search}
                 />
               </li>
@@ -254,12 +281,14 @@ function AppCard({
   extras,
   traffic,
   active,
+  quiet,
   search,
 }: {
   app: Application
   extras: AppExtras | undefined
   traffic: number[] | undefined
   active: ReadonlySet<string> | undefined
+  quiet: ReadonlySet<string>
   search: string
 }) {
   const { t } = useI18n()
@@ -354,7 +383,7 @@ function AppCard({
 
       <ul className="app-card-services" title={app.services.join(' · ')}>
         {shown.map((service) => (
-          <li key={service}>{service}</li>
+          <li key={service}>{quiet.has(service) ? t('apps.service.stopped', { service }) : service}</li>
         ))}
         {app.services.length > shown.length && <li className="more">+{app.services.length - shown.length}</li>}
       </ul>

@@ -106,6 +106,9 @@ export interface InstanceSettings {
   retention: RetentionPolicy
   /** Span attributes treated as business data: columns on every request list. */
   data_collectors?: string[] | null
+  /** Minutes without telemetry before the application list leaves a service
+   *  out. Absent from an API older than the setting. */
+  quiet_after_minutes?: number
 }
 
 export interface SettingsResponse {

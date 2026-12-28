@@ -27,6 +27,7 @@ const FIELDS: { key: keyof InstanceSettings; labelKey: string }[] = [
   { key: 'default_environment', labelKey: 'settings.defaultEnv' },
   { key: 'notification_language', labelKey: 'settings.notifyLanguage' },
   { key: 'data_collectors', labelKey: 'settings.dataCollectors' },
+  { key: 'quiet_after_minutes', labelKey: 'settings.quietAfter' },
 ]
 
 /** A value as the list prints it: collectors trimmed and joined, the blank

@@ -1,8 +1,10 @@
 package api
 
 import (
+	"context"
 	"net/http"
 	"sort"
+	"time"
 
 	"github.com/phoenix-io/phoenix/internal/auth"
 	"github.com/phoenix-io/phoenix/internal/model"
@@ -100,12 +102,36 @@ func (s *Server) handleApplications(w http.ResponseWriter, r *http.Request) erro
 	if unassigned == nil {
 		unassigned = []string{}
 	}
+	quietAfter, err := s.quietAfter(r.Context())
+	if err != nil {
+		return err
+	}
+	// Quiet as of the window's end, so a look at yesterday lists what was
+	// running then; a window that ends in the future is judged by now.
+	asOf := s.now()
+	if window.To.Before(asOf) {
+		asOf = window.To
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"range":        window,
 		"applications": apps,
 		"unassigned":   unassigned,
+		"quiet":        model.QuietServices(entries, asOf.Add(-quietAfter)),
 	})
 	return nil
+}
+
+// quietAfter is how long a service may be silent before the application list
+// leaves it out, as the instance's settings say.
+func (s *Server) quietAfter(ctx context.Context) (time.Duration, error) {
+	settings := model.DefaultSettings()
+	if s.settings != nil {
+		var err error
+		if settings, err = s.settings.Settings(ctx); err != nil {
+			return 0, err
+		}
+	}
+	return time.Duration(settings.QuietAfterMinutes) * time.Minute, nil
 }
 
 // handleApplication is one application: its tiers, its transactions and its

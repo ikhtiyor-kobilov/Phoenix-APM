@@ -170,6 +170,37 @@ describe('the applications page', () => {
     expect(count).toHaveAttribute('title', 'No requests: checkout')
   })
 
+  it('leaves out what stopped until the switch is on', async () => {
+    const old = { ...shop, name: 'legacy', services: ['old-api'] }
+    stub([
+      { match: '/applications', body: { applications: [shop, old], unassigned: [], quiet: ['cart', 'old-api'] } },
+      { match: '/incidents', body: { incidents: [{ id: 9, service: 'cart', status: 'open' }] } },
+    ], ['telemetry:read', 'incidents:read'])
+    render_('/applications?range=1h')
+
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'shop' })).toBeInTheDocument())
+    expect(screen.getByText('1 application')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'legacy' })).not.toBeInTheDocument()
+    expect(screen.getByText('checkout')).toBeInTheDocument()
+    expect(screen.queryByText(/^cart/)).not.toBeInTheDocument()
+    // The incident on the service that stopped is still the application's.
+    expect(await screen.findByText('1 open incident')).toBeInTheDocument()
+
+    const toggle = screen.getByRole('switch', { name: 'Show stopped services (2)' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(toggle)
+    expect(screen.getByRole('heading', { name: 'legacy' })).toBeInTheDocument()
+    expect(screen.getByText('cart · stopped')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /legacy/ })).toHaveAttribute('href', expect.stringContaining('stopped=1'))
+  })
+
+  it('says everything stopped, rather than that there are no applications', async () => {
+    stub([{ match: '/applications', body: { applications: [shop], unassigned: [], quiet: ['cart', 'checkout'] } }])
+    render_('/applications?range=1h')
+    await waitFor(() => expect(screen.getByText('No application is sending telemetry')).toBeInTheDocument())
+    expect(screen.getByRole('switch', { name: 'Show stopped services (2)' })).toBeInTheDocument()
+  })
+
   it('says how to make one when there are none', async () => {
     stub([{ match: '/applications', body: { applications: [], unassigned: [] } }])
     render_('/applications')
