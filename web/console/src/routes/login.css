@@ -504,6 +504,32 @@
   }
 }
 
+/* On a phone the brand is a header line beside the languages, not a poster:
+   small enough to share the row with them at 320px, and level with them. */
+@media (max-width: 700px) {
+  .login-panel {
+    padding-top: 16px;
+  }
+
+  .login-brand {
+    gap: 8px;
+  }
+
+  .login-logo {
+    width: 64px;
+    margin: -5px 0 -5px -5px;
+  }
+
+  .login-brand .brand-name {
+    font-size: 15px;
+    letter-spacing: 0.2em;
+  }
+
+  .login-locales {
+    top: 21px;
+  }
+}
+
 /* --- entrance, success ---------------------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
