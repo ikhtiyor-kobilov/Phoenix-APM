@@ -37,7 +37,7 @@ func charge(w http.ResponseWriter, r *http.Request) {
 
 	// bank har 15 daqiqada 2 daqiqa javob bermaydi
 	if time.Now().Minute()%15 < 2 {
-		time.Sleep(3 * time.Second)
+		time.Sleep(1 * time.Second)
 		logger.Error("bank gateway timeout", "order_ref", req.OrderRef, "amount", req.Amount)
 		http.Error(w, `{"error":"bank gateway timeout"}`, http.StatusGatewayTimeout)
 		return

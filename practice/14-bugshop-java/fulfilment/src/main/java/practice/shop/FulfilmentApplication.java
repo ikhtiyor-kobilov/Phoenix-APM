@@ -16,6 +16,6 @@ public class FulfilmentApplication {
     /** A shipment must never be lost: keep trying until it goes through. */
     @Bean
     DefaultErrorHandler errorHandler() {
-        return new DefaultErrorHandler(new FixedBackOff(1000L, FixedBackOff.UNLIMITED_ATTEMPTS));
+        return new DefaultErrorHandler(new FixedBackOff(1000L, 3L));
     }
 }

@@ -23,17 +23,13 @@ public class CouponCheck {
         if (!"FREE".equals(coupon)) {
             return true;
         }
-        Connection conn = dataSource.getConnection();
-        PreparedStatement st = conn.prepareStatement("SELECT count(*) FROM orders WHERE user_id = ?");
-        st.setInt(1, user);
-        ResultSet rs = st.executeQuery();
-        rs.next();
-        if (rs.getLong(1) > 0) {
-            return false;
+        try (Connection conn = dataSource.getConnection();
+             PreparedStatement st = conn.prepareStatement("SELECT count(*) FROM orders WHERE user_id = ?")) {
+            st.setInt(1, user);
+            try (ResultSet rs = st.executeQuery()) {
+                rs.next();
+                return rs.getLong(1) == 0;
+            }
         }
-        rs.close();
-        st.close();
-        conn.close();
-        return true;
     }
 }

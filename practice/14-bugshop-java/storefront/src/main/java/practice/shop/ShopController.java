@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
@@ -67,7 +68,13 @@ public class ShopController {
 
     @GetMapping("/recommendations")
     public ResponseEntity<String> recommendations(@RequestParam int user) {
-        return forward(() -> partner.get().uri("/rates?user={user}", user).retrieve().toEntity(String.class));
+        try {
+            return forward(() -> partner.get().uri("/rates?user={user}", user).retrieve().toEntity(String.class));
+        } catch (ResourceAccessException e) {
+            // hamkor javob bermadi: tavsiyalarsiz ham sahifa ochilaveradi
+            log.warn("partner did not answer, no recommendations for user {}: {}", user, String.valueOf(e.getCause()));
+            return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body("{\"products\":[]}");
+        }
     }
 
     private ResponseEntity<String> forward(java.util.function.Supplier<ResponseEntity<String>> call) {

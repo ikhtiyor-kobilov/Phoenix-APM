@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/internal/products")
@@ -44,7 +46,8 @@ public class CatalogController {
 
     @GetMapping("/{id}")
     public Map<String, Object> one(@PathVariable int id) {
-        Product p = products.findById(id).orElseThrow();
+        Product p = products.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "product " + id + " not found"));	
         return Map.of("id", p.getId(), "code", p.getCode(), "name", p.getName(), "price", p.getPrice(), "stock", p.getStock());
     }
 

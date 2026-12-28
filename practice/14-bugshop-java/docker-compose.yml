@@ -100,7 +100,7 @@ services:
     environment:
       <<: *otel
       OTEL_SERVICE_NAME: storefront
-      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=practice,service.namespace=bugshop-java,service.version=1.0.0
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=practice,service.namespace=bugshop-java,service.version=1.0.2
       JAVA_OPTS: -Xmx256m
     ports:
       - "8400:8400"
