@@ -307,6 +307,10 @@ type TransactionFilter struct {
 	// the normalized name the rollup keys on.
 	Name  string
 	Limit int
+	// EachService makes Limit each entry service's own rather than the whole
+	// list's, and leaves the paths out: the estate is read this way to be
+	// graded, not drawn.
+	EachService bool
 
 	// AllowedServices restricts both the transactions returned and the service
 	// lists inside them. Nil is unrestricted; see ServiceFilter for why empty

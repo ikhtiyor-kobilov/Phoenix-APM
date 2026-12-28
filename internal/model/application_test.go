@@ -2,6 +2,7 @@ package model
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -155,5 +156,26 @@ func TestMarkRetiredSending_NamesRetiredServicesThatStillSend(t *testing.T) {
 	want := []RetiredService{{Service: "storefront", Environment: "prod"}}
 	if !slices.Equal(apps[0].RetiredSending, want) {
 		t.Errorf("retired sending = %+v, want %+v", apps[0].RetiredSending, want)
+	}
+}
+
+// The list reads up to a limit for each service and an application's page up to
+// the same limit for the application, so the list has to stop where the page
+// does: a card naming a critical transaction its page does not show is worse
+// than neither naming it.
+func TestBuildApplications_JudgesNoMoreTransactionsThanTheApplicationsPageShows(t *testing.T) {
+	entries := []ServiceRegistryEntry{{Service: "cart", Application: "shop"}, {Service: "checkout", Application: "shop"}}
+	transactions := make([]BusinessTransaction, 0, ApplicationTransactionLimit+1)
+	for i := range ApplicationTransactionLimit {
+		transactions = append(transactions, BusinessTransaction{
+			Service: "cart", Name: "GET /" + strconv.Itoa(i), Status: &TransactionStatus{Level: TransactionNormal},
+		})
+	}
+	transactions = append(transactions, BusinessTransaction{
+		Service: "checkout", Name: "POST /quietest", Status: &TransactionStatus{Level: TransactionCritical},
+	})
+	apps, _ := BuildApplications(entries, nil, transactions)
+	if got := apps[0].Transactions; got.Normal != ApplicationTransactionLimit || got.Critical != 0 {
+		t.Errorf("counts = %+v, want the busiest %d alone", got, ApplicationTransactionLimit)
 	}
 }

@@ -18,11 +18,6 @@ import (
 // the pages its numbers came from. They need the registry; without one there
 // is nothing to group by, and the routes are not registered.
 
-// applicationTransactionLimit is how many transactions an application's
-// verdict is read from. The rollup's own ceiling: past two hundred entry
-// points, the quietest are not what decides whether the shop is up.
-const applicationTransactionLimit = 200
-
 func (s *Server) applicationRoutes(mux *http.ServeMux) {
 	if s.registry == nil {
 		return
@@ -32,8 +27,10 @@ func (s *Server) applicationRoutes(mux *http.ServeMux) {
 }
 
 // applicationParts reads the three things every application view is built
-// from, each scoped to the caller.
-func (s *Server) applicationParts(r *http.Request) (model.TimeRange, []model.ServiceRegistryEntry, []model.ServiceSummary, []model.BusinessTransaction, error) {
+// from, each scoped to the caller. With a name, the transactions are that
+// application's; without one they are every service's own busiest, so a busy
+// application does not use up the limit of a quiet one.
+func (s *Server) applicationParts(r *http.Request, name string) (model.TimeRange, []model.ServiceRegistryEntry, []model.ServiceSummary, []model.BusinessTransaction, error) {
 	q := r.URL.Query()
 	window, err := parseTimeRange(q, s.now())
 	if err != nil {
@@ -66,10 +63,14 @@ func (s *Server) applicationParts(r *http.Request) (model.TimeRange, []model.Ser
 	if err != nil {
 		return model.TimeRange{}, nil, nil, nil, err
 	}
-	transactions, err := s.store.Transactions(r.Context(), model.TransactionFilter{
-		Range: window, Environment: env, Limit: applicationTransactionLimit, AllowedServices: allowed,
-		Exclude: excluded, Thresholds: thresholds,
-	})
+	filter := model.TransactionFilter{
+		Range: window, Environment: env, Limit: model.ApplicationTransactionLimit, AllowedServices: allowed,
+		Exclude: excluded, Thresholds: thresholds, EachService: name == "",
+	}
+	if name != "" {
+		filter.Services, _ = model.ApplicationMembers(entries, name)
+	}
+	transactions, err := s.store.Transactions(r.Context(), filter)
 	if err != nil {
 		return model.TimeRange{}, nil, nil, nil, err
 	}
@@ -93,7 +94,7 @@ func scopedEntries(entries []model.ServiceRegistryEntry, allowed []string) []mod
 // handleApplications lists the applications, worst first, and the services
 // that are not in any.
 func (s *Server) handleApplications(w http.ResponseWriter, r *http.Request) error {
-	window, entries, services, transactions, err := s.applicationParts(r)
+	window, entries, services, transactions, err := s.applicationParts(r, "")
 	if err != nil {
 		return err
 	}
@@ -137,11 +138,11 @@ func (s *Server) quietAfter(ctx context.Context) (time.Duration, error) {
 // handleApplication is one application: its tiers, its transactions and its
 // part of the map.
 func (s *Server) handleApplication(w http.ResponseWriter, r *http.Request) error {
-	window, entries, services, transactions, err := s.applicationParts(r)
+	name := r.PathValue("name")
+	window, entries, services, transactions, err := s.applicationParts(r, name)
 	if err != nil {
 		return err
 	}
-	name := r.PathValue("name")
 	apps, _ := model.BuildApplications(entries, services, transactions)
 	model.MarkRetiredSending(apps, entries, window.From)
 

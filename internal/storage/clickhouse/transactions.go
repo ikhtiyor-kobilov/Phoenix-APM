@@ -12,6 +12,8 @@ import (
 const (
 	defaultTransactionLimit = 25
 	maxTransactionLimit     = 200
+	// maxEstateTransactions bounds a read that is limited service by service.
+	maxEstateTransactions = 20_000
 
 	// transactionBaselineWindow is how much of a transaction's own history
 	// decides what "normal" costs for it.
@@ -102,11 +104,13 @@ func (q *Queries) Transactions(ctx context.Context, f model.TransactionFilter) (
 		}
 		attachTransactionHealth(transactions, ladders, baselines, f.Thresholds)
 
-		paths, err := q.transactionPaths(ctx, f, transactions)
-		if err != nil {
-			return nil, err
+		if !f.EachService {
+			paths, err := q.transactionPaths(ctx, f, transactions)
+			if err != nil {
+				return nil, err
+			}
+			attachTransactionPaths(transactions, paths, f.AllowedServices)
 		}
-		attachTransactionPaths(transactions, paths, f.AllowedServices)
 	}
 	for i := range transactions {
 		status := model.GradeTransaction(transactions[i])
@@ -182,6 +186,11 @@ func buildTransactionsQuery(db string, f model.TransactionFilter) (string, []any
 		addTransactionExclusions(p, f.Exclude)
 	}
 
+	limit := fmt.Sprintf("LIMIT %d", boundedTransactionLimit(f.Limit))
+	if f.EachService {
+		limit += fmt.Sprintf(" BY service\nLIMIT %d", maxEstateTransactions)
+	}
+
 	src, srcArgs := tieredSource(db, "transactions", f.Range, 0)
 	sql := fmt.Sprintf(`SELECT
 	service,
@@ -193,7 +202,7 @@ func buildTransactionsQuery(db string, f model.TransactionFilter) (string, []any
 FROM %s%s
 GROUP BY service, name
 ORDER BY calls DESC
-LIMIT %d`, transactionQuantiles, src, p.where(), boundedTransactionLimit(f.Limit))
+%s`, transactionQuantiles, src, p.where(), limit)
 
 	return sql, append(srcArgs, p.args...)
 }
