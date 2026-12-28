@@ -69,6 +69,9 @@ const FIT_FLOOR = { gl: 0.1, svg: READABLE_SCALE } as const
 const LABELS_KEY = 'phoenix.map.labels'
 /** The hover card's width, as flowmap.css sets it. */
 const HOVER_W = 244
+/** Two clicks on one tier within this are a double click. The first still
+ *  selects: a selection that waited to see would make every click slow. */
+export const DOUBLE_CLICK_MS = 350
 
 function canUseWebGL(): boolean {
   return typeof window !== 'undefined' && 'WebGL2RenderingContext' in window
@@ -91,6 +94,7 @@ export function FlowMap({
   topology,
   selected,
   onSelect,
+  onOpen,
   marks,
   highlight,
   height = 560,
@@ -107,6 +111,8 @@ export function FlowMap({
   topology: Pick<Topology, 'nodes' | 'edges'>
   selected: string | null
   onSelect: (name: string | null) => void
+  /** A double click on a tier: its own map. */
+  onOpen?: (name: string) => void
   marks?: Map<string, NodeMark>
   /** Names to hold up, the rest dimmed: a transaction's path. */
   highlight?: readonly string[] | null
@@ -196,9 +202,28 @@ export function FlowMap({
       }
     : undefined
 
+  // Timed by when the hand clicked, not by when this ran: drawing the first
+  // click's selection can take longer than the pause between the two.
+  const clickedAt = useRef(0)
+  const lastClick = useRef<{ name: string; at: number } | null>(null)
   const activate = (name: string) => {
-    if (groups?.has(name) && onOpenGroup) onOpenGroup(name)
-    else onSelect(name)
+    // Opening draws other tiers under a pointer that has not moved, so nothing
+    // says it left: the old card would hang over the new map.
+    if (groups?.has(name) && onOpenGroup) {
+      setHover(null)
+      onOpenGroup(name)
+      return
+    }
+    const last = lastClick.current
+    const now = clickedAt.current
+    if (onOpen && last?.name === name && now - last.at <= DOUBLE_CLICK_MS) {
+      lastClick.current = null
+      setHover(null)
+      onOpen(name)
+      return
+    }
+    lastClick.current = { name, at: now }
+    onSelect(name)
   }
 
   // The layout depends on the shape only; a refresh with new numbers keeps
@@ -370,7 +395,13 @@ export function FlowMap({
   const hovered = hover && !groups?.has(hover) ? layout.nodes.find((p) => p.node.name === hover) : undefined
 
   return (
-    <div className={full ? 'flowmap is-full' : 'flowmap'} ref={box} style={{ height: full ? undefined : stageHeight }}>
+    <div
+      className={full ? 'flowmap is-full' : 'flowmap'}
+      ref={box}
+      style={{ height: full ? undefined : stageHeight }}
+      onPointerUpCapture={(event) => (clickedAt.current = event.timeStamp)}
+      onClickCapture={(event) => (clickedAt.current = event.timeStamp)}
+    >
       {painter === 'gl' ? (
         <GLStage
           // The painter reads the palette once, at mount: a new theme is a
@@ -436,6 +467,7 @@ export function FlowMap({
               node={hovered.node}
               label={nodeLabels?.get(hovered.node.name)}
               tier={tiers?.get(hovered.node.name)}
+              hint={onOpen ? t('map.focus.hover') : undefined}
               x={flip ? cx - reach - HOVER_W : cx + reach}
               y={view.y + (hovered.y + CENTER_Y) * view.k - 40}
             />

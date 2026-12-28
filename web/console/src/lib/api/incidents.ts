@@ -390,6 +390,16 @@ export function getInvestigation(id: number, signal?: AbortSignal): Promise<Inve
   return apiGet<Investigation>(`/incidents/${id}/investigation`, signal ? { signal } : {})
 }
 
+/** The same analysis for a window nobody opened an incident about: every
+ *  service in view, one application or one service, each with everything it
+ *  calls. The answer's own `range` is what was read: at most six hours. */
+export function investigateWindow(
+  query: { env?: string; app?: string; service?: string } & Partial<WindowParams>,
+  signal?: AbortSignal,
+): Promise<Investigation> {
+  return apiGet<Investigation>('/investigation', { params: { ...query }, ...(signal ? { signal } : {}) })
+}
+
 export function getAutopsy(id: number, signal?: AbortSignal): Promise<Autopsy> {
   return apiGet<Autopsy>(`/incidents/${id}/autopsy`, signal ? { signal } : {})
 }

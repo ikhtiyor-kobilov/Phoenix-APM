@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 
-import { AppPathSync, Home, ListGate, MapGate } from './AppGate'
+import { AppPathSync, Home, ListGate } from './AppGate'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { QueryProvider } from '../state/query'
 
@@ -36,14 +36,6 @@ function mount(entry: string) {
               }
             />
             <Route path="/services" element={<Where />} />
-            <Route
-              path="/map"
-              element={
-                <MapGate>
-                  <div>the map</div>
-                </MapGate>
-              }
-            />
           </Routes>
         </QueryProvider>
       </I18nProvider>
@@ -71,19 +63,9 @@ describe('the application decides where the console opens', () => {
     expect((await screen.findByTestId('where')).textContent).toBe('/applications/shop?app=shop&range=1h')
   })
 
-  it('sends an old link to the estate-wide map to the applications', async () => {
-    mount('/map?range=1h')
-    expect((await screen.findByTestId('where')).textContent).toBe('/applications?range=1h')
-  })
-
   it('leaves the application behind on the list of them', async () => {
     mount('/applications?app=shop&range=1h')
     expect((await screen.findByTestId('where')).textContent).toBe('/applications?range=1h')
-  })
-
-  it("draws an application's map", async () => {
-    mount('/map?app=shop')
-    expect(await screen.findByText('the map')).toBeInTheDocument()
   })
 
   it('lets the path win over a disagreeing ?app=', async () => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createEvent, act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '../i18n/I18nProvider'
@@ -192,6 +192,29 @@ describe('the WebGL flow map', () => {
     const payment = await screen.findByRole('button', { name: /^payment:/ })
     fireEvent.click(payment)
     expect(onSelect).toHaveBeenCalledWith('payment')
+  })
+
+  it('opens a tier on two quick clicks, and only selects on two slow ones', async () => {
+    const onOpen = vi.fn()
+    const onSelect = vi.fn()
+    const clickAt = (at: number, on: Element) => {
+      const event = createEvent.click(on)
+      Object.defineProperty(event, 'timeStamp', { value: at })
+      fireEvent(on, event)
+    }
+    render(
+      <I18nProvider initial="en">
+        <FlowMap topology={topology} selected={null} onSelect={onSelect} onOpen={onOpen} />
+      </I18nProvider>,
+    )
+    const payment = await screen.findByRole('button', { name: /^payment:/ })
+    clickAt(1000, payment)
+    clickAt(2000, payment)
+    expect(onSelect).toHaveBeenCalledTimes(2)
+    expect(onOpen).not.toHaveBeenCalled()
+
+    clickAt(2200, payment)
+    expect(onOpen).toHaveBeenCalledExactlyOnceWith('payment')
   })
 
   it('lets the GPU go when the map does', async () => {

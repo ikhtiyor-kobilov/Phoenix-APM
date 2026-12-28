@@ -1,9 +1,9 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 
-import { getApplications, getTopology, getTransactions } from '../lib/api'
+import { getApplications, getTopology, getTransactions, investigateWindow } from '../lib/api'
 import { UNASSIGNED_APP } from '../lib/app'
-import type { Topology, TopologyEdge, TopologyNode } from '../lib/api'
+import type { Investigation, Topology, TopologyEdge, TopologyNode } from '../lib/api'
 import { useResource } from '../hooks/useResource'
 import { useAppWindowResolver, useQueryState, useWindowResolver } from '../state/query'
 import { applyFilters, changeHealthOf } from '../map/filters'
@@ -11,13 +11,16 @@ import { MapLensProvider } from '../flowmap/lens'
 import { useOverlays } from '../map/useOverlays'
 import { useTierNodes } from '../map/useTierNodes'
 import { appDecor } from '../map/appDecor'
+import { connectionsOf } from '../map/connections'
+import { InspectPanel } from '../map/InspectPanel'
+import { componentsOf, problemForest } from '../map/problemTree'
 import { AppHealth } from '../map/AppHealth'
 import { ServiceApis } from '../map/ApiList'
 import { TransactionTable } from '../transactions/TransactionTable'
 import '../transactions/transactions.css'
 import { identify } from '../map/technology'
 import { TechBadge } from '../map/TechBadge'
-import { FlowMap } from '../flowmap/FlowMap'
+import { DOUBLE_CLICK_MS, FlowMap } from '../flowmap/FlowMap'
 import { blastRadius } from '../flowmap/reach'
 import type { NodeMark } from '../flowmap/FlowMap'
 import { clusterTopology } from '../flowmap/cluster'
@@ -50,6 +53,11 @@ import { WidenRange } from '../ui/WidenRange'
  * response time and errors over the window against a baseline, and the
  * problems behind the failures.
  *
+ * A double click opens a node's own map: it and everything it is connected to
+ * — callers, services of other applications, databases, outside services —
+ * and nothing else. Each one is a step in the browser's history, so Back
+ * walks out the way the reader walked in.
+ *
  * Every piece of state that could disagree is in the URL — the window, the
  * environment, the selected node, the application, the filters, the
  * comparison — so the left and the right always describe the same thing,
@@ -67,8 +75,11 @@ export function ServiceMap() {
   const query = params.get('q') ?? ''
   const unhealthyOnly = params.get('unhealthy') === '1'
   const showRetired = params.get('retired') === '1'
-  const selected = params.get('service')
   const pickedEdge = params.get('edge')
+  // One node's own map. The panel is about that node until another one, or a
+  // line, is picked on it.
+  const focus = params.get('focus')
+  const selected = params.get('service') ?? (pickedEdge ? null : focus)
   const wide = params.get('wide') === '1'
   // What the colours mean: health now, or how much worse than the window
   // before (flowmap/lens.tsx).
@@ -94,15 +105,27 @@ export function ServiceMap() {
     [setParams],
   )
 
-  // The server draws the application's part of the map (MapGate keeps this
-  // page from opening without one): its services, what they call, and the
-  // other applications' services at its edge.
+  // With an application the server draws its part of the map: its services,
+  // what they call, and the other applications' services at its edge.
+  // Without one it is every service there is.
+  const apps = useResource((signal) => getApplications(resolveWindow(), signal), [range.id, env])
+  // Whose each service is, the unfiled ones included.
+  const owners = useMemo(() => {
+    const out = new Map<string, string>()
+    for (const service of apps.data?.unassigned ?? []) out.set(service, UNASSIGNED_APP)
+    for (const a of apps.data?.applications ?? []) for (const service of a.services) out.set(service, a.name)
+    return out
+  }, [apps.data])
+  // A node's own map holds all of its connections. A service has them on its
+  // application's map, neighbours and database names included; a database or
+  // an outside service is called from any application, so it is asked for
+  // across all of them.
+  const topologyApp = focus ? (owners.get(focus) ?? '') : app
   const topology = useResource<Topology>(
-    (signal) => getTopology(resolveAppWindow(), signal),
-    [range.id, env, app],
+    (signal) => getTopology({ ...resolveWindow(), ...(topologyApp ? { app: topologyApp } : {}) }, signal),
+    [range.id, env, topologyApp],
     refresh.ms,
   )
-  const apps = useResource((signal) => getApplications(resolveWindow(), signal), [range.id, env])
   const appServices = useMemo(() => {
     if (!apps.data) return null
     if (app === UNASSIGNED_APP) return apps.data.unassigned
@@ -118,8 +141,9 @@ export function ServiceMap() {
   )
   const visible = useMemo(() => {
     if (!topology.data) return null
+    if (focus) return applyFilters(connectionsOf(topology.data, focus, owners), { query, unhealthyOnly, keep: focus })
     return applyFilters(topology.data, { query, unhealthyOnly, keep: selected, hide: showRetired ? undefined : retired })
-  }, [topology.data, query, unhealthyOnly, selected, showRetired, retired])
+  }, [topology.data, query, unhealthyOnly, selected, showRetired, retired, focus, owners])
 
   // Every service's application, for grouping an estate too big to draw
   // node by node.
@@ -128,9 +152,18 @@ export function ServiceMap() {
     for (const a of apps.data?.applications ?? []) for (const service of a.services) out.set(service, a.name)
     return out
   }, [apps.data])
+  // Deep inspection: the problems in view tied together, the one they come from
+  // on top. Asked for, never polled: it is the most expensive read there is.
+  const inspecting = params.get('inspect') === '1'
+  const inspected = focus ? (owners.has(focus) ? { service: focus } : {}) : app ? { app } : {}
+  const inspection = useResource<Investigation | null>(
+    (signal) => (inspecting ? investigateWindow({ ...resolveWindow(), ...inspected }, signal) : Promise.resolve(null)),
+    [inspecting, range.id, env, inspected.service, inspected.app],
+  )
+  const forest = useMemo(() => (inspecting && inspection.data ? problemForest(inspection.data) : null), [inspecting, inspection.data])
   const clustered = useMemo(
-    () => (visible ? clusterTopology(visible, appOf, { open, keep: selected ? [selected] : [] }) : null),
-    [visible, appOf, open, selected],
+    () => (visible ? clusterTopology(visible, appOf, { open, keep: [selected, forest?.main?.component].filter((name) => name != null) }) : null),
+    [visible, appOf, open, selected, forest],
   )
   const openGroup = (id: string) => setParam('open', [...open, id].join(','))
 
@@ -148,6 +181,11 @@ export function ServiceMap() {
     const members = new Set(appServices)
     return rows.filter((tx) => members.has(tx.service))
   }, [txs.data, appServices, selected])
+  // The selected service's endpoints that are transactions of their own.
+  const mapped = useMemo(
+    () => new Set(scopedTxs.filter((tx) => tx.service === selected).map((tx) => tx.name)),
+    [scopedTxs, selected],
+  )
   const marks = useMemo(() => {
     const out = new Map<string, NodeMark>()
     for (const [service, overlay] of overlays) {
@@ -156,6 +194,17 @@ export function ServiceMap() {
     }
     return out
   }, [overlays])
+
+  // The main problem and all it led to, lit on the map while nothing is picked.
+  const chain = useMemo(() => {
+    const drawn = new Set(clustered?.topology.nodes.map((n) => n.name))
+    const reached = componentsOf(forest?.main ?? null)
+    // A closed group stands for its members: a chain that runs through a
+    // hundred services must not look broken where they are folded into one.
+    const members = new Set(reached)
+    const folded = [...(clustered?.groups.values() ?? [])].filter((g) => g.members.some((name) => members.has(name)))
+    return [...reached.filter((name) => drawn.has(name)), ...folded.map((g) => g.id)]
+  }, [forest, clustered])
 
   // One selection at a time: a node or a line. Picking one clears the other,
   // in the same URL write, so the panel never describes both.
@@ -172,21 +221,57 @@ export function ServiceMap() {
     )
   // Another application's service is where this map ends: picking it goes to
   // that application's map rather than opening a panel about it here.
-  const decor = useMemo(() => appDecor(topology.data?.nodes ?? [], t, retired), [topology.data, t, retired])
+  const decor = useMemo(
+    () => appDecor((focus ? visible?.nodes : topology.data?.nodes) ?? [], t, retired),
+    [focus, visible, topology.data, t, retired],
+  )
+  const labels = useMemo(() => {
+    const main = forest?.main?.component
+    return main ? new Map(decor.labels).set(main, `${main} · ${t('map.inspect.main')}`) : decor.labels
+  }, [decor.labels, forest, t])
+  // Going there waits out a double click, which is about the node itself; on a
+  // node's own map its neighbours are the subject, so there it is a selection.
+  const leaving = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(leaving.current), [])
   const pick = (name: string | null) => {
+    window.clearTimeout(leaving.current)
     const node = name ? topology.data?.nodes.find((candidate) => candidate.name === name) : undefined
-    const owner = node?.boundary ? node.application : undefined
+    const owner = node?.boundary && !focus ? node.application : undefined
     if (!owner) {
       selectNode(name)
       return
     }
+    leaving.current = window.setTimeout(
+      () =>
+        setParams((previous) => {
+          const next = new URLSearchParams(previous)
+          next.set('app', owner)
+          for (const key of ['service', 'edge', 'open']) next.delete(key)
+          return next
+        }),
+      DOUBLE_CLICK_MS,
+    )
+  }
+  // A step in the history rather than a replacement: Back returns to the map
+  // the node was opened from. The filters stay behind, since one would hide
+  // connections the reader came to see.
+  const openConnections = (name: string) => {
+    window.clearTimeout(leaving.current)
     setParams((previous) => {
       const next = new URLSearchParams(previous)
-      next.set('app', owner)
-      for (const key of ['service', 'edge', 'open']) next.delete(key)
+      for (const key of ['service', 'edge', 'open', 'q', 'unhealthy', 'tab']) next.delete(key)
+      const owner = owners.get(name)
+      if (next.get('app') && owner) next.set('app', owner)
+      next.set('focus', name)
       return next
     })
   }
+  const closeConnections = () =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous)
+      for (const key of ['focus', 'service', 'edge', 'open', 'q', 'unhealthy']) next.delete(key)
+      return next
+    })
   const selectEdge = (picked: TopologyEdge | null) =>
     setParams(
       (previous) => {
@@ -206,14 +291,19 @@ export function ServiceMap() {
   // A database never reports for itself: its requests are its callers' calls
   // to it, which the request endpoints do not grade. Selecting one shows its
   // callers' requests instead, and says so.
+  //
+  // With nothing selected it is the requests of every service in view, not
+  // only the ones that entered the system: a slow or failed request behind
+  // the first service has to show here before anybody knows which service to
+  // click. A request that crosses three services counts once in each.
   const scope = useMemo(() => {
     if (selected && isService) return { services: [selected] }
     if (selected && node && topology.data) {
       const callers = topology.data.edges.filter((e) => e.server === selected).map((e) => e.client)
       return { services: callers }
     }
-    if (appServices) return { services: appServices, entry: true }
-    return { entry: true }
+    if (appServices) return { services: appServices }
+    return {}
   }, [selected, isService, node, topology.data, appServices])
 
   const title = selected ?? (app || t('map.side.system'))
@@ -237,7 +327,7 @@ export function ServiceMap() {
             />
             {t('map.filter.unhealthy')}
           </label>
-          {retired.size > 0 && (
+          {retired.size > 0 && !focus && (
             <label className="map-toggle">
               <input type="checkbox" checked={showRetired} onChange={(event) => setParam('retired', event.target.checked ? '1' : '')} />
               {t('map.filter.retired', { count: retired.size })}
@@ -253,6 +343,15 @@ export function ServiceMap() {
               action on one side and was read as the state on the other. */}
           <button type="button" className="button" aria-pressed={wide} onClick={() => setParam('wide', wide ? '' : '1')}>
             {t('map.wide')}
+          </button>
+          <button
+            type="button"
+            className="button"
+            aria-pressed={inspecting}
+            title={t('map.inspect.hint')}
+            onClick={() => setParam('inspect', inspecting ? '' : '1')}
+          >
+            {t('map.inspect')}
           </button>
           <button
             type="button"
@@ -301,6 +400,15 @@ export function ServiceMap() {
           <>
             <div className={wide ? 'map-body is-wide' : 'map-body'}>
               <div className="map-stage">
+                {focus && (
+                  <div className="map-focus">
+                    <button type="button" className="button" onClick={closeConnections}>
+                      ← {t('map.focus.back')}
+                    </button>
+                    <strong>{focus}</strong>
+                    <span className="cell-sub">{t('map.focus.count', { count: Math.max(0, (visible?.nodes.length ?? 1) - 1) })}</span>
+                  </div>
+                )}
                 {topology.loading && !topology.data ? (
                   <Spinner label={t('map.loading')} />
                 ) : topology.error && !topology.data ? (
@@ -324,9 +432,11 @@ export function ServiceMap() {
                         topology={clustered?.topology ?? visible}
                         selected={selected}
                         onSelect={pick}
+                        onOpen={(name) => (name === focus ? selectNode(null) : openConnections(name))}
                         marks={marks}
-                        nodeLabels={decor.labels}
-                        muted={decor.muted}
+                        nodeLabels={labels}
+                        highlight={chain.length > 0 && !params.get('service') && !edge ? chain : null}
+                        muted={focus ? null : decor.muted}
                         groups={clustered?.groups}
                         onOpenGroup={openGroup}
                         selectedEdge={edge ? pickedEdge : null}
@@ -334,7 +444,7 @@ export function ServiceMap() {
                         tiers={tiers}
                         height={680}
                         fitHeight
-                        placesKey={`map:${env || '*'}:${app || '*'}`}
+                        placesKey={`map:${env || '*'}:${focus ? `focus:${focus}` : app || '*'}`}
                       />
                     </MapLensProvider>
                   </>
@@ -388,7 +498,7 @@ export function ServiceMap() {
                               {!isService && <span className="cell-sub">{t('map.side.backendNote')}</span>}
                             </div>
                           </div>
-                          <button type="button" className="map-side-close" onClick={() => selectNode(null)} aria-label={t('common.close')}>
+                          <button type="button" className="map-side-close" onClick={() => (selected === focus ? closeConnections() : selectNode(null))} aria-label={t('common.close')}>
                             ×
                           </button>
                         </>
@@ -400,18 +510,33 @@ export function ServiceMap() {
                       )}
                     </header>
 
-                    {node && isService && (
+                    {node && (
                       <nav className="map-side-links">
-                        <Link className="button" to={{ pathname: `/services/${encodeURIComponent(node.name)}`, search }}>
-                          {t('map.side.open')}
-                        </Link>
-                        <Link className="button" to={{ pathname: '/traces', search: withParam(search, 'service', node.name) }}>
-                          {t('nav.traces')}
-                        </Link>
-                        <Link className="button" to={{ pathname: '/logs', search: withParam(search, 'service', node.name) }}>
-                          {t('nav.logs')}
-                        </Link>
+                        {node.name !== focus && (
+                          <button type="button" className="button" onClick={() => openConnections(node.name)}>
+                            {t('map.focus.open')}
+                          </button>
+                        )}
+                        {isService && (
+                          <>
+                            <Link className="button" to={{ pathname: `/services/${encodeURIComponent(node.name)}`, search }}>
+                              {t('map.side.open')}
+                            </Link>
+                            <Link className="button" to={{ pathname: '/traces', search: withParam(search, 'service', node.name) }}>
+                              {t('nav.traces')}
+                            </Link>
+                            <Link className="button" to={{ pathname: '/logs', search: withParam(search, 'service', node.name) }}>
+                              {t('nav.logs')}
+                            </Link>
+                          </>
+                        )}
                       </nav>
+                    )}
+
+                    {inspecting && (!node || node.name === focus) && (
+                      <section className="map-side-section">
+                        <InspectPanel inspection={inspection} forest={forest} onSelect={selectNode} />
+                      </section>
                     )}
 
                     <section className="map-side-section">
@@ -434,7 +559,7 @@ export function ServiceMap() {
                         serves is the first thing to know about it. */}
                     {node && isService && (
                       <section className="map-side-section">
-                        <ServiceApis service={node.name} />
+                        <ServiceApis service={node.name} mapped={mapped} />
                       </section>
                     )}
 

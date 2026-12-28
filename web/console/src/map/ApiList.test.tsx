@@ -16,11 +16,11 @@ const op = (name: string, kind: string, calls: number, errors = 0): OperationSum
   latency: { p50_ns: 1e6, p95_ns: 5e6, p99_ns: 9e6 },
 })
 
-function show(operations: OperationSummary[]) {
+function show(operations: OperationSummary[], mapped?: ReadonlySet<string>) {
   render(
     <I18nProvider>
       <MemoryRouter>
-        <ApiList service="orders" operations={operations} />
+        <ApiList service="orders" operations={operations} mapped={mapped} />
       </MemoryRouter>
     </I18nProvider>,
   )
@@ -34,6 +34,15 @@ describe('a tier’s endpoints on the map', () => {
     expect(links).toHaveLength(2)
     expect(links[0]).toHaveTextContent('POST /orders')
     expect(links[0]).toHaveAttribute('href', '/traces?service=orders&operation=POST+%2Forders')
+  })
+
+  it("links an endpoint that is a transaction to that transaction's map", () => {
+    show([op('GET /orders', 'server', 50), op('GET /healthz', 'server', 900)], new Set(['GET /orders']))
+    expect(screen.getAllByRole('link', { name: /^Everything/ })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Everything GET /orders is connected to' })).toHaveAttribute(
+      'href',
+      '/transactions/view?service=orders&name=GET+%2Forders',
+    )
   })
 
   it('falls back to every operation when nothing is served', () => {

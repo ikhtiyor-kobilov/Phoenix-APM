@@ -205,6 +205,7 @@ export function ApplicationView() {
                           if (owner) navigate(appTarget(owner, search))
                           else setParam('service', picked ?? '')
                         }}
+                        onOpen={(name) => navigate({ pathname: '/map', search: withFocus(search, name) })}
                         nodeLabels={decor.labels}
                         muted={decor.muted}
                         highlight={tracedTx?.services ?? null}
@@ -355,4 +356,12 @@ function TierTable({ rows, search }: { rows: ServiceSummary[]; search: string })
       initialSort={{ key: 'rate', direction: 'desc' }}
     />
   )
+}
+
+/** The service map opened on one node's connections. */
+function withFocus(search: string, name: string): string {
+  const params = new URLSearchParams(search)
+  for (const key of ['service', 'tx', 'tab']) params.delete(key)
+  params.set('focus', name)
+  return `?${params}`
 }

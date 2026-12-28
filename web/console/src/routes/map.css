@@ -170,6 +170,29 @@
   text-decoration: none;
 }
 
+.map-apis li {
+  display: flex;
+  align-items: stretch;
+}
+
+.map-apis li a:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.map-apis .map-api-flow {
+  justify-content: center;
+  color: var(--fg-faint);
+}
+
+.map-api-flow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
 .map-apis a:hover {
   background: var(--bg-hover);
   text-decoration: none;
@@ -300,6 +323,19 @@
   }
 }
 
+/* One node's own map: whose it is, and the way back to the whole one. */
+.map-focus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0 0 var(--sp-2);
+}
+
+.map-focus strong {
+  overflow-wrap: anywhere;
+}
+
 .map-grouped {
   margin: 0 0 var(--sp-2);
   font-size: var(--text-sm);
@@ -404,4 +440,81 @@ button.app-health-row:hover {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+}
+
+/* --- deep inspection ----------------------------------------------------- */
+
+.inspect {
+  display: grid;
+  gap: var(--sp-3);
+  font-size: var(--text-sm);
+}
+
+.inspect p {
+  margin: var(--sp-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.inspect-main {
+  padding: var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  border-left: 3px solid var(--critical);
+}
+
+.inspect-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-300);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.inspect-name:hover {
+  text-decoration: underline;
+}
+
+.inspect-main > .inspect-name {
+  font-size: var(--text-md);
+}
+
+.inspect-behind {
+  font-weight: 600;
+}
+
+.inspect-rest summary {
+  margin-top: var(--sp-2);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.inspect-doubt {
+  color: var(--fg-muted);
+}
+
+.inspect-evidence,
+.inspect-steps,
+.inspect-tree {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 0;
+  padding-left: 1.1em;
+}
+
+.inspect-tree {
+  padding-left: var(--sp-3);
+  border-left: 1px solid var(--border);
+  list-style: none;
+}
+
+.inspect-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
 }

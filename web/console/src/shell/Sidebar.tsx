@@ -74,9 +74,24 @@ interface Group {
   footer?: boolean
 }
 
-/* What is running. The applications are the front door; the service list is
-   the same fleet one service at a time. The map is not here: it is always one
-   application's, so it lives in that application's group (navGroups). */
+/* The selected application's map. */
+const APP_MAP: Item = {
+  to: '/map',
+  labelKey: 'nav.appMap',
+  icon: (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.6 5.6L11 3.4M4.9 8.6l6.1 3.2M12 5.4v5" />
+      <circle cx="3.2" cy="4.6" r="2" />
+      <circle cx="12.6" cy="3.2" r="1.7" />
+      <circle cx="12.6" cy="12.6" r="1.7" />
+      <circle cx="3.2" cy="9.6" r="2" />
+    </svg>
+  ),
+}
+
+/* What is running. The applications are the front door; the map is how they
+   all call each other, and the service list is the same fleet one service at a
+   time. */
 const WATCH: Item[] = [
   {
     /* Services grouped into what a team ships: boxes inside a frame. */
@@ -93,6 +108,7 @@ const WATCH: Item[] = [
       </svg>
     ),
   },
+  { ...APP_MAP, labelKey: 'nav.map' },
   {
     to: '/services',
     labelKey: 'nav.services',
@@ -318,21 +334,6 @@ const APP_PERFORMANCE: Item = {
       <path d="M1.8 14.2h12.4" />
     </svg>
   ),
-}
-
-/* An application's own map, drawn as the old estate-wide one was. */
-const APP_MAP: Item = {
-  to: '/map',
-  labelKey: 'nav.appMap',
-    icon: (
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M4.6 5.6L11 3.4M4.9 8.6l6.1 3.2M12 5.4v5" />
-        <circle cx="3.2" cy="4.6" r="2" />
-        <circle cx="12.6" cy="3.2" r="1.7" />
-        <circle cx="12.6" cy="12.6" r="1.7" />
-        <circle cx="3.2" cy="9.6" r="2" />
-      </svg>
-    ),
 }
 
 const ALL_ITEMS = [...WATCH, ...INVESTIGATE, ...RESPOND, ...MANAGE]

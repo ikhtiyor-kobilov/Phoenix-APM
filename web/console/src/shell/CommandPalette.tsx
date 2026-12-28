@@ -43,9 +43,8 @@ export function CommandPalette() {
   const items = useMemo<PaletteItem[]>(() => {
     const pillars = health.data?.pillars
     const pages: PaletteItem[] = [
-      // The map is always one application's, so the way to it is the
-      // applications; the services list lives at /services.
-      { id: 'page:/applications', group: 'pages', label: t('nav.applications'), to: '/applications', keywords: ['/applications', 'map', 'topology'] },
+      { id: 'page:/applications', group: 'pages', label: t('nav.applications'), to: '/applications', keywords: ['/applications'] },
+      { id: 'page:/map', group: 'pages', label: t('nav.map'), to: '/map', keywords: ['/map', 'topology'] },
       { id: 'page:/services', group: 'pages', label: t('nav.services'), to: '/services', keywords: ['/services'] },
       { id: 'page:/transactions', group: 'pages', label: t('nav.transactions'), to: '/transactions', keywords: ['/transactions', 'business transactions', 'bt'] },
       { id: 'page:/tiers', group: 'pages', label: t('nav.tiers'), to: '/tiers', keywords: ['/tiers', 'nodes', 'instances', 'pods'] },

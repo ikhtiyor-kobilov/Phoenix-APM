@@ -73,6 +73,8 @@ export interface Issue {
   sample_message?: string
   /** The issue in words when it names a network code. */
   plain?: Phrase
+  /** The kind of failure its words name, as ErrorClass's. Absent when they name none. */
+  advice?: string
   /** Where the code threw: `app.py:48 · product`. Absent when no stack or code.* attribute said. */
   location?: string
   file?: string

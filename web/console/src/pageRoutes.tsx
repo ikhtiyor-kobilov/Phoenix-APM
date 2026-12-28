@@ -6,7 +6,7 @@ import { SectionGate } from './auth/guards'
 import { Overview } from './routes/Overview'
 import { NotFound } from './routes/NotFound'
 // Small and on the first screen of every visit, so not split off like the pages.
-import { Home, ListGate, MapGate } from './routes/AppGate'
+import { Home, ListGate } from './routes/AppGate'
 
 /*
  * Every page but the first is fetched when it is first opened.
@@ -75,18 +75,8 @@ export const pageRoutes = (
   <>
   {/* The console opens on an application, or on the list of them. */}
   <Route index element={<Home />} />
-  {/* The map is always one application's; without one it is the
-      list of applications. */}
-  <Route
-    path="map"
-    element={
-      <MapGate>
-        <SectionGate>
-          <ServiceMap />
-        </SectionGate>
-      </MapGate>
-    }
-  />
+  {/* The selected application's map, or the whole system's without one. */}
+  <Route path="map" element={<SectionGate><ServiceMap /></SectionGate>} />
   <Route
     path="applications"
     element={

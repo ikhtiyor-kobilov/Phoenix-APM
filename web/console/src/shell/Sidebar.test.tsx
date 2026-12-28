@@ -41,6 +41,7 @@ describe('the navigation rail', () => {
         '/incidents',
         '/infrastructure',
         '/logs',
+        '/map',
         '/resources',
         '/services',
         '/setup',
@@ -92,14 +93,10 @@ describe('the navigation rail', () => {
     expect(shown).toContain('/logs')
   })
 
-  /*
-   * There is no estate-wide map: it drew every application into one picture,
-   * and "postgresql" became one node for every PostgreSQL in the estate. A
-   * map is only ever an application's.
-   */
-  it('offers no map until an application is picked', () => {
-    expect(links(navGroups(''))).not.toContain('/map')
-    expect(navGroups('')[0]?.items[0]?.to).toBe('/applications')
+  // The whole system's map, right after the applications: the first look at
+  // what is slow or failing does not wait for a choice of application.
+  it("offers the whole system's map before an application is picked", () => {
+    expect(navGroups('')[0]?.items.slice(0, 2).map((item) => item.to)).toEqual(['/applications', '/map'])
   })
 
   // Eleven links under one name were a list nobody read to the end; they fall

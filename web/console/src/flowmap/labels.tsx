@@ -293,12 +293,15 @@ export function HoverCard({
   x,
   y,
   label,
+  hint,
 }: {
   node: TopologyNode
   tier?: TierNodes
   x: number
   y: number
   label?: string
+  /** What else a click can do here. */
+  hint?: string
 }) {
   const { t } = useI18n()
   const health = nodeHealth(node)
@@ -344,6 +347,7 @@ export function HoverCard({
           <RingBar tier={tier} />
         </div>
       )}
+      {hint && <p className="flow-hover-hint">{hint}</p>}
     </div>
   )
 }
