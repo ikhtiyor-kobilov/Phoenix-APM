@@ -186,11 +186,11 @@ describe('the applications page', () => {
     // The incident on the service that stopped is still the application's.
     expect(await screen.findByText('1 open incident')).toBeInTheDocument()
 
-    const toggle = screen.getByRole('switch', { name: 'Show stopped services (2)' })
+    const toggle = screen.getByRole('switch', { name: 'Include inactive services (2)' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(toggle)
     expect(screen.getByRole('heading', { name: 'legacy' })).toBeInTheDocument()
-    expect(screen.getByText('cart · stopped')).toBeInTheDocument()
+    expect(screen.getByText('cart · inactive')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /legacy/ })).toHaveAttribute('href', expect.stringContaining('stopped=1'))
   })
 
@@ -198,7 +198,7 @@ describe('the applications page', () => {
     stub([{ match: '/applications', body: { applications: [shop], unassigned: [], quiet: ['cart', 'checkout'] } }])
     render_('/applications?range=1h')
     await waitFor(() => expect(screen.getByText('No application is sending telemetry')).toBeInTheDocument())
-    expect(screen.getByRole('switch', { name: 'Show stopped services (2)' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Include inactive services (2)' })).toBeInTheDocument()
   })
 
   it('says how to make one when there are none', async () => {
