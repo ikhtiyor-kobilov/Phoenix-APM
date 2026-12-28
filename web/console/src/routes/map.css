@@ -61,6 +61,15 @@
   min-width: 0;
 }
 
+/* The field fills the window: 224px is what stands above it plus the gap
+   below. Not on a narrow screen, where a touch on the map pans it, so a map
+   that tall would leave nowhere to scroll the page from. */
+@media (min-width: 1101px) {
+  .map-stage .flowmap {
+    min-height: calc(100vh - 224px);
+  }
+}
+
 .map-side {
   position: sticky;
   top: var(--sp-3);
