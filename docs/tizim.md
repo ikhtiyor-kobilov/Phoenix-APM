@@ -1,6 +1,6 @@
 # Phoenix — tizim haqida to'liq hujjat
 
-Holat: 2026-10-20, `main` (`4fdea8e`). Bu hujjat tizimning **nima qilishi va
+Holat: 2026-12-28. Bu hujjat tizimning **nima qilishi va
 qanday ishlashi** haqida. Endpointlarning to'liq parametrlari —
 [`api.md`](api.md), ishga tushirish va sozlash — [`operations.md`](operations.md),
 ilovani ulash — [`ulanish/`](ulanish/README.md).
@@ -72,7 +72,8 @@ docker compose up -d
 
 Hammasi shu. `.env` gitda saqlanadi, compose uni o'zi o'qiydi. Kirish:
 `http://<host>:8081`, `admin@phoenix.local` / `phoenix-change-me` —
-**darhol o'zgartiring:** `docker compose exec api phoenix bootstrap --reset-password`.
+**darhol o'zgartiring:** konsolda **Account** sahifasida yoki
+`docker compose exec -e PHOENIX_BOOTSTRAP_PASSWORD='<yangi parol>' api phoenix bootstrap --reset-password`.
 
 | Port | Nima |
 |------|------|
@@ -124,8 +125,7 @@ avtomatik ravishda uchta alert qoidasi beriladi
 ## 5. Konsol sahifalari
 
 Konsol: React 19 + Vite, uch tilda (English, O'zbekcha, Русский), kunduzgi va
-tungi mavzu (foydalanuvchi soatiga qarab yoki qo'lda Auto/Day/Night),
-WebGL osmon foni, login sahifasida "warp tunnel" effekti.
+tungi mavzu (foydalanuvchi soatiga qarab yoki qo'lda tanlanadi).
 
 Oyna (vaqt oralig'i), muhit, yangilanish intervali, solishtirish, tanlangan
 tugun — hammasi URL'da. Ya'ni har qanday ko'rinishni **havola** orqali
@@ -139,7 +139,7 @@ yaqinlashtiradi (Back qaytaradi).
 | Services | `/services` | Har bir so'rov baholanadi: normal, slow, very slow, stalled, failed, 5xx, 4xx, suspicious; baseline bilan grafik; xatolar ortidagi muammolar; servis bo'yicha RED |
 | Service detail | `/services/:name` | Throughput, xato, latency; latency heatmap (sekin banddagi trace va atributlar); xato turlari; instansiyalar; operatsiyalar; qo'shnilar; RCA; release solishtirish; health, explain, playbook |
 | Applications | `/applications`, `/applications/:name` | Servislar `service.namespace` bo'yicha guruhlangan; ichida flow map, request scorecard, grafiklar, biznes tranzaksiyalar, muammolar. Ilovasiz yozuvlar "general" deb belgilanadi |
-| Service map | `/map` | WebGL flow map: chapdan o'ngga, chiziqda so'rovlar harakatlanadi (soni = throughput, tezligi = latency, qizil = xato). 120+ tugunda ilova va texnologiya bo'yicha guruhlanadi. Tugun → baholangan so'rovlar va "nega qizil"; chiziq → shu chaqiruvlar seriyasi. Alert va deploy belgilari tugunda |
+| Service map | `/map` | WebGL flow map: hamma servis birga, bittasi bosilsa faqat o'shaniki, ikki marta bosilsa faqat uning bog'lanishlari. "Chuqur tekshiruv" asosiy muammoni topadi. Chiziqda so'rovlar harakatlanadi (soni = throughput, tezligi = latency, qizil = xato). 120+ tugunda ilova va texnologiya bo'yicha guruhlanadi. Tugun → baholangan so'rovlar va "nega qizil"; chiziq → shu chaqiruvlar seriyasi. Alert va deploy belgilari tugunda |
 | Transactions | `/transactions`, `/transactions/view` | Biznes tranzaksiyalar: vaqt qayerga ketadi (exclusive time), ochish kerak bo'lgan trace'lar, xaritada yo'li |
 | Databases | `/databases` | DB vaqti statement bo'yicha; vaqt seriyasi; PostgreSQL query plan va wait state'lar; oxirida biz chaqiradigan, lekin ishlatmaydigan hamma narsa (kesh, broker, tashqi API) |
 | Infrastructure | `/infrastructure` | Host va konteyner metrikalari (host agent / Collector orqali) |
@@ -154,7 +154,7 @@ yaqinlashtiradi (Back qaytaradi).
 
 `users`, `teams`, `invitations`, `keys` (API kalitlar), `channels`, `rules`,
 `registry` (servis reyestri: retire/restore/purge), `settings`, `audit`,
-`setup`, `account`.
+`access` (rollar jadvali), `policies`, `synthetics`, `agents`, `system`.
 
 ---
 
@@ -243,6 +243,15 @@ hisoblaydi:
 Worker har tikda ko'pi bilan 10 ta ochiq incidentni qayta tergov qiladi;
 tergov yoshining 1/12 qismida eskiradi (5 daqiqa → 6 soat).
 
+**Chuqur tekshiruv** (xaritadagi tugma, `GET /api/v1/investigation`) shu tahlilni
+incident ochilmagan oyna uchun ham bajaradi, eng ko'pi oxirgi 6 soat. Har bir xato va
+sekin so'rov yuqoridan pastga, **buzilgan joyigacha** kuzatiladi: qaysi servisning o'z
+ishi yiqilgan yoki qaysi bog'liqlik javob bermagan. Bog'liqlik hammaga javob bermagan
+bo'lsa, sabab o'sha; faqat bitta chaqiruvchiga bermagan bo'lsa, sabab o'sha
+chaqiruvchining ulanishi. Eng ustida bitta asosiy muammo turadi (kod qatori va birinchi
+qadam bilan), undan kelib chiqqanlari tagida, bog'lanishi isbotlanmaganlari alohida.
+Dalil yetmasa, shuni aytadi. Tafsilot va aniqlik o'lchovi: [`concepts.md`](concepts.md).
+
 ### 6.8 Playbook'lar
 
 `internal/playbook` — qoidalar dvigateli: o'lchovlar ustida predikat, mos
@@ -289,11 +298,7 @@ Kanal va qoidalar konsolda saqlanadi, `.env`da emas.
   top root cause'lar, so'nggi deploylar.
 - **Annotations** — grafikka deploy, texnik ish, load test belgilari.
 
-### 6.11 SLO (olib tashlangan)
-
-2026-11-07 da olib tashlandi (`060de8ab`). Jadvallar va ulardagi qatorlar o'chirilmagan.
-
-### 6.12 Deploy xavfsizligi
+### 6.11 Deploy xavfsizligi
 
 - **Change ingest**: `POST /api/v1/ingest/changes` — pipeline deployni
   yozadi. Turlar: `deploy`, `rollback`, `config`, `feature_flag`, `scale`,
@@ -310,7 +315,7 @@ Kanal va qoidalar konsolda saqlanadi, `.env`da emas.
   regressiya `PHOENIX_DEPLOY_CHANNELS` ga yuboriladi.
 - **Releases**: `/services/{name}/releases` — versiyalarni solishtirish.
 
-### 6.13 Loglar va metrikalar
+### 6.12 Loglar va metrikalar
 
 - Loglar OTLP orqali; **trace ↔ log** bog'lanishi (trace_id bo'yicha).
 - **Pattern'lar** ingest vaqtida hisoblanadi (`internal/logs`).
@@ -322,21 +327,21 @@ Kanal va qoidalar konsolda saqlanadi, `.env`da emas.
 - Metrikalar: nomlar, seriyalar, agregatsiya (avg, median, quantile...),
   atribut bo'yicha guruhlash.
 
-### 6.14 Tahlil asboblari
+### 6.13 Tahlil asboblari
 
 - **Latency heatmap** (`/analysis/heatmap`) — sekin bandni tanlasangiz,
   exemplar trace'lar.
 - **Attribute diff** (`/analysis/attributes`) — sekin/xato so'rovlarda qaysi
   atribut boshqacha.
 
-### 6.15 Live (SSE)
+### 6.14 Live (SSE)
 
 `/api/v1/stream` — konsol bitta ulanish ochadi va polling'ni to'xtatadi.
 `hello`, `services` (rollup o'zgarganda), `changes` freymlari, har 20 s
 izoh. `Last-Event-ID` qo'llab-quvvatlanadi. Ulanish bo'lsa sarlavhada
 **live** yoziladi.
 
-### 6.18 Servis hayot sikli
+### 6.15 Servis hayot sikli
 
 - **Retire** — qaytariladigan, servisni yashiradi (`/registry/{name}`,
   `/restore`).
@@ -423,10 +428,5 @@ code intelligence (repo indekslash, blame), webhook action'lar, analytics
 query tili, business journeys, diagnostic sessions, o'xshash incidentlarni
 saralash, sintetik estate generatori.
 
-**Ataylab qurilmagan** (`APM.md`): Kafka orqali ingest, ML anomaliya
+**Ataylab qurilmagan** ([`design.md`](design.md)): Kafka orqali ingest, ML anomaliya
 aniqlash, saqlash darajasidagi multi-tenancy, SSO.
-
-**Ochiq ishlar** — [`../TODO.md`](../TODO.md): deploy gate'ni pipeline'larga
-qo'shish, `.env`ni gitdan chiqarish, backup'ni cron'ga qo'yish, ba'zi
-sahifalarni brauzerda tekshirish, keyingi g'oyalar (BubbleUp, Telegram ChatOps,
-alert sifati hisoboti, eBPF, telemetriya narxi).

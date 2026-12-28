@@ -7,7 +7,7 @@ import (
 	"github.com/phoenix-io/phoenix/internal/model"
 )
 
-// fix.md 7: a service started ten minutes into the window was not down for the
+// A service started ten minutes into the window was not down for the
 // twenty before it existed.
 func TestAnsweredShareCountsFromFirstTraffic(t *testing.T) {
 	start := time.Date(2026, 11, 7, 10, 0, 0, 0, time.UTC)

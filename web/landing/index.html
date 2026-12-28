@@ -156,16 +156,16 @@
             <p>
               Holt-Winters over each series — level, trend and repeating shape — reporting a
               departure as a multiple of its own prediction interval. Abnormal becomes a
-              number rather than a threshold somebody guessed.
+              number rather than a threshold somebody guessed, and CUSUM says when the shift began.
             </p>
           </article>
 
           <article class="card">
-            <h3>Change-point detection</h3>
+            <h3>One main problem</h3>
             <p>
-              CUSUM reports the bucket at which a shift <em>began</em>, not the one at which it
-              became obvious. That is the difference between "the deploy landed 23 seconds
-              before" and "two minutes after".
+              Deep inspection follows every failed and slow request down to where it broke, puts
+              the one problem the others come from on top, and says so when the evidence is not
+              enough.
             </p>
           </article>
 
@@ -205,13 +205,13 @@
           <div class="plane plane-store">
             <span class="plane-tag">storage</span>
             <h3>ClickHouse · PostgreSQL</h3>
-            <p>Spans and rollups in ClickHouse, the change log and control plane in PostgreSQL. Redis is started alongside them and reserved for the query cache the read path does not use yet.</p>
+            <p>Spans and rollups in ClickHouse, the change log and control plane in PostgreSQL. Nothing else to run.</p>
           </div>
 
           <div class="plane">
             <span class="plane-tag">read</span>
             <h3>phoenix</h3>
-            <p>The REST API, the SSE stream, the intelligence plane, and the console embedded in the same binary with <code>go:embed</code>. One image, one process.</p>
+            <p>The REST API, the SSE stream, alerting and root cause analysis. The console is an image of its own: nginx serves the app and proxies <code>/api/</code>, so the browser sees one origin.</p>
           </div>
         </div>
       </section>
@@ -219,7 +219,7 @@
       <section class="section section-start" id="start" data-reveal>
         <div class="section-head">
           <h2>Five minutes, one host</h2>
-          <p>Docker and a gigabyte of RAM. No account, no agent, no licence key.</p>
+          <p>Docker and three gigabytes of RAM. No account, no agent, no licence key.</p>
         </div>
 
         <pre class="code"><code>git clone https://github.com/ikhtiyor-kobilov/Phoenix-APM phoenix &amp;&amp; cd phoenix
@@ -241,9 +241,9 @@ docker compose up -d    <span class="c"># storage, migrations, collector, API, c
         </div>
 
         <ul class="status">
-          <li><span class="tick">shipped</span> ingest, storage, service graph, read API, console, RCA, change intelligence, live updates</li>
-          <li><span class="tick tick-next">next</span> hardening, performance profiling, documentation</li>
-          <li><span class="tick tick-off">deferred</span> SLO burn rates, Kafka-backed ingest durability, ML anomaly detection, multi-tenancy — each has a seam in the code and none is half-built</li>
+          <li><span class="tick">shipped</span> traces, logs and metrics, service map, console, root cause, change intelligence, alerting, incidents, roles and teams, Helm chart</li>
+          <li><span class="tick tick-next">unproven</span> the accuracy of deep inspection is measured on simulated companies of up to 500 services, not on yours</li>
+          <li><span class="tick tick-off">left out</span> Kafka in front of ingest, ML anomaly detection, multi-tenant storage, single sign-on: each for a reason written down in the repository</li>
         </ul>
       </section>
     </main>

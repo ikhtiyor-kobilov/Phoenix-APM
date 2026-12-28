@@ -236,8 +236,11 @@ tracked in git, so those credentials are public knowledge and the first thing to
 do on any instance that is reachable by anyone else is to replace them:
 
 ```bash
-docker compose exec api phoenix bootstrap --reset-password
+docker compose exec -e PHOENIX_BOOTSTRAP_PASSWORD='<new password>' api phoenix bootstrap --reset-password
 ```
+
+The command writes whatever `PHOENIX_BOOTSTRAP_PASSWORD` holds, so without `-e` it would
+set the public default again. The Account page of the console does the same job.
 
 Blank both variables instead, and no account is created: the instance serves the
 login screen, refuses every credential, and says so in its startup log. Set them
@@ -253,8 +256,11 @@ make bootstrap        # only needed if the API started before you set them
 ### A lost owner password
 
 ```bash
-make reset-password    # rewrites PHOENIX_BOOTSTRAP_EMAIL's password
+make reset-password    # sets PHOENIX_BOOTSTRAP_EMAIL's password to PHOENIX_BOOTSTRAP_PASSWORD
 ```
+
+The value is the one the API container was created with. To set another, use the command
+under [First login](#first-login).
 
 Every session of that account ends. This is the only path that rewrites a
 password without knowing the old one, and it is deliberately not reachable over

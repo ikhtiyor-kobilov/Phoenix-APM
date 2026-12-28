@@ -1,8 +1,11 @@
 # Phoenix amaliyoti — 0 dan advanced gacha
 
-12 ta oddiy, Docker'ga o'ralgan ilova. **Hech biri Phoenix'ga ulanmagan** —
-ulashni o'zingiz qilasiz, qadamma-qadam chatda o'rganamiz.
-Yordamchi hujjat: `/opt/phoenix/docs/ulanish/`.
+14 ta oddiy, Docker'ga o'ralgan ilova. 01–12 **Phoenix'ga ulanmagan** — ulashni
+o'zingiz qilasiz, yordamchi hujjat: [`docs/ulanish/`](../docs/ulanish/README.md).
+13 va 14 tayyor ulangan va ataylab buzilgan: nosozliklarni Phoenix orqali topasiz.
+
+Avval Phoenix'ning o'zi ishlab tursin (repo ildizida `docker compose up -d`): lablar
+uning `phoenix_default` tarmog'iga ulanadi.
 
 | # | Lab | Nima o'rganiladi | Til / komponent | Port |
 |---|---|---|---|---|
@@ -15,15 +18,16 @@ Yordamchi hujjat: `/opt/phoenix/docs/ulanish/`.
 | 07 | go-postgres | qo'lda instrumentatsiya (agent yo'q) | Go + PostgreSQL | 8107 |
 | 08 | java-spring | Java agent, N+1 so'rov | Spring Boot + PostgreSQL | 8108 |
 | 09 | queue | asinxron trace, producer/consumer | Python → RabbitMQ → Node | 8109 |
-| 10 | chaos | SLO, alert, incident, OOM | Python | 8110 |
+| 10 | chaos | alert, incident, OOM | Python | 8110 |
 | 11 | canary | release'lar, versiya solishtirish | Node ×2 + nginx | 8111 |
 | 12 | shop | hammasi birga (capstone) | Node, Python, Go, PG, Redis, RabbitMQ | 8112 |
 | 13 | bugshop | 16 ta yashirin nosozlikni faqat Phoenix orqali topish | Node, Python, Go, PG, Redis | 8300 |
+| 14 | bugshop-java | xuddi shunday, JVM va Kafka muammolari bilan | Spring Boot, PG, Redis, Redpanda | 8400 |
 
 Har labda `loadgen` bor — o'zi to'xtovsiz so'rov yuborib turadi.
 
 ```bash
-cd /opt/practice/01-python-hello
+cd practice/01-python-hello
 docker compose up -d --build     # ishga tushirish
 docker compose logs -f           # loglar
 docker compose down -v           # to'xtatish va tozalash
@@ -49,7 +53,7 @@ keyin konsolda servisni nafaqaga chiqarish / tozalash.
   409 (mablag' yetmadi) xatomi yoki biznes natijami?
 - **08** — Java agent bilan ulang (kodga tegmasdan). `/books/report` dagi N+1 ni trace'dan toping.
 - **09** — `signup` → RabbitMQ → `mailer` bitta trace bo'lsinmi? Yo'qolgan xatlar (`nack`) qayerda ko'rinadi?
-- **10** — `fragile` uchun SLO va alert yarating, keyin sindiring:
+- **10** — `fragile` uchun alert yarating, keyin sindiring:
   ```bash
   curl -XPOST localhost:8110/chaos -H 'Content-Type: application/json' -d '{"error_rate":0.3}'
   curl -XPOST localhost:8110/chaos -H 'Content-Type: application/json' -d '{"latency_ms":900}'

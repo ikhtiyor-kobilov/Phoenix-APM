@@ -7,7 +7,7 @@ import (
 )
 
 // How often the engine is right, measured over the scenarios whose answer was
-// decided before it ran — docs/change.md §20: top-1 and top-3 accuracy, the
+// decided before it ran — top-1 and top-3 accuracy, the
 // share of confident wrong answers, and whether it says "not sure" when two
 // unrelated failures compete or when there is nothing to go on.
 //

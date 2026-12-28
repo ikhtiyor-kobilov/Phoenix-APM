@@ -162,7 +162,7 @@ func TestGradeStatementsLeavesASteadyStatementOut(t *testing.T) {
 	}
 }
 
-// fix.md 4: a loop that was always there, or in a service with no baseline, is
+// A loop that was always there, or in a service with no baseline, is
 // still a loop.
 func TestRepeatedStatementNeedsNoBaseline(t *testing.T) {
 	cases := map[string]model.StatementShift{

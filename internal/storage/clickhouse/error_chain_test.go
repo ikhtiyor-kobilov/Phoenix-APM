@@ -11,7 +11,7 @@ func row(service, operation, kind, typ, message string, n uint64) model.ErrorCla
 	return model.ErrorClass{Service: service, Operation: operation, Kind: kind, Type: typ, Message: message, Occurrences: n}
 }
 
-// fix.md 9: one Redis error is one row. The client span's stack has no line of
+// One Redis error is one row. The client span's stack has no line of
 // the application's own code; the endpoint's has.
 func TestClientSpanFoldsIntoTheEndpointsRow(t *testing.T) {
 	const wrong = "WRONGTYPE Operation against a key"
@@ -35,7 +35,7 @@ func TestClientRowWithNoEndpointStays(t *testing.T) {
 	}
 }
 
-// fix.md 8 and 9: the row with the most traffic and no message says what failed
+// The row with the most traffic and no message says what failed
 // further down, and comes after the row that says what went wrong.
 func TestRowNamesTheFailureItReports(t *testing.T) {
 	const wrong = "WRONGTYPE"
@@ -88,7 +88,7 @@ func TestMixedRowIsNotCalledASymptom(t *testing.T) {
 	}
 }
 
-// fix.md, finding B: a frame of a library is not where to look. The span's own
+// A frame of a library is not where to look. The span's own
 // code attributes are, when it has them, and otherwise the row says it is a library.
 func TestLocationDoesNotPointIntoALibraryWhenItCanHelpIt(t *testing.T) {
 	stack := "Traceback (most recent call last):\n" +

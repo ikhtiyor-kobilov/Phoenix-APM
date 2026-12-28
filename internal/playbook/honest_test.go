@@ -30,7 +30,7 @@ func TestOneMeasuredConditionIsNotFullConfidence(t *testing.T) {
 	}
 }
 
-// fix.md 12: a broker refusing a login is not a consumer falling behind, and
+// A broker refusing a login is not a consumer falling behind, and
 // scaling the consumers fixes nothing.
 func TestBrokerFailureIsNotQueueLag(t *testing.T) {
 	books := Match(Signals{
@@ -48,7 +48,7 @@ func TestBrokerFailureIsNotQueueLag(t *testing.T) {
 	}
 }
 
-// fix.md 14: 60 messages are not a minute.
+// 60 messages are not a minute.
 func TestMessagesAreNotSeconds(t *testing.T) {
 	book, ok := find(Match(Signals{QueueLagMessages: 60}), QueueLag)
 	if !ok {
@@ -61,7 +61,7 @@ func TestMessagesAreNotSeconds(t *testing.T) {
 	}
 }
 
-// fix.md 5: a service slow for any other reason says nothing about its database
+// A service slow for any other reason says nothing about its database
 // or its cache, and a cache answering with errors has none of a slow cache's fixes.
 func TestLatencyElsewhereIsNotEvidenceAgainstADependency(t *testing.T) {
 	books := Match(Signals{
@@ -79,7 +79,7 @@ func TestLatencyElsewhereIsNotEvidenceAgainstADependency(t *testing.T) {
 	}
 }
 
-// fix.md 3: a statement repeated within a request is a loop, and backing off
+// A statement repeated within a request is a loop, and backing off
 // is the wrong fix for it.
 func TestRepeatedStatementIsNotARetryStorm(t *testing.T) {
 	books := Match(Signals{
@@ -94,7 +94,7 @@ func TestRepeatedStatementIsNotARetryStorm(t *testing.T) {
 	}
 }
 
-// fix.md, finding D: a statement timeout does nothing to an idle transaction.
+// A statement timeout does nothing to an idle transaction.
 func TestPoolAdviceNamesTheIdleTransactionLimit(t *testing.T) {
 	book, ok := find(Match(Signals{
 		EventCounts: map[model.EventType]int{model.EventPoolExhaustion: 3},

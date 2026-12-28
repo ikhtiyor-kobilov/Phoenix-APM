@@ -172,7 +172,7 @@ func BenchmarkPattern(b *testing.B) {
 	}
 }
 
-// fix.md 10: a truncated id is not part of the message, and leaving its letters
+// A truncated id is not part of the message, and leaving its letters
 // in makes every occurrence a pattern of its own.
 func TestShortHexIdsCollapse(t *testing.T) {
 	a := Pattern("payment call failed ref=c365384de5a1: timed out")

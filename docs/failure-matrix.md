@@ -1,6 +1,6 @@
 # Failure matrix
 
-The fourteen failure scenarios of `docs/change.md` §23: what Phoenix is
+Fourteen failure scenarios: what Phoenix is
 expected to do, what proves it, and what has not been proven. "Drill" is
 `make failure-drill` (`scripts/failure-drill.sh`): throwaway ClickHouse 24.8,
 PostgreSQL 17 and a collector built from the checkout, traffic from
