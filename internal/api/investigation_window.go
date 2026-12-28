@@ -26,12 +26,13 @@ const (
 var windowSlots = make(chan struct{}, windowInvestigationsAtOnce)
 
 // investigationSections are the sections one investigation quotes, beside its
-// own: the map's calls, the error text, the statements, the log lines, the
-// deploys. They are in its sentences as well as its fields, so an account
+// own: the map's calls, the slow transactions, the sampled trace ids, the error
+// text, the statements, the log lines, the deploys. They are in its sentences as well as its fields, so an account
 // denied one of them is refused rather than handed an answer with holes that
 // may still say it.
 var investigationSections = []auth.Section{
-	auth.SectionMap, auth.SectionErrors, auth.SectionPerformance, auth.SectionDatabases,
+	auth.SectionMap, auth.SectionTransactions, auth.SectionTraces,
+	auth.SectionErrors, auth.SectionPerformance, auth.SectionDatabases,
 	auth.SectionLogs, auth.SectionInfrastructure, auth.SectionChanges, auth.SectionIncidents,
 }
 

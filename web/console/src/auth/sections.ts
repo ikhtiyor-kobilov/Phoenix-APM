@@ -28,5 +28,5 @@ export function sectionOfPage(pathname: string): string | undefined {
 /** What a deep inspection quotes. The API refuses it to an account denied any
  *  of these (internal/api/investigation_window.go), so it is not offered. */
 export const INSPECTION_SECTIONS: readonly string[] = [
-  'rca', 'map', 'errors', 'performance', 'databases', 'logs', 'infrastructure', 'changes', 'incidents',
+  'rca', 'map', 'transactions', 'traces', 'errors', 'performance', 'databases', 'logs', 'infrastructure', 'changes', 'incidents',
 ]

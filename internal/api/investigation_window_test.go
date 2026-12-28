@@ -93,7 +93,7 @@ func TestWindowInvestigation_ReadsAtMostSixHoursOnceAMinute(t *testing.T) {
 // The answer quotes deploys, statements and log lines. It must not be the way
 // around a section the account is denied.
 func TestWindowInvestigation_IsRefusedToAnAccountDeniedWhatItQuotes(t *testing.T) {
-	for _, section := range []string{"rca", "map", "errors", "performance", "databases", "logs", "infrastructure", "changes", "incidents"} {
+	for _, section := range []string{"rca", "map", "transactions", "traces", "errors", "performance", "databases", "logs", "infrastructure", "changes", "incidents"} {
 		h := newAuthServer(t, authTestConfig())
 		token, csrf := h.seed(t, "viewer@example.com", auth.RoleViewer)
 		admin, adminCSRF := h.seed(t, "admin@example.com", auth.RoleAdmin)
