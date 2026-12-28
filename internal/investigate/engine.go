@@ -98,6 +98,8 @@ type Options struct {
 	Telemetry Telemetry
 	Signals   SignalStore
 	Changes   ChangeLog
+	// Origins is optional; see OriginStore.
+	Origins OriginStore
 	// Statements is optional; see StatementStore.
 	Statements StatementStore
 	// Hosts is optional; see HostStore.
@@ -125,6 +127,7 @@ type Engine struct {
 	telemetry  Telemetry
 	signals    SignalStore
 	changes    ChangeLog
+	origins    OriginStore
 	statements StatementStore
 	hosts      HostStore
 	registry   Registry
@@ -216,6 +219,7 @@ func New(opts Options) (*Engine, error) {
 		telemetry:  opts.Telemetry,
 		signals:    opts.Signals,
 		changes:    opts.Changes,
+		origins:    opts.Origins,
 		statements: opts.Statements,
 		hosts:      opts.Hosts,
 		registry:   opts.Registry,
@@ -343,9 +347,13 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 			return Investigation{}, fmt.Errorf("investigate: failure events per component: %w", err)
 		}
 	}
+	// Where each failed request broke, followed down its own calls. It also
+	// says which address is which service, so it comes before the names are
+	// read off anything.
+	broke := e.followFailures(ctx, req, filter, visibleNames(topology, req.AllowedServices), &result)
 	// Before anything reads them: a name left on an event here ends up in the
 	// graph, the scores and the sentences.
-	events = withoutHidden(events, topology, req.AllowedServices)
+	events = withoutHidden(broke.renamed(events), topology, req.AllowedServices)
 	topology = withObservedCalls(topology, events)
 	counts, err := e.signals.SignalCounts(ctx, filter)
 	if err != nil {
@@ -358,7 +366,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 			result.Issues[i].Dependency = ""
 		}
 	}
-	coverage := e.coverage(ctx, filter, &result)
+	coverage := broke.renamedShares(e.coverage(ctx, filter, &result).Shares)
 
 	// Resources are read for everything the incident's service reaches: a
 	// database reports its own metrics under its own name, below the service
@@ -373,11 +381,13 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 	// at the rate they happen since. They are the background, and the
 	// earliest of them would otherwise be the "first bad event".
 	events, chronic := e.separateChronic(req, events, full, &result)
+	events, beside := e.ofTheIncident(ctx, filter, topology, broke, events, chronic)
+	topology = withObservedCalls(topology, events)
 
 	// 3. The services worth analysing: the ones that actually failed, not the
 	// ones that exist.
 
-	affected := affectedServices(events, req)
+	affected := affectedServices(events, req, broke)
 
 	// 4. Anomalies, per service, over a window wide enough to have a baseline.
 	result.Anomalies = e.detect(ctx, req, affected, resources)
@@ -411,7 +421,8 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 	// search and the score were calibrated without logs, and a log line is
 	// shown as evidence until they are recalibrated with it.
 	newLogs := e.newLogShapes(ctx, req, incidentScope(req, topology), &result)
-	result.Timeline = append(append(make([]model.SignalEvent, 0, len(events)+len(chronic)+len(newLogs)), events...), chronic...)
+	result.Timeline = append(append(make([]model.SignalEvent, 0, len(events)+len(chronic)+len(beside)+len(newLogs)), events...), chronic...)
+	result.Timeline = append(result.Timeline, beside...)
 	result.Timeline = append(result.Timeline, newLogs...)
 	sortEvents(result.Timeline)
 
@@ -437,7 +448,8 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 		Changes:            result.Deployments,
 		FirstBadID:         firstBadID,
 		AffectedServices:   failingServices(events),
-		TraceCoverage:      coverage.Shares,
+		TraceCoverage:      coverage,
+		FaultOrigins:       broke.shares(),
 		Saturation:         saturationSet(resources),
 		ChangeLogAvailable: e.changes != nil,
 		Environment:        req.Environment,
@@ -449,7 +461,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 		top := result.Candidates[0]
 		result.RootCause = &top
 	}
-	result.Certainty = certainty(result.Candidates)
+	result.Certainty = broke.temper(certainty(result.Candidates), result.Candidates)
 
 	noteUniformLatency(&result, resources, e.hostResources(ctx, filter), counts)
 
@@ -747,7 +759,7 @@ func failingServices(events []model.SignalEvent) []string {
 // affectedServices is the set worth analysing: what actually failed, then
 // whatever the caller named. In that order, because the list is cut: an
 // application of twenty services must not push the failing one off its end.
-func affectedServices(events []model.SignalEvent, req Request) []string {
+func affectedServices(events []model.SignalEvent, req Request, broke origins) []string {
 	failed := make([]string, 0, len(events))
 	for _, e := range events {
 		failed = append(failed, e.Service)
@@ -764,10 +776,8 @@ func affectedServices(events []model.SignalEvent, req Request) []string {
 			out = append(out, name)
 		}
 	}
-	if len(out) > maxAnalysedServices {
-		out = out[:maxAnalysedServices]
-	}
-	return out
+	out = broke.first(out)
+	return out[:min(len(out), maxAnalysedServices)]
 }
 
 // detect runs the detectors over each affected service's latency and error

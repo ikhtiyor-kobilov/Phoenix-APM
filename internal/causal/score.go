@@ -11,9 +11,9 @@ import (
 
 // Root-cause scoring.
 //
-// Nine terms, every one of them a number with a unit and a sentence. The score
+// Ten terms, every one of them a number with a unit and a sentence. The score
 // is their weighted sum normalised to 0..100, and it is labelled an evidence
-// score everywhere it is shown: 92 means "nine terms were evaluable and this
+// score everywhere it is shown: 92 means "ten terms were evaluable and this
 // component earned 92% of what they could award", not "92% likely". The
 // difference matters, because the first can be argued with.
 //
@@ -25,6 +25,7 @@ import (
 // Weights are the points each term can award. The names match the spec's
 // table, and the defaults are its numbers.
 type Weights struct {
+	FaultOrigin            float64 `json:"fault_origin"`
 	FirstAnomaly           float64 `json:"first_anomaly"`
 	DirectDependency       float64 `json:"direct_dependency"`
 	TemporalRelation       float64 `json:"temporal_relation"`
@@ -39,9 +40,13 @@ type Weights struct {
 	CompetingEvidence float64 `json:"competing_evidence"`
 }
 
-// DefaultWeights is the design's table.
+// DefaultWeights is the design's table, and the fault origin on top of it. That
+// one is worth more than any two of the others because it is the only one read
+// off the failed requests themselves: the rest ask what a cause usually looks
+// like, and in a large estate something innocent always does.
 func DefaultWeights() Weights {
 	return Weights{
+		FaultOrigin:            60,
 		FirstAnomaly:           30,
 		DirectDependency:       20,
 		TemporalRelation:       20,
@@ -86,6 +91,10 @@ type ScoreInput struct {
 	// component, counted in the store. Nil means the term was not evaluable —
 	// a guess here would be the least honest number in the whole result.
 	TraceCoverage map[string]float64
+	// FaultOrigins is the share of the failed requests that broke at each
+	// component, followed down call by call. Nil means none could be followed,
+	// or that they broke all over the place.
+	FaultOrigins map[string]float64
 	// Saturation names components with a resource signal in the window. Nil
 	// means resource metrics were not readable.
 	Saturation map[string]bool
@@ -95,6 +104,34 @@ type ScoreInput struct {
 	Environment        string
 	Weights            Weights
 	Max                int
+}
+
+// symptom reports whether failed requests were followed and next to none of
+// them broke at this component. Next to none: a stray error of its own does not
+// make the service in front of a dead database a second cause.
+func (in ScoreInput) symptom(component string) bool {
+	return len(in.FaultOrigins) > 0 && in.FaultOrigins[component] < originMinShare
+}
+
+// weighOrder scales what a component earns for failing early by how many of the
+// failed requests broke at it, against the one most broke at. Coming first
+// stands in for knowing where requests broke. Where that is known it can
+// support the answer, and a clock that runs three seconds fast cannot be it.
+func (in ScoreInput) weighOrder(component string, term model.ScoreTerm) model.ScoreTerm {
+	most := 0.0
+	for _, share := range in.FaultOrigins {
+		most = math.Max(most, share)
+	}
+	if most == 0 || term.Earned == 0 {
+		return term
+	}
+	part := in.FaultOrigins[component] / most
+	term.Earned *= part
+	if part < 0.5 {
+		term.Why = "most failed requests broke elsewhere, so when it failed says little about the cause"
+		term.WhyPhrase = model.Say("say.term.order.elsewhere")
+	}
+	return term
 }
 
 // Score ranks the components the evidence points at.
@@ -135,9 +172,10 @@ func Score(in ScoreInput) []model.RootCauseCandidate {
 		}
 
 		terms := []model.ScoreTerm{
-			firstAnomalyTerm(in, component, firsts, origins, reach),
+			faultOriginTerm(in, component),
+			in.weighOrder(component, firstAnomalyTerm(in, component, firsts, origins, reach)),
 			directDependencyTerm(in, component, hops),
-			temporalTerm(in, component, firsts, reach),
+			in.weighOrder(component, temporalTerm(in, component, firsts, reach)),
 			traceEvidenceTerm(in, component),
 			errorPropagationTerm(in, component, propagation),
 			deploymentTerm(in, component, firsts, changes, &candidate),
@@ -197,6 +235,28 @@ func normalize(terms []model.ScoreTerm, penalty model.ScoreTerm) float64 {
 }
 
 // --- the terms --------------------------------------------------------------
+
+// faultOriginTerm is the share of the failed requests that broke here: this
+// component failed them, and nothing it called did.
+func faultOriginTerm(in ScoreInput, component string) model.ScoreTerm {
+	term := model.ScoreTerm{Name: "fault_origin", Weight: in.Weights.FaultOrigin}
+	if len(in.FaultOrigins) == 0 {
+		term.Why = "no failed request could be followed to where it broke"
+		term.WhyPhrase = model.Say("say.term.origin.none")
+		return term
+	}
+	term.Evaluable = true
+	share := in.FaultOrigins[component]
+	term.Earned = term.Weight * share
+	if share == 0 {
+		term.Why = "every failed request that reached it broke somewhere else"
+		term.WhyPhrase = model.Say("say.term.origin.elsewhere")
+		return term
+	}
+	term.Why = fmt.Sprintf("%.0f%% of the failed requests broke here, and nothing it called had failed", share*100)
+	term.WhyPhrase = model.Say("say.term.origin.share", "share_ratio", share)
+	return term
+}
 
 // firstAnomalyTerm rewards the component that moved first. It is the heaviest
 // term because, in a cascade, being first is the strongest single piece of
@@ -488,6 +548,19 @@ func competingTerm(in ScoreInput, component string, firsts map[string]time.Time,
 		return term
 	}
 	term.Evaluable = true
+	if in.symptom(component) {
+		term.Earned = term.Weight
+		term.Why = "the requests that failed on it broke somewhere else, and that explains it better"
+		term.WhyPhrase = model.Say("say.term.competing.elsewhere")
+		return term
+	}
+	if in.FaultOrigins[component] > 0 {
+		// Two things broke at once, or one did and the rest followed. The
+		// requests say which, so nobody has to be marked down for the doubt.
+		term.Why = "the failed requests tell it apart from everything else that failed at that moment"
+		term.WhyPhrase = model.Say("say.term.competing.toldApart")
+		return term
+	}
 
 	var competitors []string
 	for name, ts := range firsts {

@@ -377,8 +377,50 @@ type SignalFilter struct {
 	// instead of the first Limit of the window. In a storm those are all from
 	// the busiest services, and the quiet one underneath is not among them.
 	PerComponent int
+	// TraceIDs, when set, reads these requests and no others.
+	TraceIDs []string
 
 	AllowedServices []string
+}
+
+// RequestSpan is one span of a request that failed: what it takes to follow
+// the failure down to where it started, and nothing else.
+type RequestSpan struct {
+	TraceID, SpanID, ParentSpanID string
+	Service                       string
+	// Component is what an outbound span called, by the name an investigation
+	// gives it. Empty on every other span.
+	Component string
+	// Inbound is a request or message being handled, Outbound a call being
+	// made. Neither is work inside a service.
+	Inbound, Outbound bool
+	Failed            bool
+	Start             time.Time
+	Duration          time.Duration
+	HTTPStatus        uint16
+	Exception         string
+}
+
+// MinuteOfRequests is how many requests came in during one minute, and how
+// many of them took far longer than that kind of request does.
+type MinuteOfRequests struct {
+	Minute         time.Time
+	Requests, Slow uint64
+}
+
+// Share is the slow part of them.
+func (m MinuteOfRequests) Share() float64 {
+	if m.Requests == 0 {
+		return 0
+	}
+	return float64(m.Slow) / float64(m.Requests)
+}
+
+// CallOutcome is how one caller's calls to one component went in one minute.
+type CallOutcome struct {
+	Caller, Component string
+	Minute            time.Time
+	Calls, Errors     uint64
 }
 
 // TraceCoverage is how much of the failing traffic each component touched.

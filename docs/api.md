@@ -2152,10 +2152,20 @@ a database that got slower without failing be the root cause.
 `ambiguous` (a near tie, or a leader under 55 — two weak causes at once is
 the usual shape) or `insufficient` (nothing, or nothing above 35), with a
 `reason`. The thresholds are judgments on the 0–100 evidence score, not
-probabilities. `engine` is the version of the arithmetic (`phase19.2`);
-`TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and top-3 over the
-recorded failure scenarios (11/11 and 11/11 at this version) and fails on a
-confident wrong answer.
+probabilities. A leader at which next to no failed request broke is never
+`conclusive`, whatever it scores. `engine` is the version of the arithmetic
+(`phase20`); `TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and
+top-3 over the recorded failure scenarios (11/11 and 11/11 at this version) and
+fails on a confident wrong answer.
+
+The heaviest term of the ranking is `fault_origin`: the share of the window's
+failed and slow requests that broke at a component. Each request is followed
+down its own calls to the service that failed on its own or the dependency that
+did not answer; a dependency that failed one caller while serving the others is
+not blamed for it. `TestAccuracy_TheMainProblemIsTheOneThatWasBroken` breaks a
+simulated company of services in 26 ways and checks the answer against what was
+broken (`PHOENIX_ACCURACY_SIZES=120,250,500 make test-integration
+GO_PACKAGES=./internal/investigate` runs the full measurement).
 
 An incident nothing has analysed yet is a **404**, and that is not the same as
 an empty investigation: "nobody has looked at this" is a state with a button,

@@ -161,6 +161,15 @@ func signalPredicates(f model.SignalFilter) *predicates {
 		p.addScope("service_name", f.Services)
 	}
 	p.addScope("service_name", f.AllowedServices)
+	if len(f.TraceIDs) > 0 {
+		args := make([]any, len(f.TraceIDs))
+		for i, id := range f.TraceIDs {
+			args[i] = id
+		}
+		// Qualified: a query that selects the id as text calls that trace_id
+		// too, and the bare name would mean the text.
+		p.add("spans.trace_id IN ("+strings.TrimSuffix(strings.Repeat("toFixedString(unhex(?), 16), ", len(args)), ", ")+")", args...)
+	}
 	return p
 }
 
@@ -546,7 +555,7 @@ GROUP BY component
 ORDER BY traces DESC`,
 		db, failing.where(), failingTraceSample,
 		db, touched.where(),
-		dependencyExpr, db, touched.where())
+		componentExpr, db, touched.where())
 
 	args := append([]any{}, failing.args...)
 	args = append(args, touched.args...)

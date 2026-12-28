@@ -63,14 +63,18 @@ func ChronicFingerprints(events []model.SignalEvent, window model.TimeRange, sta
 
 	out := map[string]bool{}
 	for fp, c := range seen {
-		if c.before < chronicMinBefore {
-			continue
-		}
-		rateBefore := float64(c.before) / before.Seconds()
-		rateAfter := float64(c.after) / after.Seconds()
-		if rateAfter < chronicRiseFactor*rateBefore {
+		if habitual(c.before, c.after, before, after) {
 			out[fp] = true
 		}
 	}
 	return out
+}
+
+// habitual reports whether something that happened this often on either side of
+// a moment did not change at it.
+func habitual(countBefore, countAfter int, before, after time.Duration) bool {
+	if countBefore < chronicMinBefore || before < chronicMinHistory || after <= 0 {
+		return false
+	}
+	return float64(countAfter)/after.Seconds() < chronicRiseFactor*float64(countBefore)/before.Seconds()
 }

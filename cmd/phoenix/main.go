@@ -284,6 +284,7 @@ func runServe(ctx context.Context, cfg config.Config, logger *slog.Logger) error
 	engine, err := investigate.New(investigate.Options{
 		Telemetry:  queries,
 		Signals:    queries,
+		Origins:    queries,
 		Statements: queries,
 		Hosts:      queries,
 		Logs:       queries,

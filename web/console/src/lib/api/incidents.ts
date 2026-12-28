@@ -259,6 +259,8 @@ export interface FirstBadEvent {
 }
 
 export interface ScoreWeights {
+  /** Absent from an investigation stored before failed requests were followed. */
+  fault_origin?: number
   first_anomaly: number
   direct_dependency: number
   temporal_relation: number

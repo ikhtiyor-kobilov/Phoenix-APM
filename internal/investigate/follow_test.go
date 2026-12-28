@@ -55,7 +55,7 @@ func TestAffectedServices_TheFailingOneIsNeverCutOff(t *testing.T) {
 	for i := range maxAnalysedServices + 4 {
 		named = append(named, string(rune('a'+i)))
 	}
-	got := affectedServices([]model.SignalEvent{{Service: "zeta"}}, Request{Services: named})
+	got := affectedServices([]model.SignalEvent{{Service: "zeta"}}, Request{Services: named}, origins{})
 	if len(got) != maxAnalysedServices || got[0] != "zeta" {
 		t.Errorf("analysed %v", got)
 	}
