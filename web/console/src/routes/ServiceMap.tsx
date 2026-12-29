@@ -544,6 +544,14 @@ export function ServiceMap() {
                       </section>
                     )}
 
+                    {/* Inside a node its charts lead the panel: beside the map
+                        both are on screen, and the map keeps its height. */}
+                    {focus && (
+                      <section className="map-side-section">
+                        <RequestCharts compact charts={['load', 'response', 'errors']} />
+                      </section>
+                    )}
+
                     <section className="map-side-section">
                       <AppHealth
                         services={selected ? [selected] : appServices}
@@ -601,9 +609,11 @@ export function ServiceMap() {
 
             {/* A classic APM's strip under the flow map: load, response time and
                 errors over the window, for whatever the map has selected. */}
-            <div className="map-strip">
-              <RequestCharts charts={['load', 'response', 'errors']} />
-            </div>
+            {!focus && (
+              <div className="map-strip">
+                <RequestCharts charts={['load', 'response', 'errors']} />
+              </div>
+            )}
           </>
         )}
       </RequestInsight>

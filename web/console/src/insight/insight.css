@@ -247,9 +247,17 @@
   gap: var(--sp-3);
 }
 
+/* No row of its own: it stands to the right of the first chart's title. */
 .insight-compact-head {
   display: flex;
+  align-items: flex-start;
   justify-content: flex-end;
+  height: 0;
+}
+
+.insight-compact-chart .chart-legend {
+  gap: 2px var(--sp-3);
+  font-size: var(--text-xs);
 }
 
 .insight-compact-chart h4 {

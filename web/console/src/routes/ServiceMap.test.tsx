@@ -346,6 +346,17 @@ describe('the service map page', () => {
     expect(screen.getByTestId('here').textContent).toBe('')
   })
 
+  it("leads the panel with the charts on a node's own map, and keeps them under the whole one", async () => {
+    show('/map?focus=payment')
+    const inPanel = () => document.querySelectorAll('.map-side .insight-compact-chart')
+    await waitFor(() => expect(inPanel()).toHaveLength(3))
+    expect(document.querySelector('.map-strip')).toBeNull()
+    cleanup()
+    show()
+    await waitFor(() => expect(document.querySelectorAll('.map-strip .insight-chart')).toHaveLength(3))
+    expect(inPanel()).toHaveLength(0)
+  })
+
   it("asks for a service's map under its application, and for a database's across all of them", async () => {
     applications = [{ name: 'shop', services: ['checkout', 'payment'] }]
     show('/map?app=shop&focus=payment')
