@@ -761,6 +761,23 @@
   box-shadow: none;
 }
 
+/* The map takes the height the window has left; the height it is given is its
+   least. Not on a narrow screen, where a touch on the map pans it (map.css). */
+@media (min-width: 1101px) {
+  .section-panel:has(> .app-overview),
+  .app-overview,
+  .app-map-panel > .panel-body,
+  .app-map-panel .flowmap {
+    flex: 1 0 auto;
+  }
+
+  .app-map-panel,
+  .app-map-panel > .panel-body {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 1100px) {
   .app-overview,
   .app-lower {
