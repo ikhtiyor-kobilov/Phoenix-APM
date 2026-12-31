@@ -34,6 +34,9 @@ func buildFailedRequestsQuery(db string, f model.SignalFilter) (string, []any) {
 	// A request failed when whoever took it says so. A failed call on its own
 	// may have been retried, or done without.
 	failing.add("(span_kind IN ('server', 'consumer') OR parent_span_id = toFixedString('', 8))")
+	// A refusal is an answer, and a busy site gives them all day: they would
+	// take the places in the sample. The same statuses as causal's.
+	failing.add("NOT (http_status_code BETWEEN 400 AND 499 AND http_status_code NOT IN (408, 429))")
 
 	return wholeRequestsQuery(db, f,
 		fmt.Sprintf("SELECT trace_id FROM %s.spans%s GROUP BY trace_id", db, failing.where()), failing.args)

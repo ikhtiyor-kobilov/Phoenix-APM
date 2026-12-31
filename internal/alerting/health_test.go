@@ -262,9 +262,13 @@ func TestRunner_HealthRuleOverTransactions(t *testing.T) {
 	}
 }
 
-type fakeBackends struct{ backends []model.Backend }
+type fakeBackends struct {
+	backends []model.Backend
+	filters  []model.BackendFilter
+}
 
-func (f *fakeBackends) Backends(context.Context, model.BackendFilter) ([]model.Backend, error) {
+func (f *fakeBackends) Backends(_ context.Context, filter model.BackendFilter) ([]model.Backend, error) {
+	f.filters = append(f.filters, filter)
 	return f.backends, nil
 }
 

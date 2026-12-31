@@ -1635,6 +1635,11 @@ POST without it, which is every POST, stores `manual`.
 `for_seconds` is the window the condition has to hold for: one scrape over a
 bound is a spike, five minutes over it is a problem.
 
+`environment` is the one the rule reads: what the same service does in another
+neither fires it nor keeps its heartbeat quiet. Telemetry that names no
+environment is `production`'s, as it is in the service registry. Empty reads
+every environment as one.
+
 **Health rules** are written the way an operator describes health: critical
 and warning criteria, each a list of up to eight conditions joined by `all` or
 `any`, applied to everything in a scope at once.
@@ -1672,8 +1677,11 @@ and warning criteria, each a list of up to eight conditions joined by `all` or
 
 Each subject becomes up to two alerts, one per level, each with a fixed
 severity — the rule's own `severity` is not used. The warning is quiet while
-the critical holds, so a warning that gets worse reads as the warning resolving
-and the critical firing. A subject that leaves the scope while firing — a
+the critical holds, so a warning that gets worse is the warning ending and the
+critical firing. That end is not announced as a recovery: a channel that hears
+of the new level is sent nothing about the old one, and a channel routed only
+the old one is told which level it is now. With `for_seconds`, the old level
+stands until the new one has held that long. A subject that leaves the scope while firing — a
 transaction nobody calls any more — is resolved. A subject that never fired
 stores no state. A caller scoped to some services must name one of theirs: a
 rule over every service would alert, by name, on services they were never
@@ -2166,7 +2174,7 @@ the usual shape) or `insufficient` (nothing, or nothing above 35), with a
 `reason`. The thresholds are judgments on the 0–100 evidence score, not
 probabilities. A leader at which next to no failed request broke is never
 `conclusive`, whatever it scores. `engine` is the version of the arithmetic
-(`phase20`); `TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and
+(`phase20.1`); `TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and
 top-3 over the recorded failure scenarios (11/11 and 11/11 at this version) and
 fails on a confident wrong answer.
 
@@ -2174,8 +2182,9 @@ The heaviest term of the ranking is `fault_origin`: the share of the window's
 failed and slow requests that broke at a component. Each request is followed
 down its own calls to the service that failed on its own or the dependency that
 did not answer; a dependency that failed one caller while serving the others is
-not blamed for it. `TestAccuracy_TheMainProblemIsTheOneThatWasBroken` breaks a
-simulated company of services in 26 ways and checks the answer against what was
+not blamed for it. A request refused with a 4xx (other than 408 and 429) is not a
+failed one here, although the error counts include it. `TestAccuracy_TheMainProblemIsTheOneThatWasBroken` breaks a
+simulated company of services in 34 ways and checks the answer against what was
 broken (`PHOENIX_ACCURACY_SIZES=120,250,500 make test-integration
 GO_PACKAGES=./internal/investigate` runs the full measurement).
 

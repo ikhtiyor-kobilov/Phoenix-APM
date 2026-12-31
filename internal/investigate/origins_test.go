@@ -105,6 +105,34 @@ func TestInvestigate_AHandfulOfFailuresIsNotCertain(t *testing.T) {
 	if got := ask(func(o *Options) { o.Origins = &fakeOrigins{failed: spans} }); got.Level == CertaintyConclusive {
 		t.Errorf("certain on two requests: %s", got.Reason)
 	}
+	// An hour of refusals: nothing was followed anywhere.
+	if got := ask(func(o *Options) { o.Origins = &fakeOrigins{} }); got.Level == CertaintyConclusive || strings.Contains(got.Reason, "0 of the 0") {
+		t.Errorf("with no failed request it says %s: %s", got.Level, got.Reason)
+	}
+}
+
+// A service that was only slow has no failure of its own, and a caller that ran
+// into its timeout may send no span for the call. The requests still lead there.
+func TestInvestigate_NamesAServiceNoFailureIsRecordedOn(t *testing.T) {
+	store := &fakeStore{topology: checkoutTopology()}
+	origins := &fakeOrigins{}
+	for i := range 12 {
+		trace := fmt.Sprintf("t%02d", i)
+		origins.failed = append(origins.failed,
+			model.RequestSpan{TraceID: trace, SpanID: "1", Service: "checkout", Inbound: true, Failed: true, Start: at(5), Duration: 10 * time.Second},
+			model.RequestSpan{TraceID: trace, SpanID: "3", ParentSpanID: "2", Service: "order", Inbound: true, Start: at(5), Duration: 40 * time.Second})
+		store.events = append(store.events, event(at(5), model.EventError, "checkout", "", trace))
+	}
+	result, err := newEngine(t, store, func(o *Options) { o.Origins = origins }).Investigate(context.Background(), Request{Range: window()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.RootCause == nil || result.RootCause.Component != "order" {
+		t.Fatalf("named %+v, want order", result.RootCause)
+	}
+	if !slices.ContainsFunc(result.Timeline, func(e model.SignalEvent) bool { return e.Service == "order" && e.MessagePhrase != nil }) {
+		t.Error("the timeline does not say why")
+	}
 }
 
 func TestInvestigate_WithoutTheRequestsItStillAnswersAndSaysSo(t *testing.T) {

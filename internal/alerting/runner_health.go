@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/phoenix-io/phoenix/internal/auth"
 	"github.com/phoenix-io/phoenix/internal/model"
 )
 
@@ -50,17 +51,25 @@ type evaluation struct {
 	sample      Sample
 	breach      Breach
 	fingerprint string
+	// movedTo is the level a health subject is at now, when that is what ends
+	// this series: the condition got worse or better, and did not go away.
+	movedTo Severity
 	// sparse marks a fan-out series: one that has never fired and is not
 	// firing now is not worth a row per tick, and is not stored.
 	sparse bool
 }
 
-// healthData is what every health rule in a tick reads, each part fetched at
-// most once and only when some rule needs it.
+// healthData is what the rules of one environment read in a tick: the services,
+// and what only health rules need, each part of it fetched at most once and
+// only when some rule needs it.
 type healthData struct {
-	window    model.TimeRange
-	before    model.TimeRange
-	byService map[string]model.ServiceSummary
+	window model.TimeRange
+	before model.TimeRange
+	// environment is the one everything here is read for, and unset whether
+	// telemetry naming none belongs to it (see unsetBelongsTo).
+	environment string
+	unset       bool
+	byService   map[string]model.ServiceSummary
 
 	servicesBefore map[string]model.RED
 	transactions   []model.BusinessTransaction
@@ -73,21 +82,43 @@ type healthData struct {
 	loaded         map[string]bool
 }
 
-func (r *Runner) newHealthData(byService map[string]model.ServiceSummary, now time.Time) *healthData {
+// unsetBelongsTo reports whether telemetry that names no environment is this
+// one's: the registry, and the rules provisioned from it, file it under the
+// default.
+func unsetBelongsTo(environment string) bool { return environment == auth.DefaultEnvironment }
+
+// readEnvironment reads every service of one environment once, for every rule
+// that names it. A query per rule would make an instance with fifty rules issue
+// fifty identical reads a minute.
+func (r *Runner) readEnvironment(ctx context.Context, environment string, now time.Time) (*healthData, error) {
 	window := model.TimeRange{From: now.Add(-r.opts.Window), To: now}
-	return &healthData{
-		window:    window,
-		before:    model.TimeRange{From: window.From.Add(-healthBeforeWindow), To: window.From},
-		byService: byService,
-		loaded:    map[string]bool{},
+	d := &healthData{
+		window:      window,
+		before:      model.TimeRange{From: window.From.Add(-healthBeforeWindow), To: window.From},
+		environment: environment,
+		unset:       unsetBelongsTo(environment),
+		loaded:      map[string]bool{},
 	}
+	summaries, err := r.opts.Series.Services(ctx, model.ServiceFilter{
+		Range: window, Environment: d.environment, UnsetEnvironment: d.unset,
+	})
+	if err != nil {
+		return nil, err
+	}
+	d.byService = make(map[string]model.ServiceSummary, len(summaries))
+	for _, summary := range summaries {
+		d.byService[summary.Name] = summary
+	}
+	return d, nil
 }
 
 func (r *Runner) healthServicesBefore(ctx context.Context, d *healthData) map[string]model.RED {
 	if !d.loaded["servicesBefore"] {
 		d.loaded["servicesBefore"] = true
 		d.servicesBefore = map[string]model.RED{}
-		summaries, err := r.opts.Series.Services(ctx, model.ServiceFilter{Range: d.before})
+		summaries, err := r.opts.Series.Services(ctx, model.ServiceFilter{
+			Range: d.before, Environment: d.environment, UnsetEnvironment: d.unset,
+		})
 		if err != nil {
 			r.logger.Warn("health rules: the hour before could not be read", "error", err)
 		}
@@ -105,7 +136,8 @@ func (r *Runner) healthTransactions(ctx context.Context, d *healthData) []model.
 			return nil
 		}
 		txs, err := r.opts.Transactions.Transactions(ctx, model.TransactionFilter{
-			Range: d.window, Limit: maxHealthSubjects, Exclude: r.excludedTransactions(ctx, d),
+			Range: d.window, Environment: d.environment, UnsetEnvironment: d.unset,
+			Limit: maxHealthSubjects, Exclude: r.excludedTransactions(ctx, d),
 			Thresholds: r.staticThresholds(ctx, d),
 		})
 		if err != nil {
@@ -116,7 +148,7 @@ func (r *Runner) healthTransactions(ctx context.Context, d *healthData) []model.
 	return d.transactions
 }
 
-// excludedTransactions reads the detection rules once per tick. A failure is
+// excludedTransactions reads the detection rules once per environment. A failure is
 // logged and evaluated through: paging on a health check is a smaller wrong
 // than not paging on checkout.
 func (r *Runner) excludedTransactions(ctx context.Context, d *healthData) []model.TransactionRule {
@@ -134,8 +166,8 @@ func (r *Runner) excludedTransactions(ctx context.Context, d *healthData) []mode
 	return d.txRules
 }
 
-// staticThresholds reads the per-transaction thresholds once per tick; on a
-// failure the transactions are graded against their baselines, and it is
+// staticThresholds reads the per-transaction thresholds once per environment; on
+// a failure the transactions are graded against their baselines, and it is
 // logged.
 func (r *Runner) staticThresholds(ctx context.Context, d *healthData) []model.TransactionThresholds {
 	if !d.loaded["txThresholds"] {
@@ -160,7 +192,8 @@ func (r *Runner) healthTransactionsBefore(ctx context.Context, d *healthData) ma
 			return d.txBefore
 		}
 		txs, err := r.opts.Transactions.Transactions(ctx, model.TransactionFilter{
-			Range: d.before, Limit: maxHealthSubjects, Exclude: r.excludedTransactions(ctx, d),
+			Range: d.before, Environment: d.environment, UnsetEnvironment: d.unset,
+			Limit: maxHealthSubjects, Exclude: r.excludedTransactions(ctx, d),
 		})
 		if err != nil {
 			r.logger.Warn("health rules: the hour before could not be read", "error", err)
@@ -179,7 +212,9 @@ func (r *Runner) healthDatabases(ctx context.Context, d *healthData) []model.Bac
 		if r.opts.Backends == nil {
 			return nil
 		}
-		backends, err := r.opts.Backends.Backends(ctx, model.BackendFilter{Range: d.window, Limit: maxHealthSubjects})
+		backends, err := r.opts.Backends.Backends(ctx, model.BackendFilter{
+			Range: d.window, Environment: d.environment, UnsetEnvironment: d.unset, Limit: maxHealthSubjects,
+		})
 		if err != nil {
 			r.logger.Warn("health rules: databases could not be read", "error", err)
 		}
@@ -199,7 +234,9 @@ func (r *Runner) healthDatabasesBefore(ctx context.Context, d *healthData) map[s
 		if r.opts.Backends == nil {
 			return d.dbBefore
 		}
-		backends, err := r.opts.Backends.Backends(ctx, model.BackendFilter{Range: d.before, Limit: maxHealthSubjects})
+		backends, err := r.opts.Backends.Backends(ctx, model.BackendFilter{
+			Range: d.before, Environment: d.environment, UnsetEnvironment: d.unset, Limit: maxHealthSubjects,
+		})
 		if err != nil {
 			r.logger.Warn("health rules: the hour before could not be read", "error", err)
 		}
@@ -331,13 +368,27 @@ func (r *Runner) healthEvaluations(ctx context.Context, rule Rule, d *healthData
 	seen := map[string]struct{}{}
 	for _, subject := range r.healthSubjects(ctx, rule, d) {
 		verdict := rule.EvaluateHealth(subject)
+		series := func(level Severity) string {
+			return HealthFingerprint(rule.ID, subject.Service, rule.Environment, subject.Operation, level)
+		}
 		for _, level := range levels {
 			levelRule := rule
 			levelRule.Severity = level
-			fingerprint := HealthFingerprint(rule.ID, subject.Service, rule.Environment, subject.Operation, level)
+			fingerprint := series(level)
 			seen[fingerprint] = struct{}{}
-			breach := Breach{Firing: verdict.Level == level,
-				Unmeasured: subject.Now.Calls == 0 || subject.Now.Calls < uint64(rule.Definition.MinCalls)}
+			var movedTo Severity
+			if verdict.Level != "" && verdict.Level != level {
+				movedTo = verdict.Level
+				// The level being left stands until the one being entered is
+				// announced. Ended while that one is still pending, a problem
+				// that then goes away would never be reported as over.
+				entered := rule.Step(states[series(movedTo)], Breach{Firing: true}, now)
+				if states[fingerprint].Phase == PhaseFiring && entered.State.Phase != PhaseFiring {
+					continue
+				}
+			}
+			breach := Breach{Firing: verdict.Level == level, Unmeasured: verdict.Level == "" &&
+				(subject.Now.Calls == 0 || subject.Now.Calls < uint64(rule.Definition.MinCalls))}
 			if breach.Firing {
 				breach.Summary, breach.Phrase, breach.Metric = verdict.Summary, verdict.Phrase, verdict.Metric
 			}
@@ -349,6 +400,7 @@ func (r *Runner) healthEvaluations(ctx context.Context, rule Rule, d *healthData
 				},
 				breach:      breach,
 				fingerprint: fingerprint,
+				movedTo:     movedTo,
 				sparse:      true,
 			})
 		}
@@ -364,13 +416,8 @@ func (r *Runner) healthEvaluations(ctx context.Context, rule Rule, d *healthData
 		if _, ok := seen[fingerprint]; ok {
 			continue
 		}
-		levelRule := rule
-		levelRule.Severity = SeverityWarning
-		if HealthFingerprint(rule.ID, state.Service, state.Environment, state.Operation, SeverityCritical) == fingerprint {
-			levelRule.Severity = SeverityCritical
-		}
 		out = append(out, evaluation{
-			rule: levelRule,
+			rule: rule.At(state),
 			sample: Sample{
 				Service: state.Service, Environment: state.Environment, Operation: state.Operation, At: now,
 			},

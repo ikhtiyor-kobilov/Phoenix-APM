@@ -207,6 +207,15 @@ var outages = []outage{
 	{name: "one service's password expired", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
 		// The database is fine: everybody else who uses it says so.
 		shared := slices.DeleteFunc(slices.Clone(e.databases), func(db string) bool { return len(e.callersOf(db)) < 3 })
+		if len(shared) == 0 {
+			// A small company may have none, and then the others are given one.
+			shared = e.databases[:1]
+			for _, s := range e.layer("domain")[:3] {
+				if !slices.Contains(e.callersOf(shared[0]), s) {
+					e.deps[s] = append(e.deps[s], dep{name: shared[0], kind: depDB})
+				}
+			}
+		}
 		db := e.one(rng, shared, 0.1, 0.9)
 		s := e.one(rng, e.callersOf(db), 0.03, 0.4)
 		return world{backend: func(caller string, d dep, at time.Time, _ *rand.Rand) (time.Duration, *failure, bool) {
@@ -278,6 +287,80 @@ var outages = []outage{
 		s := e.one(rng, e.layer("product"), 0, 0.05)
 		return throwing(s, start, 1, &failure{message: "validation failed", status: 400}), nil
 	}},
+	{name: "refusals all day, nothing wrong", quiet: true, setup: func(e *estate, rng *rand.Rand, _ time.Time) (world, []string) {
+		return refusing(e, rng, world{}), nil
+	}},
+	{name: "database down beside refusals all day", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		db := e.one(rng, e.databases, 0.15, 0.6)
+		return refusing(e, rng, breaking(db, start, time.Millisecond, refused("5432"))), []string{db}
+	}},
+	{name: "bug few meet beside refusals all day", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		s := e.one(rng, e.layer("domain"), 0.04, 0.12)
+		return refusing(e, rng, throwing(s, start, 1, bug(500))), []string{s}
+	}},
+	{name: "third party hangs beside refusals all day", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		x := e.one(rng, e.external, 0.05, 0.6)
+		return refusing(e, rng, breaking(x, start, 30*time.Second, nil)), []string{x}
+	}},
+	{name: "a release sends what the others do not", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		s := e.one(rng, e.layer("domain"), 0.05, 0.3)
+		to := e.deps[s][0].name
+		return refusing(e, rng, world{refuses: func(caller, callee string, at time.Time) *failure {
+			if caller == s && callee == to && !at.Before(start) {
+				return &failure{message: "unknown field", status: 422, unforeseen: true}
+			}
+			return nil
+		}}), []string{s}
+	}},
+	{name: "a release drops a route the others call", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		shared := slices.DeleteFunc(e.layer("core"), func(s string) bool { return len(e.callersOf(s)) < 3 })
+		s := e.one(rng, shared, 0.15, 0.6)
+		return refusing(e, rng, world{refuses: func(_, callee string, at time.Time) *failure {
+			if callee == s && !at.Before(start) {
+				return &failure{message: "no such route", status: 404, unforeseen: true}
+			}
+			return nil
+		}}), []string{s}
+	}},
+	{name: "database slow, timed out calls unreported", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		db := e.one(rng, e.databases, 0.15, 0.6)
+		return world{mute: true, backend: func(_ string, d dep, at time.Time, rng *rand.Rand) (time.Duration, *failure, bool) {
+			return 2500*time.Millisecond + time.Duration(rng.IntN(1500))*time.Millisecond, nil, d.name == db && !at.Before(start)
+		}}, []string{db}
+	}},
+	{name: "service hangs, timed out calls unreported", setup: func(e *estate, rng *rand.Rand, start time.Time) (world, []string) {
+		s := e.one(rng, e.layer("core"), 0.15, 0.6)
+		return world{mute: true, service: func(name string, at time.Time, _ *rand.Rand) (time.Duration, *failure) {
+			if name == s && !at.Before(start) {
+				return 5 * time.Second, nil
+			}
+			return 0, nil
+		}}, []string{s}
+	}},
+}
+
+// refusing is what a public site answers all day: a missing page, an expired
+// session, a form filled in wrong. A few services answer most of it, one of
+// them deep enough that its callers pass the answer on.
+func refusing(e *estate, rng *rand.Rand, w world) world {
+	often := map[string]*failure{
+		e.one(rng, e.layer("product"), 0, 0.1):    {message: "session expired", status: 401},
+		e.one(rng, e.layer("product"), 0, 0.1):    {message: "validation failed", status: 422},
+		e.one(rng, e.layer("domain"), 0.05, 0.25): {message: "no such item", status: 404},
+	}
+	inner := w.service
+	w.service = func(name string, at time.Time, rng *rand.Rand) (time.Duration, *failure) {
+		if inner != nil {
+			if extra, failed := inner(name, at, rng); extra > 0 || failed != nil {
+				return extra, failed
+			}
+		}
+		if f := often[name]; f != nil && rng.IntN(3) == 0 {
+			return 0, f
+		}
+		return 0, nil
+	}
+	return w
 }
 
 // oddErrors is what every estate has: about one request in five hundred fails
@@ -525,6 +608,8 @@ func play(ctx context.Context, client *chstore.Client, v *verdict, env string) e
 		sim.request(rng.IntN(len(e.entries)), at)
 	}
 	v.spans = len(sim.spans)
+	// The collector does this before it stores a span.
+	model.DefaultHTTPErrorRange.Apply(sim.spans)
 	if err := store(ctx, client, sim.spans); err != nil {
 		return err
 	}

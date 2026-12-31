@@ -90,9 +90,52 @@ func TestFollowFailures(t *testing.T) {
 			{id: "3", parent: "2", service: "orders", from: 2, to: 28, failed: true},
 			{id: "4", parent: "3", service: "orders", calls: "orders-db", from: 3, to: 27, failed: true},
 		}, "orders-db"},
+		{"a caller that gave up and never reported the call", []span{
+			{id: "1", service: "shop", from: 0, to: 10400, failed: true, status: 500, exception: "ResourceAccessException"},
+			{id: "3", parent: "2", service: "orders", from: 100, to: 47000},
+			{id: "4", parent: "3", service: "orders", calls: "orders-db", from: 200, to: 46900},
+		}, "orders-db"},
+		{"the same when the one it waited for failed later", []span{
+			{id: "1", service: "shop", from: 0, to: 10400, failed: true, status: 500, exception: "ResourceAccessException"},
+			{id: "3", parent: "2", service: "orders", from: 400, to: 54000, failed: true, status: 500, exception: "CannotCreateTransactionException"},
+			{id: "4", parent: "3", service: "orders", calls: "cache", from: 51000, to: 51300},
+		}, "orders"},
+		{"every caller on the way gave up and none reported it", []span{
+			{id: "1", service: "gateway", from: 0, to: 2002, failed: true, status: 504},
+			{id: "3", parent: "2", service: "shop", from: 1, to: 2005, failed: true, status: 504},
+			{id: "5", parent: "4", service: "orders", from: 3, to: 3010},
+			{id: "6", parent: "5", service: "orders", calls: "orders-db", from: 4, to: 3000},
+		}, "orders-db"},
+		{"work left running by a service that failed at once is not what it waited for", []span{
+			{id: "1", service: "shop", from: 0, to: 1000, failed: true, status: 500, exception: "KeyError"},
+			{id: "3", parent: "2", service: "mailer", from: 990, to: 5000},
+		}, "shop"},
 		{"a refused request is the mistake of whoever sent it", []span{
 			{id: "1", service: "orders", from: 0, to: 30, failed: true},
 			{id: "2", parent: "1", service: "orders", calls: "payments.example", from: 1, to: 20, failed: true, status: 401},
+		}, "orders"},
+		{"also when the one that refused it marks its answer failed", []span{
+			{id: "1", service: "gateway", from: 0, to: 40, failed: true, status: 500},
+			{id: "2", parent: "1", service: "gateway", calls: "orders", from: 1, to: 39, failed: true, status: 500},
+			{id: "3", parent: "2", service: "orders", from: 2, to: 38, failed: true, status: 500},
+			{id: "4", parent: "3", service: "orders", calls: "stock", from: 3, to: 20, failed: true, status: 422},
+			{id: "5", parent: "4", service: "stock", from: 4, to: 19, failed: true, status: 422},
+		}, "orders"},
+		{"a refusal is followed to the failure behind it", []span{
+			{id: "1", service: "gateway", from: 0, to: 40, failed: true, status: 401},
+			{id: "2", parent: "1", service: "gateway", calls: "sessions", from: 1, to: 39, failed: true, status: 500},
+			{id: "3", parent: "2", service: "sessions", from: 2, to: 38, failed: true, status: 500},
+			{id: "4", parent: "3", service: "sessions", calls: "sessions-db", from: 3, to: 37, failed: true, exception: "OperationalError"},
+		}, "sessions-db"},
+		{"a refusal that came after the caller had given up was not the answer", []span{
+			{id: "1", service: "gateway", from: 0, to: 2001, failed: true, status: 504},
+			{id: "2", parent: "1", service: "gateway", calls: "orders", from: 0, to: 2000, failed: true, exception: "TimeoutError"},
+			{id: "3", parent: "2", service: "orders", from: 1, to: 5010, failed: true, status: 404},
+			{id: "4", parent: "3", service: "orders", calls: "orders-db", from: 2, to: 5000},
+		}, "orders-db"},
+		{"the same with the call between them lost", []span{
+			{id: "1", service: "orders", from: 0, to: 30, failed: true, status: 500, exception: "KeyError"},
+			{id: "3", parent: "2", service: "stock", from: 1, to: 20, failed: true, status: 422},
 		}, "orders"},
 		{"being told to slow down is not", []span{
 			{id: "1", service: "orders", from: 0, to: 30, failed: true},
@@ -113,6 +156,20 @@ func TestFollowFailures_AToleratedFailureIsNone(t *testing.T) {
 	found := FollowFailures(requestOf("t",
 		span{id: "1", service: "orders", from: 0, to: 30},
 		span{id: "2", parent: "1", service: "orders", calls: "cache", from: 1, to: 5, failed: true},
+	))
+	if len(found) != 0 {
+		t.Fatalf("found %+v", found)
+	}
+}
+
+// A page that is not there and a form filled in wrong are answers. Phoenix counts
+// them as errors, and nothing broke.
+func TestFollowFailures_ARefusalIsNone(t *testing.T) {
+	found := FollowFailures(requestOf("t",
+		span{id: "1", service: "gateway", from: 0, to: 30, failed: true, status: 404},
+		span{id: "2", parent: "1", service: "gateway", calls: "orders", from: 1, to: 29, failed: true, status: 404},
+		span{id: "3", parent: "2", service: "orders", from: 2, to: 28, failed: true, status: 404},
+		span{id: "4", parent: "3", service: "orders", calls: "orders-db", from: 3, to: 27},
 	))
 	if len(found) != 0 {
 		t.Fatalf("found %+v", found)
@@ -178,6 +235,31 @@ func TestOrigins_ADependencyThatServesTheOthersIsNotBroken(t *testing.T) {
 	in.Outcomes[0].Errors, in.Outcomes[1].Calls, in.Outcomes[1].Errors = 20, 40, 35
 	if got := topOrigin(t, in); got.Component != "main-db" {
 		t.Errorf("a database failing everybody was cleared: blamed %s", got.Component)
+	}
+}
+
+// A service that refuses one caller was sent something wrong. One that refuses
+// everybody has changed what it takes.
+func TestOrigins_ARefusalIsTheCallersUnlessEverybodyIsRefused(t *testing.T) {
+	in := OriginInput{
+		Breaks: breaksAt(20, Break{Entry: "gateway", Component: "cart", RefusedBy: "stock.shop.svc", Failed: true}),
+		Names:  map[string]string{"stock.shop.svc": "stock"},
+		Outcomes: []model.CallOutcome{
+			{Caller: "cart", Component: "stock.shop.svc", Minute: noon, Calls: 20, Errors: 20},
+			{Caller: "orders", Component: "stock.shop.svc", Minute: noon, Calls: 40, Errors: 1},
+		},
+	}
+	if got := topOrigin(t, in); got.Component != "cart" {
+		t.Errorf("blamed %s for what only cart got wrong", got.Component)
+	}
+	in.Outcomes[1].Errors = 40
+	if got := topOrigin(t, in); got.Component != "stock" {
+		t.Errorf("blamed %s, and stock refuses everybody", got.Component)
+	}
+	// Nobody else to compare with: whoever sent it is where to look first.
+	in.Outcomes = in.Outcomes[:1]
+	if got := topOrigin(t, in); got.Component != "cart" {
+		t.Errorf("blamed %s with nobody to compare with", got.Component)
 	}
 }
 

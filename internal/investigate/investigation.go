@@ -32,7 +32,7 @@ import (
 // computed by different arithmetic is a different conclusion and one that
 // cannot say which arithmetic produced it is not auditable. Bump it whenever a
 // weight, a threshold or a rule changes.
-const EngineVersion = "phase20"
+const EngineVersion = "phase20.1"
 
 // Sources an investigation can come from.
 const (

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -82,8 +83,17 @@ type fakeSeries struct {
 	err      error
 }
 
-func (f *fakeSeries) Services(context.Context, model.ServiceFilter) ([]model.ServiceSummary, error) {
-	return f.services, f.err
+// Services answers as the span store does: a summary that names environments is
+// returned only to a read that covers one of them.
+func (f *fakeSeries) Services(_ context.Context, filter model.ServiceFilter) ([]model.ServiceSummary, error) {
+	var out []model.ServiceSummary
+	for _, s := range f.services {
+		if filter.Environment == "" || s.Environments == nil || slices.Contains(s.Environments, filter.Environment) ||
+			filter.UnsetEnvironment && slices.Contains(s.Environments, "") {
+			out = append(out, s)
+		}
+	}
+	return out, f.err
 }
 
 func (f *fakeSeries) RED(context.Context, model.REDFilter) (model.REDSeries, error) {

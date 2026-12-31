@@ -279,18 +279,17 @@ func (r *Runner) Tick(ctx context.Context) error {
 		return err
 	}
 
-	// One query for every service, reused by every rule that names one. A
-	// query per rule would make an instance with fifty rules issue fifty
-	// identical reads a minute.
-	summaries, err := r.opts.Series.Services(ctx, model.ServiceFilter{
-		Range: model.TimeRange{From: now.Add(-r.opts.Window), To: now},
-	})
-	if err != nil {
-		return err
-	}
-	byService := make(map[string]model.ServiceSummary, len(summaries))
-	for _, summary := range summaries {
-		byService[summary.Name] = summary
+	// A service runs in several environments under one name, and a rule is
+	// about one of them: staging's telemetry must neither fire production's
+	// rule nor pass for production being alive.
+	environments := make(map[string]*healthData, 1)
+	for _, rule := range rules {
+		if _, ok := environments[rule.Environment]; ok {
+			continue
+		}
+		if environments[rule.Environment], err = r.readEnvironment(ctx, rule.Environment, now); err != nil {
+			return err
+		}
 	}
 
 	// Every deviation rule's history in one read per environment, once per
@@ -305,13 +304,13 @@ func (r *Runner) Tick(ctx context.Context) error {
 	// A health rule is many series — one per subject in its scope and level —
 	// and every other kind is one.
 	var evaluations []evaluation
-	health := r.newHealthData(byService, now)
 	for _, rule := range rules {
+		telemetry := environments[rule.Environment]
 		if rule.Kind == KindHealth {
-			evaluations = append(evaluations, r.healthEvaluations(ctx, rule, health, states, now)...)
+			evaluations = append(evaluations, r.healthEvaluations(ctx, rule, telemetry, states, now)...)
 			continue
 		}
-		sample := r.sample(ctx, rule, byService, sightings, now)
+		sample := r.sample(ctx, rule, telemetry.byService, sightings, now)
 		switch rule.Kind {
 		case KindLogMatch:
 			sample = r.logSample(ctx, rule, now)
@@ -338,6 +337,7 @@ func (r *Runner) Tick(ctx context.Context) error {
 		unmeasured []Alert
 		escalating []Alert
 		reminding  []Alert
+		moved      = map[Severity][]Alert{}
 	)
 	for _, ev := range evaluations {
 		rule, sample, breach, fingerprint := ev.rule, ev.sample, ev.breach, ev.fingerprint
@@ -404,7 +404,9 @@ func (r *Runner) Tick(ctx context.Context) error {
 		case NotifyFiring:
 			firing = append(firing, alert)
 		case NotifyResolved:
-			if alert.Unmeasured = breach.Unmeasured; alert.Unmeasured {
+			if alert.MovedTo = ev.movedTo; alert.MovedTo != "" {
+				moved[alert.MovedTo] = append(moved[alert.MovedTo], alert)
+			} else if alert.Unmeasured = breach.Unmeasured; alert.Unmeasured {
 				unmeasured = append(unmeasured, alert)
 			} else {
 				resolved = append(resolved, alert)
@@ -420,6 +422,8 @@ func (r *Runner) Tick(ctx context.Context) error {
 	r.deliver(ctx, resolved, NotifyResolved, now)
 	// Apart from the recoveries, so no message calls one of these recovered.
 	r.deliver(ctx, unmeasured, NotifyResolved, now)
+	r.deliver(ctx, moved[SeverityCritical], NotifyResolved, now)
+	r.deliver(ctx, moved[SeverityWarning], NotifyResolved, now)
 	r.deliver(ctx, escalating, NotifyEscalation, now)
 	r.deliver(ctx, reminding, NotifyReminder, now)
 	return nil
@@ -766,6 +770,9 @@ func (r *Runner) deliver(ctx context.Context, alerts []Alert, notification Notif
 	for _, group := range GroupAlerts(alerts) {
 		targets := r.targets(group, byID, notification, policies)
 		if len(targets) == 0 {
+			if group.Alerts[0].MovedTo != "" {
+				continue // everybody concerned was told of the level it moved to
+			}
 			// A rule with no channel is a rule that fires into nothing. It is
 			// worth saying out loud, because the state is stored and the
 			// console will show it firing while nobody was told.
@@ -790,20 +797,17 @@ func (r *Runner) targets(group Group, byID map[int64]notify.Channel, notificatio
 	targets := make([]notify.Channel, 0, 4)
 
 	for _, alert := range group.Alerts {
-		ids := alert.Rule.ChannelIDs
-		if notification == NotifyEscalation && len(alert.Rule.EscalationChannelIDs) > 0 {
-			ids = alert.Rule.EscalationChannelIDs
-		} else {
-			// Policies route the firing and the resolution, so whoever was
-			// paged hears the all-clear; escalation stays the rule's own.
-			for _, policy := range policies {
-				if policy.Matches(alert) {
-					ids = append(slices.Clone(ids), policy.ChannelIDs...)
-				}
-			}
+		// A channel that hears of the level the alert moved to needs nothing
+		// about the one it left, and an on-call service must not be sent it:
+		// both levels are one incident there, which the end would close.
+		var told []int64
+		if alert.MovedTo != "" {
+			next := alert
+			next.Rule.Severity = alert.MovedTo
+			told = channelIDs(next, notification, policies)
 		}
-		for _, id := range ids {
-			if _, ok := seen[id]; ok {
+		for _, id := range channelIDs(alert, notification, policies) {
+			if _, ok := seen[id]; ok || slices.Contains(told, id) {
 				continue
 			}
 			channel, ok := byID[id]
@@ -815,6 +819,22 @@ func (r *Runner) targets(group Group, byID map[int64]notify.Channel, notificatio
 		}
 	}
 	return targets
+}
+
+// channelIDs are the channels one alert's notification is routed to.
+func channelIDs(alert Alert, notification Notification, policies []Policy) []int64 {
+	ids := alert.Rule.ChannelIDs
+	if notification == NotifyEscalation && len(alert.Rule.EscalationChannelIDs) > 0 {
+		return alert.Rule.EscalationChannelIDs
+	}
+	// Policies route the firing and the resolution, so whoever was paged hears
+	// the all-clear; escalation stays the rule's own.
+	for _, policy := range policies {
+		if policy.Matches(alert) {
+			ids = append(slices.Clone(ids), policy.ChannelIDs...)
+		}
+	}
+	return ids
 }
 
 func (r *Runner) consoleURL(ctx context.Context) string {

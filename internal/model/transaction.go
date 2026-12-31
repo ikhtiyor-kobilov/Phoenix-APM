@@ -402,6 +402,8 @@ type BackendDetail struct {
 type BackendFilter struct {
 	Range       TimeRange
 	Environment string
+	// UnsetEnvironment is ServiceFilter's.
+	UnsetEnvironment bool
 	// Name selects one backend for the detail read.
 	Name  string
 	Limit int

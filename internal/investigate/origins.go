@@ -74,8 +74,11 @@ func (e *Engine) followFailures(ctx context.Context, req Request, filter model.S
 	// The calls these requests were stopped by, commonest first.
 	counts := map[string]int{}
 	for _, b := range breaks {
-		if b.Caller != "" {
+		switch {
+		case b.Caller != "":
 			counts[b.Component]++
+		case b.RefusedBy != "":
+			counts[b.RefusedBy]++
 		}
 	}
 	questioned := make([]string, 0, len(counts))
@@ -269,6 +272,30 @@ func (e *Engine) ofTheIncident(ctx context.Context, filter model.SignalFilter, t
 	return kept, beside
 }
 
+// unseen is an event for each place requests broke at that no failure is
+// recorded on. A service that was only slow has none of its own, and a caller
+// that ran into its timeout may have sent no span for the call: without one the
+// component most of them lead to would not even be a candidate.
+func (o origins) unseen(events []model.SignalEvent, environment string) []model.SignalEvent {
+	named := make(map[string]bool, len(events))
+	for i := range events {
+		named[events[i].Component()] = true
+	}
+	var out []model.SignalEvent
+	for _, origin := range causal.Significant(o.ranked) {
+		if named[origin.Component] {
+			continue
+		}
+		out = append(out, model.SignalEvent{
+			Timestamp: origin.FirstSeen.UTC(), Type: model.EventTimeout, Severity: model.SeverityHigh,
+			TraceID: origin.Traces[0], Service: origin.Component, Environment: environment,
+			Message:       fmt.Sprintf("%d requests failed or came late waiting for %s", origin.Requests, origin.Component),
+			MessagePhrase: model.Say("say.event.waited", "count", origin.Requests, "component", origin.Component),
+		}.DeriveID())
+	}
+	return out
+}
+
 // temper keeps a high score from passing for a certain answer when next to no
 // request broke at the component it belongs to. Something always scores best,
 // also in an hour in which nothing is wrong.
@@ -277,6 +304,10 @@ func (o origins) temper(c Certainty, candidates []model.RootCauseCandidate) Cert
 		return c
 	}
 	top := candidates[0].Component
+	if o.requests == 0 {
+		return Certainty{CertaintyAmbiguous, fmt.Sprintf("%s leads, but no request broke or was slow, so nothing shows that a problem started there", top),
+			model.Say("say.certainty.noRequests", "component", top)}
+	}
 	if n := o.startedAt(top); n < certainRequests || float64(n) < certainShare*float64(o.requests) {
 		return Certainty{CertaintyAmbiguous, fmt.Sprintf("%s leads, but only %d of the %d failed or slow requests broke there", top, n, o.requests),
 			model.Say("say.certainty.fewRequests", "component", top, "count", n, "total", o.requests)}

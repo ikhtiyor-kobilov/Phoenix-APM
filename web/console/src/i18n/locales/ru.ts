@@ -274,6 +274,8 @@ export const ru: Catalog = {
   'whatsnew.bell.other': 'Что нового: {count} непрочитанного обновления',
   'whatsnew.entry.releaseCode.title': 'Код рядом с ошибкой говорит, из какого он релиза',
   'whatsnew.entry.releaseCode.body': 'Строки вокруг ошибки теперь можно читать из релиза, где она произошла: укажите место версии в ref внутри PHOENIX_SOURCE_MAP. Иначе страница скажет, что код с этим релизом не сверен.',
+  'whatsnew.entry.alertEnvironment.title': 'Оповещения различают окружения и уровни',
+  'whatsnew.entry.alertEnvironment.body': 'Правило теперь читает только своё окружение: staging больше не вызывает оповещение production и не скрывает, что production замолчал. Оповещение о здоровье показано в списке с настоящим уровнем, а переход между предупреждением и критичным больше не объявляется как возврат к норме.',
   'whatsnew.entry.hundredApps.title': 'В списке приложений помещается и сотня',
   'whatsnew.entry.hundredApps.body': 'Карточки стали компактнее: на экране помещается примерно втрое больше. Список можно отфильтровать по статусу или открытым инцидентам и отсортировать по нагрузке, ошибкам, инцидентам, названию или последнему деплою. Каждое приложение теперь оценивается по своим транзакциям, поэтому замедлившееся приложение с малым трафиком больше не числится в норме.',
   'whatsnew.entry.stoppedServices.title': 'В списке приложений только то, что работает',
@@ -1366,6 +1368,7 @@ export const ru: Catalog = {
   'notify.resolved.errors': 'число ошибок вернулось в норму',
   'notify.resolved.traffic': 'трафик вернулся в норму',
   'notify.resolved.latency': 'время ответа вернулось в норму',
+  'notify.resolved.level': 'уровень теперь: {level}',
   'notify.resolved.other': 'всё в норме',
   'notify.measure.error_rate': 'С ошибкой завершилось {value} запросов.',
   'notify.measure.error_rate.counted': 'Запросов с ошибкой: {failed} из {calls} ({value}).',
@@ -3675,6 +3678,7 @@ export const ru: Catalog = {
   'say.certainty.alone': 'Единственный кандидат — {component}, {score} баллов. Это ещё не однозначный ответ.',
   'say.certainty.clear': '{component} набирает {score} и опережает следующего кандидата больше чем на {lead} баллов.',
   'say.certainty.fewRequests': 'Впереди {component}, но там сломались только {count} из {total} запросов, которые упали или тормозили.',
+  'say.certainty.noRequests': 'Впереди {component}, но ни один запрос не сломался и не тормозил, поэтому ничто не говорит, что проблема началась там.',
 
   'say.firstBad.failure': 'Началось в {at}: {subject} — {event}. Раньше в этом инциденте не сломалось ничего, от чего бы это зависело.',
   'say.firstBad.anomaly': 'Началось в {at}: {subject} — {event}. Это самая ранняя аномалия уровня «{severity}» и выше, и ничто более раннее не является её зависимостью.',
@@ -3875,6 +3879,7 @@ export const ru: Catalog = {
 
   'say.evidence.event': '{at}: {subject} — {event}',
   'say.evidence.newLog': '{service} начал писать строку лога, которой не было за последние {lookback}: впервые в {at}, {count} {count|раз|раза|раз} — «{line}»',
+  'say.event.waited': 'Запросов, которые упали или опоздали, ожидая {component}: {count}',
 
   'say.hotspot.instance': 'Узел {name} сервиса {service} выделяется: {details}.',
   'say.hotspot.instance.slow': 'p95 {p95} против {peer} на {peers} {peers|соседнем узле|соседних узлах|соседних узлах} ({ratio})',

@@ -25,6 +25,9 @@ type Alert struct {
 	Runbook string
 	// Unmeasured is set on a recovery no measurement confirms (see Breach).
 	Unmeasured bool
+	// MovedTo is set on the end of a health rule's level that is no recovery:
+	// the level the subject is at now.
+	MovedTo Severity
 	// Evidence is what is wrong and why, read when the message is written.
 	Evidence Evidence
 }

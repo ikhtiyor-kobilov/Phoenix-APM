@@ -40,10 +40,11 @@ Sizning qaroringiz kerak:
 Keyingi ishlar:
 
 - [ ] O5 (P2) 24 soatlik yuklama va ikki API replika (alohida host kerak)
-- [ ] O6 (P2) RCA aniqligini haqiqiy incidentlarda o'lchash
+- [ ] O6 (P2) RCA aniqligini haqiqiy incidentlarda o'lchash. Boshlandi (2026-12-31): `bugshop-java`ning
+  8 ta haqiqiy oynasida javoblar qo'lda hisoblangan sababga mos. Production incidentlarida hali o'lchanmagan
 - [ ] O7 (P2) Image'larni digest bilan qotirish, SBOM
 - [ ] O8 (P3) eBPF orqali tarmoq kuzatuvi
-- [ ] O9 (P3) Haqiqiy nosozlik kiritib precision/recall o'lchash
+- [x] O9 (P3) Nosozlik kiritib aniqlikni o'lchash: simulyatsiyada 34 tur (`accuracy_integration_test.go`), CI'da ishlaydi
 - [ ] O10 (P3) Sertifikat muddatiga alert
 - [ ] O11 (P3) O'qilmaydigan `slo_events_*` jadvallari
 

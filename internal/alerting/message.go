@@ -83,7 +83,9 @@ func Render(group Group, notification Notification, opts RenderOptions) notify.M
 
 	var b blocks
 	unmeasured := resolved && group.Alerts[0].Unmeasured
-	if unmeasured {
+	if movedTo := group.Alerts[0].MovedTo; resolved && movedTo != "" {
+		message.Title = icon(movedTo, false) + " " + s.title(group, resolved)
+	} else if unmeasured {
 		message.Title = icon(SeverityWarning, false) + " " + s.title(group, resolved)
 		b.add(s.t("notify.unmeasured"))
 	} else if resolved {
@@ -893,6 +895,8 @@ func (s say) headline(alert Alert, resolved bool) string {
 	}
 	if resolved {
 		switch {
+		case alert.MovedTo != "":
+			return s.t("notify.resolved.level", "level", s.t("notify.prefix."+string(alert.MovedTo)))
 		case alert.Unmeasured:
 			return s.t("notify.resolved.unmeasured")
 		case rule.Kind == KindHeartbeat:

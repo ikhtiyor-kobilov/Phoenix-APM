@@ -173,7 +173,7 @@ func countsFrom(values []float64) []uint64 {
 func buildTransactionsQuery(db string, f model.TransactionFilter) (string, []any) {
 	p := &predicates{}
 	p.add("ts >= ? AND ts < ?", f.Range.From, f.Range.To)
-	p.addIf(f.Environment != "", "deployment_env = ?", f.Environment)
+	p.addEnvironment(f.Environment, f.UnsetEnvironment)
 	// The entry point is what a transaction is named by, so the scope is on the
 	// root service. A trace that merely passes through a service the caller may
 	// see is not theirs to list: its name would be the name of a service they
@@ -273,7 +273,7 @@ func (q *Queries) transactionBaselines(ctx context.Context, f model.TransactionF
 func buildTransactionBaselinesQuery(db string, f model.TransactionFilter) (string, []any) {
 	p := &predicates{}
 	p.add("ts >= ? AND ts < ?", f.Range.From.Add(-transactionBaselineWindow), f.Range.From)
-	p.addIf(f.Environment != "", "deployment_env = ?", f.Environment)
+	p.addEnvironment(f.Environment, f.UnsetEnvironment)
 	p.addIf(f.Service != "", "service = ?", f.Service)
 	p.addIf(f.Name != "", "name = ?", f.Name)
 	p.addScope("service", f.AllowedServices)
@@ -381,7 +381,7 @@ func buildTransactionPathsQuery(db string, f model.TransactionFilter, of []model
 
 	inner := &predicates{}
 	inner.add("start_ts >= ? AND start_ts < ?", f.Range.From, f.Range.To)
-	inner.addIf(f.Environment != "", "deployment_env = ?", f.Environment)
+	inner.addEnvironment(f.Environment, f.UnsetEnvironment)
 
 	outer := &predicates{}
 	// Traces whose root span never arrived have no name and no owner; they are

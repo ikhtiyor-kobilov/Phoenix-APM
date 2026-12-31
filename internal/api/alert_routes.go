@@ -208,7 +208,7 @@ func (s *Server) handleListAlerts(w http.ResponseWriter, r *http.Request) error 
 		if !serviceVisible(allowed, state.Service) {
 			continue
 		}
-		rule := byID[state.RuleID]
+		rule := byID[state.RuleID].At(state)
 		response := alertResponse{
 			Fingerprint: state.Fingerprint, RuleID: state.RuleID, Rule: rule.Name,
 			Severity: string(rule.Severity), Service: state.Service, Environment: state.Environment,

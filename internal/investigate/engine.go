@@ -382,6 +382,7 @@ func (e *Engine) Investigate(ctx context.Context, req Request) (Investigation, e
 	// earliest of them would otherwise be the "first bad event".
 	events, chronic := e.separateChronic(req, events, full, &result)
 	events, beside := e.ofTheIncident(ctx, filter, topology, broke, events, chronic)
+	events = append(events, broke.unseen(events, req.Environment)...)
 	topology = withObservedCalls(topology, events)
 
 	// 3. The services worth analysing: the ones that actually failed, not the

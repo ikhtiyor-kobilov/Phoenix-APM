@@ -190,6 +190,8 @@ func (e *estate) layer(prefix string) []string {
 type failure struct {
 	kind, message, frame string
 	status               uint16
+	// unforeseen is a refusal the caller has no answer for, and fails over.
+	unforeseen bool
 }
 
 // world is what is wrong, and where. Every hook answers for one call at one
@@ -208,8 +210,12 @@ type world struct {
 	retries map[string]int
 	// skew is how far a service's clock is off.
 	skew map[string]time.Duration
+	// refuses is one service telling another that its request was wrong.
+	refuses func(caller, callee string, at time.Time) *failure
 	// noContext are services that do not pass their trace on.
 	noContext map[string]bool
+	// mute is an SDK that sends no span for a call that timed out.
+	mute bool
 }
 
 type simulation struct {
@@ -311,7 +317,7 @@ func (s *simulation) serve(name string, calls, below []dep, trace model.TraceID,
 				if bad.status == 504 {
 					failed.status = 504
 				}
-				if bad.status >= 400 && bad.status < 500 {
+				if bad.status >= 400 && bad.status < 500 && !bad.unforeseen {
 					failed.status = bad.status
 				}
 				if !together {
@@ -370,15 +376,27 @@ func (s *simulation) call(from string, d dep, below []dep, trace model.TraceID, 
 				calls = below
 			}
 			var bad *failure
-			took, bad = s.serve(d.name, calls, nil, innerTrace, innerParent, at.Add(500*time.Microsecond))
+			if s.world.refuses != nil {
+				bad = s.world.refuses(from, d.name, at)
+			}
+			if bad != nil {
+				took = s.about(time.Millisecond)
+				s.emit(model.Span{Timestamp: at.Add(500 * time.Microsecond), TraceID: innerTrace, SpanID: s.spanID(), ParentSpanID: innerParent,
+					ServiceName: d.name, Name: "POST", Kind: model.KindServer, HTTPMethod: "POST", HTTPStatusCode: bad.status, DurationNS: uint64(took)}, nil)
+			} else {
+				took, bad = s.serve(d.name, calls, nil, innerTrace, innerParent, at.Add(500*time.Microsecond))
+			}
 			took += time.Millisecond
 			switch {
 			case took > callTimeout:
+				if s.world.mute {
+					return callTimeout, &failure{status: 504}
+				}
 				took = callTimeout
 				failed = &failure{kind: "TimeoutError", message: "timeout of 2000ms exceeded", status: 504}
 			case bad != nil:
 				span.HTTPStatusCode = bad.status
-				failed = &failure{message: fmt.Sprintf("Request failed with status code %d", bad.status), status: bad.status}
+				failed = &failure{message: fmt.Sprintf("Request failed with status code %d", bad.status), status: bad.status, unforeseen: bad.unforeseen}
 			default:
 				span.HTTPStatusCode = 200
 			}

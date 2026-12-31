@@ -71,9 +71,13 @@ func shapeExpr(column string) string { return fmt.Sprintf(statementShapeFormat, 
 // backends at all, which is a question about who reports for themselves — so
 // the service names are read too, and anything that reports is not a backend.
 func (q *Queries) Backends(ctx context.Context, f model.BackendFilter) ([]model.Backend, error) {
-	services, err := q.serviceNames(ctx, model.TopologyFilter{
-		Range: f.Range, Environment: f.Environment,
-	})
+	reported := model.TopologyFilter{Range: f.Range, Environment: f.Environment}
+	if f.UnsetEnvironment {
+		// Who reports for itself, and what a backend runs, are read wider: a
+		// topology has no such option, and both only describe the names.
+		reported.Environment = ""
+	}
+	services, err := q.serviceNames(ctx, reported)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +97,7 @@ func (q *Queries) Backends(ctx context.Context, f model.BackendFilter) ([]model.
 		attachPreviousBackends(backends, was)
 	}
 
-	facets, err := q.Facets(ctx, model.TopologyFilter{Range: f.Range, Environment: f.Environment})
+	facets, err := q.Facets(ctx, reported)
 	if err != nil {
 		return nil, err
 	}
@@ -143,7 +147,7 @@ func (q *Queries) backends(ctx context.Context, f model.BackendFilter, window mo
 func buildBackendsQuery(db string, f model.BackendFilter) (string, []any) {
 	p := &predicates{}
 	p.add("ts >= ? AND ts < ?", f.Range.From, f.Range.To)
-	p.addIf(f.Environment != "", "deployment_env = ?", f.Environment)
+	p.addEnvironment(f.Environment, f.UnsetEnvironment)
 	p.addIf(f.Name != "", "server_service = ?", f.Name)
 	// The scope is on the caller, not on the backend: a database has no team,
 	// and what a scoped caller may see of it is the traffic their own services

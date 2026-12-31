@@ -55,6 +55,9 @@ type Break struct {
 	// Caller is the service that called it, empty when Component is a service
 	// that failed on its own.
 	Caller string
+	// RefusedBy is who told Component that its request was wrong, as the span
+	// named it, when that is what Component failed over.
+	RefusedBy string
 	// Failed is false when the dependency was slow rather than failing.
 	Failed bool
 	At     time.Time
@@ -136,7 +139,8 @@ func newRequest(spans []model.RequestSpan) *request {
 }
 
 // breaks follows every failure nothing above it failed because of: normally
-// one, and one more for each part of the request that failed on its own.
+// one, and one more for each part of the request that failed on its own. A
+// request that was refused, with no failure behind the refusal, broke nowhere.
 func (r *request) breaks() []Break {
 	var tops, cutOff []int
 	for i, s := range r.spans {
@@ -159,11 +163,11 @@ func (r *request) breaks() []Break {
 		s := r.spans[i]
 		walk := &walk{request: r, seen: map[int]bool{}, services: map[string]bool{}}
 		found := Break{TraceID: s.TraceID, Entry: s.Service, At: s.Start.Add(s.Duration)}
-		if s.Outbound {
-			found.Component, found.Caller, found.Failed = walk.call(i)
-		} else {
-			found.Component, found.Caller, found.Failed = walk.service(i)
+		found.Component, found.Caller, found.Failed = walk.resume(i)
+		if walk.refused {
+			continue
 		}
+		found.RefusedBy = walk.refusedBy
 		found.Services = walk.passed()
 		out = append(out, found)
 	}
@@ -206,6 +210,25 @@ func (r *request) lost(under int) (int, bool) {
 		}
 	}
 	return best, best >= 0
+}
+
+// unreported finds the service one was waiting for through a call nobody
+// reported, and for how long: the Java agent sends no span for a call that ran
+// into its timeout. The outermost has the longest wait, and the walk goes on
+// from there.
+func (r *request) unreported(under int, budget time.Duration) (below int, waited time.Duration, ok bool) {
+	own := r.spans[under]
+	until := own.Start.Add(budget)
+	for i, s := range r.spans {
+		if !s.Inbound || s.Service == own.Service || !r.orphan(i) || s.Start.Before(own.Start) {
+			continue
+		}
+		wait := min(until.Sub(s.Start), s.Duration)
+		if wait > waited && float64(wait) >= waitShare*float64(budget) {
+			below, waited, ok = i, wait, true
+		}
+	}
+	return below, waited, ok
 }
 
 // explainedAbove reports whether the call this span answers failed too, in
@@ -252,6 +275,11 @@ type walk struct {
 	*request
 	seen     map[int]bool
 	services map[string]bool
+	// refused is set while what the walk ended at is not a failure but an
+	// answer: the request was wrong, and the service said so. refusedBy is that
+	// service, once the one that asked has failed over it.
+	refused   bool
+	refusedBy string
 }
 
 func (w *walk) passed() []string {
@@ -292,12 +320,29 @@ func (w *walk) service(i int) (component, caller string, failed bool) {
 			last = c
 		}
 	}
-	if last >= 0 {
-		return w.call(last)
+	wrong := own.Inbound && refusedRequest(own.HTTPStatus)
+	below, lost := w.lost(i)
+	if last >= 0 || (lost && !w.seen[below]) {
+		by := ""
+		if last >= 0 {
+			by = w.spans[last].Component
+			component, caller, failed = w.call(last)
+		} else {
+			component, caller, failed = w.resume(below)
+		}
+		if !w.refused || wrong {
+			return component, caller, failed
+		}
+		// It sent the request that was refused, and failed over it.
+		w.refused, w.refusedBy = false, by
+		return own.Service, "", true
 	}
-	if below, ok := w.lost(i); ok && !w.seen[below] {
-		return w.resume(below)
+	// It has to have been working still: what was answered in time did not
+	// stop anybody.
+	if below, waited, ok := w.unreported(i, own.Duration); ok && !wrong && ended(w.spans[below]).After(ended(own)) {
+		return w.waiting(below, waited)
 	}
+	w.refused = wrong
 	return own.Service, "", true
 }
 
@@ -328,10 +373,11 @@ func (w *walk) call(i int) (component, caller string, failed bool) {
 	w.services[c.Service] = true
 	kid, answered := w.answer(i)
 	switch {
-	case answered && w.spans[kid].Failed:
+	case answered && w.spans[kid].Failed && !w.tooLate(kid, c):
 		return w.service(kid)
 	case refusedRequest(c.HTTPStatus):
 		// It was answered, and the answer was that the request was wrong.
+		w.refused = true
 		return c.Service, "", true
 	case answered && float64(w.spans[kid].Duration) >= stillWorking*float64(c.Duration):
 		return w.waiting(kid, c.Duration)
@@ -343,6 +389,13 @@ func (w *walk) call(i int) (component, caller string, failed bool) {
 		return w.resume(below)
 	}
 	return c.Component, c.Service, true
+}
+
+// tooLate reports whether a refusal took longer than the caller waited for it.
+// What stopped the caller is then the wait.
+func (w *walk) tooLate(kid int, call model.RequestSpan) bool {
+	s := w.spans[kid]
+	return refusedRequest(s.HTTPStatus) && !refusedRequest(call.HTTPStatus) && s.Duration > call.Duration
 }
 
 // waiting follows a caller that gave up into the service it was waiting for:
@@ -375,11 +428,14 @@ func (w *walk) waiting(i int, budget time.Duration) (component, caller string, f
 		}
 	}
 	if float64(spent[most]) < waitShare*float64(budget) {
+		if below, waited, ok := w.unreported(i, budget); ok && !w.seen[below] {
+			return w.waiting(below, waited)
+		}
 		return own.Service, "", true
 	}
 	slow := w.spans[longest[most]]
 	if kid, ok := w.answer(longest[most]); ok {
-		if w.spans[kid].Failed {
+		if w.spans[kid].Failed && !refusedRequest(w.spans[kid].HTTPStatus) {
 			return w.service(kid)
 		}
 		return w.waiting(kid, min(slow.Duration, budget))
@@ -466,8 +522,17 @@ func Origins(in OriginInput) []Origin {
 	}
 	blamed := make([]Break, len(in.Breaks))
 	for i, b := range in.Breaks {
-		if b.Caller != "" && b.Failed && onlyThisCaller(b, in) {
-			b.Component, b.Caller = b.Caller, ""
+		if b.Caller != "" && b.Failed {
+			if _, likely := otherCallers(b.Caller, b.Component, in); likely < chance {
+				b.Component, b.Caller = b.Caller, ""
+			}
+		}
+		if b.RefusedBy != "" && (in.Visible == nil || in.Visible(own(b.RefusedBy))) {
+			// One that refuses everybody has changed what it takes: a route
+			// that is gone, a key it no longer knows.
+			if errors, likely := otherCallers(b.Component, b.RefusedBy, in); errors >= originMinRequests && likely >= chance {
+				b.Component = b.RefusedBy
+			}
 		}
 		b.Component = own(b.Component)
 		blamed[i] = b
@@ -559,15 +624,17 @@ func Significant(origins []Origin) []Origin {
 	return out
 }
 
-// onlyThisCaller reports whether a dependency that failed one caller was, in
-// the same minutes, serving the others: an expired password, a wrong address,
-// a network rule. The dependency is then not what is broken.
-func onlyThisCaller(b Break, in OriginInput) bool {
+// otherCallers is how often a dependency that failed one caller failed the
+// others in the same minutes, and how likely it would be to fail them that
+// rarely if it treated them alike. Next to impossible means it was serving
+// them: an expired password, a wrong address, a network rule. The dependency is
+// then not what is broken.
+func otherCallers(caller, component string, in OriginInput) (failed, likely float64) {
 	// From its first failure to its last, quiet minutes included: only the
 	// minutes with a failure in them would make its rate look higher than it is.
 	var from, to time.Time
 	for _, o := range in.Outcomes {
-		if o.Caller != b.Caller || o.Component != b.Component || o.Errors == 0 {
+		if o.Caller != caller || o.Component != component || o.Errors == 0 {
 			continue
 		}
 		if from.IsZero() || o.Minute.Before(from) {
@@ -579,19 +646,19 @@ func onlyThisCaller(b Break, in OriginInput) bool {
 	}
 	var calls, errors, otherCalls, otherErrors float64
 	for _, o := range in.Outcomes {
-		if o.Component != b.Component || from.IsZero() || o.Minute.Before(from) || o.Minute.After(to) {
+		if o.Component != component || from.IsZero() || o.Minute.Before(from) || o.Minute.After(to) {
 			continue
 		}
-		if o.Caller == b.Caller {
+		if o.Caller == caller {
 			calls, errors = calls+float64(o.Calls), errors+float64(o.Errors)
 		} else {
 			otherCalls, otherErrors = otherCalls+float64(o.Calls), otherErrors+float64(o.Errors)
 		}
 	}
 	if calls == 0 {
-		return false
+		return 0, 1
 	}
-	return atMost(otherErrors, otherCalls*errors/calls) < chance
+	return otherErrors, atMost(otherErrors, otherCalls*errors/calls)
 }
 
 // atMost is how likely it is to see no more than n failures where this many

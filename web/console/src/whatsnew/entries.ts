@@ -32,6 +32,7 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  { id: 32, slug: 'alertEnvironment', date: '2026-12-31', kind: 'fix', requires: 'alerts:read', link: '/alerts' },
   { id: 31, slug: 'hundredApps', date: '2026-12-29', kind: 'feature', link: '/applications' },
   { id: 30, slug: 'stoppedServices', date: '2026-12-28', kind: 'feature', link: '/applications' },
   { id: 29, slug: 'whereItBroke', date: '2026-12-28', kind: 'feature', link: '/map' },

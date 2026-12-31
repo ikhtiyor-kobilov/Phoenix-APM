@@ -264,6 +264,8 @@ export const en: Catalog = {
   'whatsnew.bell.other': 'What’s new: {count} unread updates',
   'whatsnew.entry.releaseCode.title': 'The code beside an error says which release it is from',
   'whatsnew.entry.releaseCode.body': 'The lines shown around a failure can now be read at the release that failed: put the version placeholder in the ref of PHOENIX_SOURCE_MAP. Otherwise the page says the code was not checked against that release.',
+  'whatsnew.entry.alertEnvironment.title': 'Alerts tell environments and levels apart',
+  'whatsnew.entry.alertEnvironment.body': 'A rule now reads only its own environment: staging no longer sets off a production alert, and no longer hides that production went silent. A health alert is listed with its real level, and one that moves between warning and critical is no longer announced as back to normal.',
   'whatsnew.entry.hundredApps.title': 'The application list holds a hundred applications',
   'whatsnew.entry.hundredApps.body': 'The cards are smaller: a screen shows about three times as many. Filter by status or by open incidents, and sort by load, errors, incidents, name or the last deploy. Every application is now judged by its own transactions, so a quiet one that turned slow is no longer listed as normal.',
   'whatsnew.entry.stoppedServices.title': 'The application list shows only what is running',
@@ -1359,6 +1361,7 @@ export const en: Catalog = {
   'notify.resolved.errors': 'errors are back to normal',
   'notify.resolved.traffic': 'traffic is back to normal',
   'notify.resolved.latency': 'response time is back to normal',
+  'notify.resolved.level': 'the level is now {level}',
   'notify.resolved.other': 'back to normal',
   'notify.measure.error_rate': '{value} of requests failed.',
   'notify.measure.error_rate.counted': '{failed} of {calls} requests failed ({value}).',
@@ -3639,6 +3642,7 @@ export const en: Catalog = {
   'say.certainty.alone': '{component} is the only candidate and scores {score} — short of a clear answer.',
   'say.certainty.clear': '{component} scores {score} and leads the next candidate by more than {lead} points.',
   'say.certainty.fewRequests': '{component} leads, but only {count} of the {total} failed or slow requests broke there.',
+  'say.certainty.noRequests': '{component} leads, but no request broke or was slow, so nothing shows that a problem started there.',
 
   'say.firstBad.failure': 'It started at {at}: {event} on {subject}. Nothing else in this incident failed before it in a way it depends on.',
   'say.firstBad.anomaly': 'It started at {at}: {event} on {subject}, the earliest anomaly at {severity} or above, and nothing earlier is a dependency of it.',
@@ -3837,6 +3841,7 @@ export const en: Catalog = {
 
   'say.evidence.event': '{event} on {subject} at {at}',
   'say.evidence.newLog': '{service} wrote a log line not seen in the previous {lookback}: first at {at}, {count} {count|time|times} — “{line}”',
+  'say.event.waited': '{count} {count|request|requests} failed or came late waiting for {component}',
 
   'say.hotspot.instance': 'Node {name} of {service} stands out: {details}.',
   'say.hotspot.instance.slow': 'p95 {p95} against {peer} on its {peers} {peers|peer|peers} ({ratio})',

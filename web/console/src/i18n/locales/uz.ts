@@ -259,6 +259,8 @@ export const uz: Catalog = {
   'whatsnew.bell.other': 'Nima yangi: {count} ta oʻqilmagan yangilik',
   'whatsnew.entry.releaseCode.title': 'Xato yonidagi kod qaysi relizniki ekanini aytadi',
   'whatsnew.entry.releaseCode.body': 'Endi xato atrofidagi qatorlarni aynan xato chiqqan reliz kodidan oʻqish mumkin: PHOENIX_SOURCE_MAP ichidagi ref qiymatiga versiya oʻrnini yozing. Aks holda sahifa kod shu reliz bilan solishtirilmaganini aytadi.',
+  'whatsnew.entry.alertEnvironment.title': 'Ogohlantirishlar muhit va darajani adashtirmaydi',
+  'whatsnew.entry.alertEnvironment.body': 'Qoida endi faqat oʻz muhitini oʻqiydi: staging muhitidagi xato production ogohlantirishini chaqirmaydi va production jim qolganini yashirmaydi. Sogʻliq qoidasining ogohlantirishi roʻyxatda haqiqiy darajasi bilan turadi, ogohlantirish va kritik oʻrtasida oʻzgarganda esa “meʼyorga qaytdi” deb xabar qilinmaydi.',
   'whatsnew.entry.hundredApps.title': 'Ilovalar roʻyxatiga yuzta ilova ham sigʻadi',
   'whatsnew.entry.hundredApps.body': 'Kartalar ixchamlashdi: bitta ekranda taxminan uch baravar koʻp ilova koʻrinadi. Roʻyxatni holat yoki ochiq insident boʻyicha filtrlash, soʻrovlar oqimi, xato ulushi, insidentlar, nom yoki oxirgi deploy boʻyicha tartiblash mumkin. Har bir ilova endi oʻz tranzaksiyalari boʻyicha baholanadi, shuning uchun trafigi kam ilova sekinlashsa, “Meʼyorda” boʻlib koʻrinmaydi.',
   'whatsnew.entry.stoppedServices.title': 'Ilovalar roʻyxatida faqat ishlab turganlari koʻrinadi',
@@ -1343,6 +1345,7 @@ export const uz: Catalog = {
   'notify.resolved.errors': 'xatolar soni meʼyorga qaytdi',
   'notify.resolved.traffic': 'trafik meʼyorga qaytdi',
   'notify.resolved.latency': 'javob vaqti meʼyorga qaytdi',
+  'notify.resolved.level': 'daraja endi: {level}',
   'notify.resolved.other': 'holat meʼyorga qaytdi',
   'notify.measure.error_rate': 'Soʻrovlarning {value} qismi xato bilan tugadi.',
   'notify.measure.error_rate.counted': '{calls} ta soʻrovdan {failed} tasi xato bilan tugadi ({value}).',
@@ -3606,6 +3609,7 @@ export const uz: Catalog = {
   'say.certainty.alone': 'Yagona nomzod — {component}, bahosi {score}. Bu hali aniq javob emas.',
   'say.certainty.clear': '{component} {score} ball oldi va keyingi nomzoddan {lead} balldan koʻproq oldinda.',
   'say.certainty.fewRequests': '{component} oldinda, lekin xato bergan yoki sekinlashgan {total} ta soʻrovdan atigi {count} tasiga shu joy sabab boʻlgan.',
+  'say.certainty.noRequests': '{component} oldinda, lekin birorta soʻrov buzilmagan yoki sekinlashmagan, shuning uchun muammo shu yerda boshlanganini hech narsa koʻrsatmaydi.',
 
   'say.firstBad.failure': 'Muammo {at} vaqtida boshlangan: {subject} — {event}. Bu insidentda undan oldin, u bogʻliq boʻlgan joyda hech narsa buzilmagan.',
   'say.firstBad.anomaly': 'Muammo {at} vaqtida boshlangan: {subject} — {event}. Bu “{severity}” va undan yuqori darajadagi eng birinchi anomaliya. Undan oldingi hodisalarning hech biri u bogʻliq boʻlgan joyda emas.',
@@ -3803,6 +3807,7 @@ export const uz: Catalog = {
 
   'say.evidence.event': '{at}: {subject} — {event}',
   'say.evidence.newLog': '{service} oxirgi {lookback} ichida koʻrilmagan log satrini yoza boshladi: birinchi marta {at} vaqtida, {count} marta — “{line}”',
+  'say.event.waited': '{count} ta soʻrov {component} javobini kutib xato bergan yoki kechikkan',
 
   'say.hotspot.instance': '{service} xizmatining {name} nodeʼi boshqalardan ajralib turibdi: {details}.',
   'say.hotspot.instance.slow': 'p95 {p95}, qolgan {peers} ta nodeʼda esa {peer} ({ratio})',

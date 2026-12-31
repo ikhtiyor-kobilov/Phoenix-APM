@@ -60,6 +60,38 @@ func TestAlerts_ListCarriesTheRuleAndTheSummary(t *testing.T) {
 	}
 }
 
+// A health rule's own severity is not used: each of its two series has the one
+// of its level. The list showed the rule's, so a critical alert of a rule saved
+// from the console, whose form leaves it at warning, read as a warning.
+func TestAlerts_AHealthAlertHasTheSeverityOfItsLevel(t *testing.T) {
+	h := newAuthServer(t, authTestConfig())
+	token, csrf := h.seed(t, "editor@example.com", auth.RoleEditor)
+	rule := latencyRule()
+	rule.Kind, rule.Severity = alerting.KindHealth, alerting.SeverityWarning
+	saved, err := h.alerts.SaveRule(context.Background(), rule)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, level := range []alerting.Severity{alerting.SeverityCritical, alerting.SeverityWarning} {
+		fingerprint := alerting.HealthFingerprint(saved.ID, string(level), "production", "", level)
+		h.alerts.states[fingerprint] = alerting.State{Fingerprint: fingerprint, RuleID: saved.ID,
+			Service: string(level), Environment: "production", Phase: alerting.PhaseFiring}
+	}
+
+	rec := request(t, h.handler, http.MethodGet, "/api/v1/alerts", "", withSession(token, csrf))
+	var body struct {
+		Alerts []struct{ Service, Severity string } `json:"alerts"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || len(body.Alerts) != 2 {
+		t.Fatalf("body = %s, err = %v", rec.Body, err)
+	}
+	for _, alert := range body.Alerts {
+		if alert.Severity != alert.Service {
+			t.Errorf("the %s series is listed as %s", alert.Service, alert.Severity)
+		}
+	}
+}
+
 func TestAlerts_SaysWhySomethingFiringIsQuiet(t *testing.T) {
 	h := newAuthServer(t, authTestConfig())
 	token, csrf := h.seed(t, "editor@example.com", auth.RoleEditor)

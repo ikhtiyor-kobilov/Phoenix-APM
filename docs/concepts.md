@@ -124,8 +124,16 @@ With a hundred services, one failure shows up as errors in thirty of them. The
   does not depend on any clock.
 - **Slow requests are followed the same way**, so a service or a database that only
   got slow is found without a single error.
+- **A call nobody reported is found from the other side.** Some SDKs send no span for
+  a call that ran into its timeout. The service that was still working when its caller
+  gave up is in the same trace, and the request is followed into it.
+- **A refusal is an answer, not a failure.** Phoenix counts a 404 or a 422 as an error,
+  and a public site gives them all day. A refused request is left out, unless something
+  failed behind the refusal.
 - **The other callers are the control group.** When a dependency failed everybody,
-  it is the cause; when it failed one caller only, that caller's access to it is.
+  it is the cause; when it failed one caller only, that caller's access to it is. The
+  same goes for refusals: a service that fails because one call of its own was refused
+  sent something wrong, and one that refuses everybody has changed what it takes.
 - **Everything else is tied to it.** The problems it led to are listed under it and
   lit on the map. A problem with no proven link is listed apart, and when the
   evidence is not enough the answer says so instead of naming a favourite.
@@ -134,12 +142,13 @@ It covers up to the last six hours of the window. The same answer is available f
 `GET /api/v1/investigation`, and an incident gets one of its own when it opens.
 
 How often it is right is measured rather than claimed.
-`internal/investigate/accuracy_integration_test.go` plays 24 kinds of outage, and two
-windows in which nothing is wrong, through simulated companies of 120, 250 and 500
-services. On companies that were not looked at while the engine was tuned it named the
-right component in 287 of 288 runs, and was never certain and wrong. That is generated
-traffic, written by the people who wrote the engine: treat it as a regression test, not
-as a promise about your estate.
+`internal/investigate/accuracy_integration_test.go` plays 31 kinds of outage, and three
+windows in which nothing is wrong, through simulated companies. On two of them, of 60
+and 120 services, that were not looked at while the engine was tuned, it named the right
+component in 124 of 124 runs and was never certain and wrong (2026-12-31). Companies of
+250 and 500 services were last measured with the first 24 kinds: 287 of 288. That is
+generated traffic, written by the people who wrote the engine: treat it as a regression
+test, not as a promise about your estate.
 
 ```bash
 PHOENIX_ACCURACY_SIZES=120,250,500 make test-integration GO_PACKAGES=./internal/investigate

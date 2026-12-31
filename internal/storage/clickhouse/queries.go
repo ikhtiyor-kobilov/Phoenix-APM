@@ -77,6 +77,18 @@ func (p *predicates) addIf(cond bool, clause string, args ...any) {
 	}
 }
 
+// addEnvironment restricts rows to one environment; empty is every one. With
+// unset, rows that name no environment are read with it.
+func (p *predicates) addEnvironment(environment string, unset bool) {
+	switch {
+	case environment == "":
+	case unset:
+		p.add("deployment_env IN (?, '')", environment)
+	default:
+		p.add("deployment_env = ?", environment)
+	}
+}
+
 // addScope restricts a column to the services a principal may see.
 //
 // Nil is unrestricted and adds nothing. An empty non-nil slice is a caller
@@ -226,7 +238,7 @@ func buildServicesQuery(db string, f model.ServiceFilter) (string, []any) {
 	// queue worker off the list, and so out of reach of every alert rule.
 	p.add(entryPointKinds)
 	p.add("ts >= ? AND ts < ?", f.Range.From, f.Range.To)
-	p.addIf(f.Environment != "", "deployment_env = ?", f.Environment)
+	p.addEnvironment(f.Environment, f.UnsetEnvironment)
 	p.addScope("service_name", f.AllowedServices)
 
 	src, srcArgs := tieredSource(db, "service_ops", f.Range, 0)

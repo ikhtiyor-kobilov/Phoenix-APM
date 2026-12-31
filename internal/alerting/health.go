@@ -21,7 +21,8 @@ import (
 // with a fixed severity. Severity is what silences match and channels route
 // on, so it must not change under a series from one tick to the next; instead
 // the warning series is quiet whenever the critical one holds, and a warning
-// that becomes critical reads as the warning resolving and the critical firing.
+// that becomes critical is the warning ending and the critical firing. Nobody is
+// told the first half as a recovery (see Alert.MovedTo).
 // That is how the upgrade is told without a series changing its severity.
 
 // Scope is what a health rule is applied to.
@@ -322,4 +323,17 @@ func validateCondition(scope Scope, c Condition) error {
 // each with a severity of its own that never changes.
 func HealthFingerprint(ruleID int64, service, environment, operation string, level Severity) string {
 	return Fingerprint(ruleID, service, environment, operation+"\x00"+string(level))
+}
+
+// At is the rule as one of its alerts was raised: a health rule's series has the
+// severity of its level, which only the fingerprint holds, and not the rule's.
+func (r Rule) At(state State) Rule {
+	if r.Kind != KindHealth {
+		return r
+	}
+	r.Severity = SeverityWarning
+	if HealthFingerprint(r.ID, state.Service, state.Environment, state.Operation, SeverityCritical) == state.Fingerprint {
+		r.Severity = SeverityCritical
+	}
+	return r
 }

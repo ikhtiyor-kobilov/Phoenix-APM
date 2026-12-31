@@ -62,6 +62,10 @@ type RED struct {
 type ServiceFilter struct {
 	Range       TimeRange
 	Environment string
+	// UnsetEnvironment also counts telemetry that names no environment. The
+	// registry files a service that never set one under production, so a
+	// production alert rule is about those spans too.
+	UnsetEnvironment bool
 	// AllowedServices restricts the answer to the services the caller may see.
 	//
 	// Nil means unrestricted. An empty non-nil slice means "scoped to nothing"
@@ -300,6 +304,8 @@ type BusinessTransaction struct {
 type TransactionFilter struct {
 	Range       TimeRange
 	Environment string
+	// UnsetEnvironment is ServiceFilter's.
+	UnsetEnvironment bool
 	// Service narrows to the transactions one service is the entry point for,
 	// which is what the map asks when a node is selected.
 	Service string
