@@ -7,6 +7,7 @@ import { ImpactSentence } from '../analysis/BusinessImpact'
 import { ErrorLocation } from '../analysis/ErrorLocation'
 import { usePlaybookText, useSay } from '../i18n/phrase'
 import { formatClock, formatRelative, isSetTime } from '../lib/format'
+import { LoggedErrors } from '../logs/LoggedErrors'
 
 /*
  * The questions, answered before anything else on the page.
@@ -17,9 +18,10 @@ import { formatClock, formatRelative, isSetTime } from '../lib/format'
  * the engine already wrote somewhere further down — the explanation, the
  * leading candidate, the hotspots, the blast radius, the playbook — gathered
  * where the person who was just paged will read first. Nothing here is
- * computed. The four core lines say so when they have no answer, because "we
- * do not know why yet" is an answer too; the "where exactly" lines are left
- * out when there is nothing to point at, since an empty "which node" is noise.
+ * computed. With no cause named, or no clear one, "why" is what the service
+ * wrote to its log, and only with nothing there does it say that nobody knows
+ * yet. The "where exactly" lines are left out when there is nothing to point
+ * at, since an empty "which node" is noise.
  */
 
 interface Props {
@@ -64,6 +66,8 @@ export function AnswerCard({ investigation: inv, service, from, to, environment,
       ? say(inv.root_cause.summary_phrase, inv.root_cause.summary)
       : t('answer.why.none')
 
+  const named = inv.root_cause && !unproven
+
   const first = inv.first_bad_event
   const startedAt = first && isSetTime(first.event.timestamp) ? first.event.timestamp : undefined
 
@@ -104,7 +108,18 @@ export function AnswerCard({ investigation: inv, service, from, to, environment,
         )}
         <div className="answer-row">
           <dt>{t('answer.why')}</dt>
-          <dd>{why}</dd>
+          <dd>
+            {named && why}
+            {(!named || certainty?.level === 'ambiguous') && (
+              <LoggedErrors
+                service={service || rootService}
+                from={inv.range.from}
+                to={inv.range.to}
+                env={environment}
+                otherwise={named ? null : why}
+              />
+            )}
+          </dd>
         </div>
         {issue && (
           <div className="answer-row">

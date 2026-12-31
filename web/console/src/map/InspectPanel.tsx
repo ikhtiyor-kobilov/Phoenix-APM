@@ -5,6 +5,7 @@ import { usePlaybookText, useSay, useTerm } from '../i18n/phrase'
 import { ErrorLocation } from '../analysis/ErrorLocation'
 import { adviceText } from '../analysis/failureText'
 import { issueRecorded } from '../incident/issueText'
+import { LoggedErrors } from '../logs/LoggedErrors'
 import { formatClock, formatCount, formatRelative, isSetTime } from '../lib/format'
 import { EmptyState, ErrorState, Spinner } from '../ui/primitives'
 import { componentsOf } from './problemTree'
@@ -16,7 +17,7 @@ import type { Problem, ProblemForest } from './problemTree'
  * apart from those, the problems nothing ties to it.
  *
  * Every sentence is the engine's. When the evidence is too thin for a cause
- * the panel says that and lists what was found, rather than crowning the
+ * the panel quotes the strongest candidate's log and lists what was found, rather than crowning the
  * strongest of several weak ones.
  */
 
@@ -87,9 +88,17 @@ export function InspectPanel({
           {behind > 0 && <p className="inspect-behind">{t('map.inspect.behind', { count: behind })}</p>}
           {cause && <p>{say(cause.summary_phrase, cause.summary)}</p>}
           {data.certainty?.level === 'ambiguous' && (
-            <p className="inspect-doubt">
-              {t('inv.certainty.ambiguous')} {say(data.certainty.reason_phrase, data.certainty.reason)}
-            </p>
+            <LoggedErrors
+              service={cause?.service || main.component}
+              from={data.range.from}
+              to={data.range.to}
+              env={data.environment}
+              otherwise={
+                <p className="inspect-doubt">
+                  {t('inv.certainty.ambiguous')} {say(data.certainty.reason_phrase, data.certainty.reason)}
+                </p>
+              }
+            />
           )}
           {cause?.first_seen && isSetTime(cause.first_seen) && (
             <p className="cell-sub">
@@ -108,9 +117,17 @@ export function InspectPanel({
       ) : (
         <section className="inspect-main">
           <h3 className="map-side-h">{t('map.inspect.main')}</h3>
-          <p className="inspect-doubt">
-            {t('inv.certainty.insufficient')} {data.certainty && say(data.certainty.reason_phrase, data.certainty.reason)}
-          </p>
+          <LoggedErrors
+            service={data.root_cause?.service || others[0]?.component}
+            from={data.range.from}
+            to={data.range.to}
+            env={data.environment}
+            otherwise={
+              <p className="inspect-doubt">
+                {t('inv.certainty.insufficient')} {data.certainty && say(data.certainty.reason_phrase, data.certainty.reason)}
+              </p>
+            }
+          />
         </section>
       )}
 

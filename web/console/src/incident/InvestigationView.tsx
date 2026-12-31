@@ -30,6 +30,7 @@ import { chainSteps, cursorAt, focusServices, sectionsFor, splitAtCursor } from 
 import { FocusMap } from './FocusMap'
 import { AnswerCard } from './AnswerCard'
 import { ImpactLine } from '../analysis/BusinessImpact'
+import { LoggedErrors } from '../logs/LoggedErrors'
 import { TimeMachine } from './TimeMachine'
 import './incident.css'
 import { CodeBlock, Highlighted } from '../ui/CodeBlock'
@@ -202,7 +203,7 @@ export function InvestigationView({ incidentID, startedAt, endedAt, service, env
 
       {sections.map((section) => (
         <section key={section.id} id={`section-${section.id}`} className="investigation-section">
-          {section.id === 'root-cause' && <RootCauseSection investigation={data} />}
+          {section.id === 'root-cause' && <RootCauseSection investigation={data} service={service} environment={environment} />}
           {section.id === 'why' && <WhySection investigation={data} />}
           {section.id === 'first-bad-event' && <FirstBadSection investigation={data} />}
           {section.id === 'evidence' && <EvidenceSection evidence={data.root_cause?.evidence ?? []} />}
@@ -225,7 +226,7 @@ export function InvestigationView({ incidentID, startedAt, endedAt, service, env
           {section.id === 'actions' && (
             <ActionSection playbooks={data.playbooks ?? []} service={data.root_cause?.service ?? data.root_cause?.component} />
           )}
-          {section.id === 'autopsy' && <AutopsySection incidentID={incidentID} />}
+          {section.id === 'autopsy' && <AutopsySection incidentID={incidentID} investigation={data} service={service} environment={environment} />}
         </section>
       ))}
     </div>
@@ -234,7 +235,7 @@ export function InvestigationView({ incidentID, startedAt, endedAt, service, env
 
 /* --- root cause ------------------------------------------------------------ */
 
-function RootCauseSection({ investigation }: { investigation: Investigation }) {
+function RootCauseSection({ investigation, service, environment }: { investigation: Investigation; service?: string; environment?: string }) {
   const t = useT()
   const say = useSay()
   const root = investigation.root_cause
@@ -248,9 +249,17 @@ function RootCauseSection({ investigation }: { investigation: Investigation }) {
       subtitle={t('inv.rootCause.subtitle')}
     >
       {investigation.certainty && investigation.certainty.level !== 'conclusive' && (
-        <p className={`certainty certainty-${investigation.certainty.level}`} role="note">
-          <strong>{t(`inv.certainty.${investigation.certainty.level}`)}</strong> {say(investigation.certainty.reason_phrase, investigation.certainty.reason)}
-        </p>
+        <LoggedErrors
+          service={service || root?.service || root?.component}
+          from={investigation.range.from}
+          to={investigation.range.to}
+          env={environment}
+          otherwise={
+            <p className={`certainty certainty-${investigation.certainty.level}`} role="note">
+              <strong>{t(`inv.certainty.${investigation.certainty.level}`)}</strong> {say(investigation.certainty.reason_phrase, investigation.certainty.reason)}
+            </p>
+          }
+        />
       )}
       {root ? <CandidateCard candidate={root} primary /> : (
         <EmptyState
@@ -961,7 +970,20 @@ function useAutopsyText(): (autopsy: Autopsy) => AutopsyText {
   })
 }
 
-function AutopsySection({ incidentID }: { incidentID: number }) {
+/** The postmortem's sentences for "no root cause was established". */
+const NO_ROOT_CAUSE = ['say.autopsy.noRootCause', 'say.autopsy.unproven']
+
+function AutopsySection({
+  incidentID,
+  investigation,
+  service,
+  environment,
+}: {
+  incidentID: number
+  investigation: Investigation
+  service?: string
+  environment?: string
+}) {
   const t = useT()
   const text = useAutopsyText()
   const [open, setOpen] = useState(false)
@@ -996,7 +1018,19 @@ function AutopsySection({ incidentID }: { incidentID: number }) {
             <dt>{t('inv.autopsy.whatHappened')}</dt>
             <dd>{said.whatHappened}</dd>
             <dt>{t('inv.section.rootCause')}</dt>
-            <dd>{said.rootCause}</dd>
+            <dd>
+              {NO_ROOT_CAUSE.includes(autopsy.data.root_cause_phrase?.key ?? '') ? (
+                <LoggedErrors
+                  service={service || investigation.root_cause?.service || investigation.root_cause?.component}
+                  from={investigation.range.from}
+                  to={investigation.range.to}
+                  env={environment}
+                  otherwise={said.rootCause}
+                />
+              ) : (
+                said.rootCause
+              )}
+            </dd>
             <dt>{t('inv.section.firstBad')}</dt>
             <dd>{said.firstBad}</dd>
             {autopsy.data.detection_seconds ? (

@@ -244,6 +244,31 @@ describe('the root cause panel', () => {
     expect(await screen.findByText(/^Not enough of checkout in this window/)).toBeInTheDocument()
   })
 
+  // Each way the analysis says "I do not know", and one weak guess.
+  it.each([
+    ['too little data', { status: 'insufficient', symptom: result.symptom, causes: [] }, /^Not enough of checkout/],
+    ['no change', { ...result, change_point: undefined, causes: [] }, 'Nothing changed regime in this window'],
+    ['no candidate', { ...result, causes: [] }, 'No downstream candidate accounts for it'],
+    ['only a weak candidate', { ...result, causes: [result.causes[1]] }, undefined],
+  ])('quotes the log of the service on %s', async (_, body, unsaid) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) =>
+        new Response(
+          JSON.stringify(
+            String(input).includes('/logs?')
+              ? { lines: [{ timestamp: '2026-09-02T14:31:00Z', service: 'checkout', level: 'error', body: 'pool exhausted', pattern_hash: '1' }] }
+              : body,
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    )
+    renderPanel()
+    expect(await screen.findByText('pool exhausted')).toBeInTheDocument()
+    if (unsaid) expect(screen.queryByText(unsaid)).not.toBeInTheDocument()
+  })
+
   it('re-asks about another metric when one is chosen', async () => {
     const requests = stubRCA()
     renderPanel()
@@ -289,7 +314,7 @@ describe('the root cause panel', () => {
     renderPanel()
 
     await waitFor(() => expect(screen.getByText(/Strongest evidence: payment/)).toBeInTheDocument())
-    expect(screen.getByText('No downstream candidate accounts for it')).toBeInTheDocument()
+    expect(await screen.findByText('No downstream candidate accounts for it')).toBeInTheDocument()
   })
 })
 

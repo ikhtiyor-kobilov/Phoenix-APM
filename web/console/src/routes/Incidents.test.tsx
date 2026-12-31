@@ -41,6 +41,8 @@ function stub(
         })
       }
       for (const handler of handlers) {
+        // An incident is not its own investigation: unless one is given, none was made.
+        if (url.includes('/investigation') && !handler.match.includes('/investigation')) continue
         if (url.includes(handler.match) && (!handler.method || handler.method === method)) {
           return jsonResponse(handler.status ?? 200, handler.body)
         }
@@ -283,7 +285,7 @@ describe('one incident', () => {
 
     const card = await screen.findByRole('region', { name: 'The answer' })
     expect(card).toHaveTextContent('p99 latency is 45.1 ms, usually 17.9 ms at this time (3.9σ)')
-    expect(card).toHaveTextContent('Too little evidence to name a cause.')
+    await waitFor(() => expect(card).toHaveTextContent('Too little evidence to name a cause.'))
   })
 
   it('posts a comment onto the timeline', async () => {

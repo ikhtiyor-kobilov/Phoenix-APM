@@ -86,6 +86,8 @@ function stub() {
       requested.push(url)
       const body = url.includes('/investigation')
         ? inspection
+        : url.includes('/logs?')
+        ? { lines: [{ timestamp: '2026-09-14T09:30:00Z', service: 'payment', level: 'error', body: 'card gateway refused', pattern_hash: '1' }] }
         : url.includes('/backends/shop-db')
         ? { ...red(), name: 'shop-db', technology: 'postgresql', connection_type: 'db', total_ns: 9e9, callers: ['checkout'],
             range: topology.range, caller_detail: [{ service: 'checkout', ...red(), total_ns: 9e9 }],
@@ -409,6 +411,21 @@ describe('the service map page', () => {
     await card('payment')
     expect(screen.queryByRole('button', { name: 'Deep inspection' })).toBeNull()
     expect(requested.some((u) => u.includes('/investigation'))).toBe(false)
+  })
+
+  it.each(['insufficient', 'ambiguous'])('quotes the log of the strongest candidate when the inspection is %s', async (level) => {
+    inspection = {
+      range: topology.range,
+      root_cause: { component: 'payment', service: 'payment', score: 31 },
+      certainty: { level, reason: 'nobody can tell' },
+      candidates: [{ component: 'payment', service: 'payment', kind: 'service', score: 31, summary: '', evidence: [] }],
+      issues: [],
+      causal_graph: { edges: [] },
+      playbooks: [],
+    }
+    show('/map?inspect=1')
+    expect(await screen.findByText('card gateway refused')).toBeInTheDocument()
+    expect(screen.queryByText(/nobody can tell/)).toBeNull()
   })
 
   it('keeps a folded group lit when the main problem reached one of its services', async () => {

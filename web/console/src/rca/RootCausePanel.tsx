@@ -21,6 +21,7 @@ import {
 } from './evidence'
 import './rca.css'
 import { WidenRange } from '../ui/WidenRange'
+import { LoggedErrors } from '../logs/LoggedErrors'
 
 /*
  * The answer to "why", with its working shown.
@@ -99,6 +100,15 @@ function PanelBody({
   service: string
 }) {
   const t = useT()
+  const resolveWindow = useWindowResolver()
+  const window = useMemo(resolveWindow, [resolveWindow])
+  const tooShort = (
+    <LoggedErrors
+      service={service}
+      {...window}
+      otherwise={<EmptyState title={t('rca.tooShort', { service })} hint={t('rca.tooShort.hint')} action={<WidenRange />} />}
+    />
+  )
   if (analysis.loading) {
     return <Spinner label={t('rca.loading', { metric: metricLabel(t, metric), service })} />
   }
@@ -116,19 +126,14 @@ function PanelBody({
       )
     }
     if (analysis.error instanceof ApiError && analysis.error.status === 404) {
-      return (
-        <EmptyState
-          title={t('rca.tooShort', { service })}
-          hint={t('rca.tooShort.hint')} action={<WidenRange />}
-        />
-      )
+      return tooShort
     }
     return <ErrorState error={analysis.error} onRetry={analysis.reload} />
   }
 
   const result = analysis.data
   if (result?.status === 'insufficient') {
-    return <EmptyState title={t('rca.tooShort', { service })} hint={t('rca.tooShort.hint')} action={<WidenRange />} />
+    return tooShort
   }
   // Not just "did a body arrive": a 200 is not a promise that the body is an
   // analysis. A proxy answering the POST with an SSO page, a cached
@@ -138,10 +143,10 @@ function PanelBody({
   // this panel. A body that cannot be read is the same state as no body.
   if (!result?.symptom) return <EmptyState title={t('rca.nothing')} />
 
-  return <Result result={result} />
+  return <Result result={result} window={window} />
 }
 
-function Result({ result }: { result: RCAResult }) {
+function Result({ result, window }: { result: RCAResult; window: { from: string; to: string; env?: string } }) {
   const t = useT()
   const say = useSay()
   const shift = result.change_point
@@ -179,11 +184,17 @@ function Result({ result }: { result: RCAResult }) {
         </dl>
       )}
 
+      {causes[0] && confidenceOf(causes[0].score) === 'weak' && <LoggedErrors service={result.symptom.service} {...window} />}
+
       {causes.length === 0 ? (
-        <EmptyState
-          title={shift ? t('rca.noCandidate') : t('rca.noShift')}
-          hint={
-            shift ? t('rca.noCandidate.hint') : t('rca.noShift.hint')
+        <LoggedErrors
+          service={result.symptom.service}
+          {...window}
+          otherwise={
+            <EmptyState
+              title={shift ? t('rca.noCandidate') : t('rca.noShift')}
+              hint={shift ? t('rca.noCandidate.hint') : t('rca.noShift.hint')}
+            />
           }
         />
       ) : (

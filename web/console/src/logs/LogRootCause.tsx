@@ -285,6 +285,6 @@ function Section({ title, empty, children }: { title: string; empty?: string; ch
   )
 }
 
-function clipText(text: string, max: number): string {
+export function clipText(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}…` : text
 }

@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+
 import { getServiceExplanation, getServicePlaybooks } from '../lib/api'
 import { useResource } from '../hooks/useResource'
 import { useQueryState, useWindowResolver } from '../state/query'
@@ -5,12 +7,14 @@ import { useT } from '../i18n/I18nProvider'
 import { Spinner } from '../ui/primitives'
 import { usePlaybookText, useSay } from '../i18n/phrase'
 import { ErrorLocation } from '../analysis/ErrorLocation'
+import { LoggedErrors } from '../logs/LoggedErrors'
 
 /*
  * "Why is it red": the explanation and the matching playbook for one
  * service, under its numbers on the map — and where exactly: the line of
  * code the dominant error is thrown from, the node and the request that stand
- * out.
+ * out. An explanation that names no error is followed, or replaced when it
+ * found nothing at all, by what the service wrote to its log.
  *
  * Asked only for a node that is not healthy. The explanation runs the
  * root-cause search, which is the most expensive read in the console, and on
@@ -31,20 +35,23 @@ export function Diagnosis({ service }: { service: string }) {
   const pb = usePlaybookText()
   const resolveWindow = useWindowResolver()
   const { range, env } = useQueryState()
+  const window = useMemo(resolveWindow, [resolveWindow])
 
   const explanation = useResource((signal) => getServiceExplanation(service, resolveWindow(), signal), [service, range.id, env])
   const playbooks = useResource((signal) => getServicePlaybooks(service, resolveWindow(), signal), [service, range.id, env])
 
-  if (explanation.loading && playbooks.loading) return <Spinner label={t('map.why.loading')} />
+  const book = playbooks.data?.playbooks?.[0]
+  if (explanation.loading && !book) return <Spinner label={t('map.why.loading')} />
 
   // An explanation with nothing in it is no explanation.
   const why = explanation.data?.summary ? explanation.data : null
-  const book = playbooks.data?.playbooks?.[0]
-  if (!why && !book) return <p className="cell-sub">{t('map.why.none')}</p>
+  const quiet = why?.summary_phrase?.key === 'say.reason.nothing'
+  const told =
+    why?.candidate || why?.issue?.exception || why?.issue?.message || why?.reason_phrases?.some((phrase) => phrase.key === 'say.reason.causedBy')
 
   return (
     <div className="diagnosis">
-      {why && (
+      {why && !quiet && (
         <>
           <p className="diagnosis-summary">{say(why.summary_phrase, why.summary)}</p>
           {why.candidate && (
@@ -74,6 +81,13 @@ export function Diagnosis({ service }: { service: string }) {
             </p>
           ))}
         </>
+      )}
+      {!explanation.loading && !told && (
+        <LoggedErrors
+          service={service}
+          {...window}
+          otherwise={quiet ? say(why.summary_phrase, why.summary) : !why && !book && <p className="cell-sub">{t('map.why.none')}</p>}
+        />
       )}
       {book && (
         <div className="diagnosis-book">

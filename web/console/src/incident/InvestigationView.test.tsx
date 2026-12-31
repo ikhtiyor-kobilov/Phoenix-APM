@@ -273,11 +273,29 @@ describe('InvestigationView', () => {
       const card = await screen.findByRole('region', { name: 'The answer' })
 
       expect(card).toHaveTextContent('p99 latency is 45.1 ms, usually 17.9 ms at this time (3.9σ)')
-      expect(card).toHaveTextContent('Too little evidence to name a cause. The strongest candidate is payments-db, but it scores only 31/100.')
+      await waitFor(() =>
+        expect(card).toHaveTextContent('Too little evidence to name a cause. The strongest candidate is payments-db, but it scores only 31/100.'),
+      )
       expect(card).not.toHaveTextContent('points to payments-db')
       // Nothing to fix yet: the first step finds the cause.
       expect(card).toHaveTextContent('To find the cause: Check the pool size against concurrency')
       expect(card).not.toHaveTextContent('Raise the pool size')
+    })
+
+    it.each(['insufficient', 'ambiguous'] as const)('quotes the log of the service instead of saying the answer is %s', async (level) => {
+      stub([
+        { match: '/incidents/7/investigation', body: { ...INVESTIGATION, certainty: { level, reason: 'nobody can tell' } } },
+        {
+          match: '/logs?',
+          body: { lines: [{ timestamp: '2026-09-06T10:01:00Z', service: 'payments', level: 'error', body: 'card gateway refused', pattern_hash: '1' }] },
+        },
+      ])
+      renderView()
+
+      // In the card and in the root-cause section.
+      await waitFor(() => expect(screen.getAllByText('card gateway refused')).toHaveLength(2))
+      expect(screen.queryByText(/nobody can tell/)).not.toBeInTheDocument()
+      expect(calls.find((call) => call.url.includes('/logs?'))!.url).toContain('service=payments')
     })
 
     it('answers the questions before any section', async () => {
@@ -515,6 +533,18 @@ describe('InvestigationView', () => {
       // No phrase: what a person wrote, and a step with no playbook to say it from.
       expect(screen.getByText('Checkout was down for the evening.')).toBeInTheDocument()
       expect(screen.getByText('English step')).toBeInTheDocument()
+    })
+
+    it('quotes the log where the autopsy has no root cause', async () => {
+      stub([
+        { match: '/incidents/7/investigation', body: INVESTIGATION },
+        { match: '/incidents/7/autopsy', body: { incident_id: 7, what_happened: '', root_cause: 'none', root_cause_phrase: { key: 'say.autopsy.noRootCause' }, first_bad_event: '', markdown: '' } },
+        { match: '/logs?', body: { lines: [{ timestamp: '2026-09-06T10:01:00Z', service: 'payments', level: 'error', body: 'card gateway refused', pattern_hash: '1' }] } },
+      ])
+      renderView()
+      await userEvent.click(await screen.findByRole('button', { name: 'Generate autopsy' }))
+      expect(await screen.findByText('card gateway refused')).toBeInTheDocument()
+      expect(screen.queryByText(/No root cause was established/)).not.toBeInTheDocument()
     })
   })
 
