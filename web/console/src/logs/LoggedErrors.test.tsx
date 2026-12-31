@@ -49,6 +49,23 @@ describe('LoggedErrors', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', expect.stringContaining('/logs?service=checkout&level=error&range=abs'))
   })
 
+  // storefront and order-api, 2026-12-29: a servlet container ends its line at
+  // "with root cause" and leaves the cause itself to the attributes.
+  it('names the exception a line leaves to its attributes, and tells two of them apart', async () => {
+    const body = 'Servlet.service() threw exception [Request processing failed] with root cause'
+    stubLogs([
+      { ...line(body, 'a'), attributes: { 'exception.type': 'java.sql.SQLTransientConnectionException', 'exception.message': 'shop-pool - Connection is not available' } },
+      { ...line(body, 'a'), attributes: { 'exception.type': 'java.net.http.HttpTimeoutException' } },
+      { ...line('TypeError: x is undefined', 'b'), attributes: { 'exception.type': 'TypeError', 'exception.message': 'x is undefined' } },
+    ])
+    renderErrors()
+
+    expect(await screen.findByText('java.sql.SQLTransientConnectionException: shop-pool - Connection is not available')).toBeInTheDocument()
+    expect(screen.getByText('java.net.http.HttpTimeoutException')).toBeInTheDocument()
+    // Already in the line: said once.
+    expect(screen.getAllByText(/x is undefined/)).toHaveLength(1)
+  })
+
   it.each([
     ['nothing was logged', null, 200],
     ['only blank lines were', [line('  ', 'a')], 200],

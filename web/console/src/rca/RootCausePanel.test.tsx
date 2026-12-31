@@ -248,6 +248,11 @@ describe('the root cause panel', () => {
   it.each([
     ['too little data', { status: 'insufficient', symptom: result.symptom, causes: [] }, /^Not enough of checkout/],
     ['no change', { ...result, change_point: undefined, causes: [] }, 'Nothing changed regime in this window'],
+    [
+      'no change, said in a note too',
+      { ...result, change_point: undefined, causes: [], notes: ['no shift was found'], note_phrases: [{ key: 'say.rca.note.noShift' }] },
+      /regime/,
+    ],
     ['no candidate', { ...result, causes: [] }, 'No downstream candidate accounts for it'],
     ['only a weak candidate', { ...result, causes: [result.causes[1]] }, undefined],
   ])('quotes the log of the service on %s', async (_, body, unsaid) => {

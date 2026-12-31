@@ -580,6 +580,11 @@
   color: var(--fg-faint);
 }
 
+/* The exception behind a line, above the line's own text. */
+.lrc-thrown {
+  display: block;
+}
+
 .lrc-muted {
   color: var(--fg-faint);
   font-size: 12px;

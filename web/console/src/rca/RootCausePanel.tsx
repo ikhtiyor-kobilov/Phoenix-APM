@@ -155,6 +155,11 @@ function Result({ result, window }: { result: RCAResult; window: { from: string;
   // than as []. Every other list here is already read through ?? for that
   // reason; this one carried the assumption that the server always sends [].
   const causes = result.causes ?? []
+  // "No shift, so nothing to attribute" is what the state below says, or what
+  // the log is quoted in place of. Any other note is said.
+  const notes = (result.notes ?? [])
+    .map((text, index) => ({ text, phrase: result.note_phrases?.[index] }))
+    .filter((note) => note.phrase?.key !== 'say.rca.note.noShift')
 
   return (
     <div className="rca">
@@ -213,10 +218,10 @@ function Result({ result, window }: { result: RCAResult; window: { from: string;
         </ol>
       )}
 
-      {(result.notes ?? []).length > 0 && (
+      {notes.length > 0 && (
         <ul className="rca-notes">
-          {(result.notes ?? []).map((note, index) => (
-            <li key={note}>{say(result.note_phrases?.[index], note)}</li>
+          {notes.map((note) => (
+            <li key={note.text}>{say(note.phrase, note.text)}</li>
           ))}
         </ul>
       )}
