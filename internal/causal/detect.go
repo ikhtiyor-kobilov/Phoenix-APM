@@ -332,6 +332,11 @@ func Seasonal(series model.Series, opts DetectOptions) []Detection {
 }
 
 func detection(series model.Series, i int, base, current, deviation float64, unit, detector string) Detection {
+	// A moving average that decays towards zero never arrives: a baseline of
+	// 1e-23 was reported, and read "3.9e+22× its baseline".
+	if math.Abs(base) < math.Abs(current)*1e-6 {
+		base = 0
+	}
 	return Detection{
 		Index:     i,
 		Timestamp: series.Points[i].Timestamp,

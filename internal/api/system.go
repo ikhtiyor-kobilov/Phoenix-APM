@@ -69,6 +69,9 @@ func (s *routeStats) measure(route string, next http.Handler) http.Handler {
 		stat.total += took
 		stat.max = max(stat.max, took)
 		switch {
+		case r.Context().Err() != nil:
+			// The caller left before the answer: a page navigated off is not a
+			// failure of this route, whatever status was written to nobody.
 		case rec.status >= 500:
 			stat.errors++
 		case rec.status >= 400:

@@ -192,6 +192,19 @@ func TestAnAnomalyWithNoBaselineSaysNoRatio(t *testing.T) {
 	}
 }
 
+// An average decays towards zero without arriving: an error rate quiet for
+// two hours had a baseline of 1e-23, and the page said "3.9e+22× koʻp".
+func TestAResidueOfAnAverageIsNoBaseline(t *testing.T) {
+	series := model.Series{Points: make([]model.SeriesPoint, 1)}
+	if got := detection(series, 0, 7e-24, 0.28, 9, UnitSigma, DetectorEWMA).Baseline; got != 0 {
+		t.Errorf("baseline = %v, want 0", got)
+	}
+	// A millisecond against nine seconds is a real baseline.
+	if got := detection(series, 0, 1e6, 9e9, 9, UnitSigma, DetectorEWMA).Baseline; got != 1e6 {
+		t.Errorf("baseline = %v, want it kept", got)
+	}
+}
+
 // latency_p99 is an identifier and 42709400 is nanoseconds: the phrase names
 // the metric as a term and hands the console the unit in the argument's name,
 // so it can say "p99 latency is 42.7 ms".
