@@ -330,3 +330,22 @@ func TestSlowMinutes(t *testing.T) {
 		}
 	}
 }
+
+// The requests that broke before the alert fired are what it fired for.
+func TestOriginsKeepWhatBrokeBeforeTheAlert(t *testing.T) {
+	alert := noon
+	window := model.TimeRange{From: alert.Add(-29 * time.Minute), To: alert.Add(time.Minute)}
+	var breaks []Break
+	add := func(component string, from time.Time, every time.Duration, n int) {
+		for i := range n {
+			breaks = append(breaks, Break{TraceID: fmt.Sprintf("%s-%d", component, i), Entry: "shop", Component: component, At: from.Add(time.Duration(i) * every)})
+		}
+	}
+	add("bank-api", alert.Add(-4*time.Minute), 3*time.Second, 40)
+	add("old-report", window.From, time.Minute, 30)
+
+	got := Origins(OriginInput{Breaks: breaks, Window: window, Start: alert})
+	if len(got) != 1 || got[0].Component != "bank-api" || got[0].Share != 1 {
+		t.Fatalf("origins = %+v, want bank-api alone", got)
+	}
+}

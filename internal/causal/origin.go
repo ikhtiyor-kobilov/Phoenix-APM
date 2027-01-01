@@ -463,8 +463,8 @@ type OriginInput struct {
 	Outcomes []model.CallOutcome
 	// Visible is nil, or says which names the reader may be told.
 	Visible func(string) bool
-	// Window and Start leave out the origins that did not change when the
-	// incident started. A zero Start keeps them all.
+	// Window and Start leave out the origins that were a habit when the alert
+	// fired, at Start. A zero Start keeps them all.
 	Window model.TimeRange
 	Start  time.Time
 }
@@ -587,13 +587,11 @@ func Origins(in OriginInput) []Origin {
 	}
 	total := len(blamed)
 	for name, o := range found {
-		before := 0
-		for _, trace := range o.Traces {
-			if at[trace].Before(in.Start) {
-				before++
-			}
+		broke := make([]time.Time, len(o.Traces))
+		for i, trace := range o.Traces {
+			broke[i] = at[trace]
 		}
-		if habitual(before, o.Requests-before, in.Start.Sub(in.Window.From), in.Window.To.Sub(in.Start)) {
+		if habitual(broke, in.Window, in.Start) {
 			total -= o.Requests
 			delete(found, name)
 		}

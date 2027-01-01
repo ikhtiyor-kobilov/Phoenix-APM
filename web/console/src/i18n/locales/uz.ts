@@ -259,6 +259,8 @@ export const uz: Catalog = {
   'whatsnew.bell.other': 'Nima yangi: {count} ta oʻqilmagan yangilik',
   'whatsnew.entry.releaseCode.title': 'Xato yonidagi kod qaysi relizniki ekanini aytadi',
   'whatsnew.entry.releaseCode.body': 'Endi xato atrofidagi qatorlarni aynan xato chiqqan reliz kodidan oʻqish mumkin: PHOENIX_SOURCE_MAP ichidagi ref qiymatiga versiya oʻrnini yozing. Aks holda sahifa kod shu reliz bilan solishtirilmaganini aytadi.',
+  'whatsnew.entry.causeKept.title': 'Insident topilgan sababini endi yoʻqotmaydi',
+  'whatsnew.entry.causeKept.body': 'Ogohlantirish kelguncha tugagan xatolar ilgari eski xato deb hisoblanar va insidentda “dalil yetarli emas” deb chiqardi. Endi ular hisobga olinadi. Jim qolgan xizmat oxirgi signallari atrofidan tekshiriladi, keyingi tahlil hech narsa topmasa, avval topilgan sabab oʻrnida qoladi.',
   'whatsnew.entry.loggedErrors.title': 'Sabab aniq boʻlmasa, xizmatning oʻz logidagi xato koʻrsatiladi',
   'whatsnew.entry.loggedErrors.body': 'Tahlil ilgari “dalil yetarli emas” yoki “hech narsa topilmadi” degan joyda endi xizmat shu vaqt oraligʻida logga yozgan ERROR qatorlari va loglarga havola chiqadi. Bu insident sahifasida, xizmatning “Nega” boʻlimida va xaritada ishlaydi.',
   'whatsnew.entry.alertEnvironment.title': 'Ogohlantirishlar muhit va darajani adashtirmaydi',
@@ -3791,6 +3793,7 @@ export const uz: Catalog = {
 
   'say.note.noTopology': 'Xizmatlar orasidagi chaqiruvlar koʻrinmadi, shuning uchun sabab-oqibatni chaqiruvlar grafigi boʻylab kuzatib boʻlmadi.',
   'say.note.noFirstBad': 'Bu oraliqda tasdiqlangan nosozlik topilmadi, shuning uchun boshlanish nuqtasi yoʻq.',
+  'say.note.kept': 'Oxirgi tahlil bu oraliqda oʻqiydigan nosozlik topmadi, shuning uchun avval topilgan javob saqlab qolindi.',
   'say.note.chronicSampleFull': 'Nosozliklar namunasi toʻlib qoldi, shuning uchun eski nosozliklarni yangilaridan ajratib boʻlmadi.',
   'say.note.chronic':
     '{kinds} turdagi {count} ta nosozlik insidentdan oldin ham odatiy tezlikda boʻlib turgan. Ular vaqt chizigʻida koʻrsatilgan, lekin reytingga kiritilmagan.',

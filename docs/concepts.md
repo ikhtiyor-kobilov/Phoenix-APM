@@ -146,7 +146,9 @@ How often it is right is measured rather than claimed.
 windows in which nothing is wrong, through simulated companies. On two of them, of 60
 and 120 services, that were not looked at while the engine was tuned, it named the right
 component in 124 of 124 runs and was never certain and wrong (2026-12-31). Companies of
-250 and 500 services were last measured with the first 24 kinds: 287 of 288. That is
+250 and 500 services were last measured with the first 24 kinds: 287 of 288. Each outage
+is also asked about as an incident, while it goes on and when it was over before the alert
+fired: 93 of 93 both ways in three companies of 60 services (2027-01-01). That is
 generated traffic, written by the people who wrote the engine: treat it as a regression
 test, not as a promise about your estate.
 

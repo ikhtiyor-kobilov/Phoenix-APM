@@ -228,6 +228,7 @@ func (w *Worker) investigateID(ctx context.Context, id int64, source string) err
 // the quiet hour since.
 func (w *Worker) Investigate(ctx context.Context, one incident.Incident, source string) (Investigation, error) {
 	window := w.windowFor(one)
+	start := startOf(one)
 
 	result, err := w.opts.Engine.Investigate(ctx, Request{
 		IncidentID:  one.ID,
@@ -235,39 +236,59 @@ func (w *Worker) Investigate(ctx context.Context, one incident.Incident, source 
 		Environment: one.Environment,
 		Service:     one.Service,
 		Source:      source,
-		StartedAt:   one.StartedAt,
+		StartedAt:   start,
 		ResolvedAt:  one.ResolvedAt,
 	})
 	if err != nil {
 		return Investigation{}, err
 	}
+	if result.foundNothing() {
+		stored, err := w.opts.Store.LatestInvestigation(ctx, one.ID)
+		if err != nil && !errors.Is(err, model.ErrNotFound) {
+			return Investigation{}, err
+		}
+		if err == nil && stored.RootCause != nil {
+			result = stored.keptAt(w.now(), source)
+		}
+	}
 	return w.opts.Store.SaveInvestigation(ctx, result, result.Links())
+}
+
+// startOf is when an incident began to show. The alert about a silent service
+// comes minutes after its last signal, and a day after when Phoenix itself was
+// off; the alert's own sentence says how long it had been silent.
+func startOf(one incident.Incident) time.Time {
+	if said := one.SummaryPhrase; said != nil && said.Key == "alert.heartbeat" {
+		if silent, ok := said.Args["silent_ns"].(float64); ok {
+			return one.StartedAt.Add(-time.Duration(silent))
+		}
+	}
+	return one.StartedAt
 }
 
 // windowFor is the stretch to analyse: a lead-in before the incident started,
 // so the baselines have something to compare against and the first bad event
 // is inside the window rather than just before it, and everything since.
 func (w *Worker) windowFor(one incident.Incident) model.TimeRange {
-	// A quarter of the window as lead-in. The first bad event is routinely
-	// minutes before the alert that opened the incident, and a window starting
-	// at the alert would put the cause outside it.
-	lead := w.opts.Window / 4
-	from := one.StartedAt.Add(-lead).UTC()
+	// The first bad event is routinely minutes before the alert that opened
+	// the incident. The lead-in is the same on every rerun: one that shrank as
+	// the incident got older left the cause outside.
+	start := startOf(one)
+	from := start.Add(-w.opts.Window).UTC()
 
 	to := w.now()
 	if one.ResolvedAt != nil {
 		to = one.ResolvedAt.UTC()
 	}
+	// A silent service has nothing to add to what it sent last, and a host that
+	// is busy a day later is not why it stopped.
+	if last := start.Add(w.opts.Window).UTC(); start.Before(one.StartedAt) && to.After(last) {
+		to = last
+	}
 	// Never into the future: a window that ends after now reads empty buckets
 	// and reports a service as having gone silent.
 	if now := w.now(); to.After(now) {
 		to = now
-	}
-	// An incident opened two minutes ago would otherwise be investigated over
-	// two minutes, which is not enough for the detectors or the counts. The
-	// deficit is taken from before it started rather than from after now.
-	if to.Sub(from) < w.opts.Window {
-		from = to.Add(-w.opts.Window)
 	}
 	if !to.After(from) {
 		// A resolved-before-it-started row, or a clock that moved. The window

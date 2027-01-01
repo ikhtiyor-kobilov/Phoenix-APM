@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/phoenix-io/phoenix/internal/config"
+	"github.com/phoenix-io/phoenix/internal/incident"
 	"github.com/phoenix-io/phoenix/internal/investigate"
 	"github.com/phoenix-io/phoenix/internal/model"
 	"github.com/phoenix-io/phoenix/internal/servicegraph"
@@ -29,8 +30,10 @@ import (
 //
 // Every outage below is played through a simulated company, its spans go
 // through the collector's own graph matcher into a real ClickHouse, and the
-// engine is asked what the map's deep inspection asks: the last hour, no
-// incident, no hint. What broke is known because this file broke it.
+// engine is asked three times: what the map's deep inspection asks, with no
+// incident and no hint, and what the worker asks for an incident an alert
+// opened, while the outage goes on and once it is over. What broke is known
+// because this file broke it.
 //
 // The answers were written before the first run. When a number here is poor,
 // the engine is what changes, not the outage: weakening a scenario until it
@@ -46,8 +49,9 @@ import (
 //	PHOENIX_ACCURACY_REPORT=out.md      where to write the table
 
 const (
-	calmFor   = 20 * time.Minute
+	calmFor   = 28 * time.Minute
 	brokenFor = 6 * time.Minute
+	overFor   = 3 * time.Minute
 
 	// The least the engine may do before this fails. Below what it does: the
 	// companies are drawn once, but the clock they run on is today's.
@@ -413,7 +417,89 @@ func deploys(e *estate, o outage, truth []string, rng *rand.Rand, env string, st
 	return log
 }
 
+// The ways the same outage is asked about.
+const (
+	askedByMap      = "map, outage going on"
+	askedByIncident = "incident, outage going on"
+	askedTooLate    = "incident, outage over before the alert"
+)
+
+var questions = []string{askedByMap, askedByIncident, askedTooLate}
+
+// unstored is the worker's store and its incident list, in a test that hands it
+// the incident and only wants the answer.
+type unstored struct{}
+
+func (unstored) SaveInvestigation(_ context.Context, inv investigate.Investigation, _ []investigate.Link) (investigate.Investigation, error) {
+	return inv, nil
+}
+
+func (unstored) LatestInvestigation(context.Context, int64) (investigate.Investigation, error) {
+	return investigate.Investigation{}, model.ErrNotFound
+}
+
+func (unstored) Incidents(context.Context, incident.Filter) ([]incident.Incident, error) {
+	return nil, nil
+}
+
+func (unstored) Incident(context.Context, int64) (incident.Incident, error) {
+	return incident.Incident{}, model.ErrNotFound
+}
+
+// ask puts one of the questions about an outage that lasted from start to end.
+func ask(ctx context.Context, engine *investigate.Engine, question, env string, start, end, now time.Time) (investigate.Investigation, error) {
+	if question == askedByMap {
+		return engine.Investigate(ctx, investigate.Request{
+			Range: model.TimeRange{From: end.Add(-time.Hour), To: end}, Environment: env, FollowCalls: true, Source: investigate.SourceManual,
+		})
+	}
+	alert, asked := start.Add(2*time.Minute), end
+	if question == askedTooLate {
+		alert, asked = end.Add(time.Minute), now
+	}
+	worker, err := investigate.NewWorker(investigate.WorkerOptions{
+		Engine: engine, Store: unstored{}, Incidents: unstored{}, Now: func() time.Time { return asked },
+	})
+	if err != nil {
+		return investigate.Investigation{}, err
+	}
+	// Every request comes in at the gateway, so that is where an alert sees it.
+	return worker.Investigate(ctx, incident.Incident{ID: 1, Service: gateway, Environment: env, StartedAt: alert}, investigate.SourceWorker)
+}
+
+// until is the same world with the outage over at a moment: from then on
+// everything is as it was before it started.
+func until(w world, end time.Time) world {
+	then := func(at time.Time) time.Time {
+		if at.Before(end) {
+			return at
+		}
+		return at.Add(-brokenFor - overFor)
+	}
+	if f := w.backend; f != nil {
+		w.backend = func(caller string, d dep, at time.Time, rng *rand.Rand) (time.Duration, *failure, bool) {
+			return f(caller, d, then(at), rng)
+		}
+	}
+	if f := w.service; f != nil {
+		w.service = func(name string, at time.Time, rng *rand.Rand) (time.Duration, *failure) {
+			return f(name, then(at), rng)
+		}
+	}
+	if f := w.after; f != nil {
+		w.after = func(name string, at time.Time) *failure { return f(name, then(at)) }
+	}
+	if f := w.down; f != nil {
+		w.down = func(name string, at time.Time) bool { return f(name, then(at)) }
+	}
+	if f := w.refuses; f != nil {
+		w.refuses = func(caller, callee string, at time.Time) *failure { return f(caller, callee, then(at)) }
+	}
+	return w
+}
+
 type verdict struct {
+	question string
 	outage   outage
 	size     int
 	seed     uint64
@@ -445,9 +531,10 @@ func (v verdict) right() bool {
 	return true
 }
 
-// misleading is worse than no answer: certain, and wrong.
+// misleading is worse than no answer: certain, and about something that works.
+// One of two outages named without the other is not right, but does not mislead.
 func (v verdict) misleading() bool {
-	return !v.right() && v.level == investigate.CertaintyConclusive
+	return v.level == investigate.CertaintyConclusive && !slices.Contains(v.truth, v.named[0])
 }
 
 func ints(t *testing.T, name string, fallback ...int) []int {
@@ -481,7 +568,7 @@ func TestAccuracy_TheMainProblemIsTheOneThatWasBroken(t *testing.T) {
 	only := os.Getenv("PHOENIX_ACCURACY_ONLY")
 	run := fmt.Sprintf("accuracy-%d", time.Now().UnixNano())
 	sweep(t, client, run)
-	var verdicts []verdict
+	var plays []verdict
 	full := os.Getenv("PHOENIX_ACCURACY_SIZES") != ""
 	for _, size := range ints(t, "PHOENIX_ACCURACY_SIZES", 60) {
 		for _, seed := range ints(t, "PHOENIX_ACCURACY_SEEDS", 1) {
@@ -490,10 +577,10 @@ func TestAccuracy_TheMainProblemIsTheOneThatWasBroken(t *testing.T) {
 					continue
 				}
 				if !full {
-					verdicts = append(verdicts, verdict{outage: o, size: size, seed: uint64(seed), bare: true, lossy: true})
+					plays = append(plays, verdict{outage: o, size: size, seed: uint64(seed), bare: true, lossy: true})
 					continue
 				}
-				verdicts = append(verdicts,
+				plays = append(plays,
 					verdict{outage: o, size: size, seed: uint64(seed)},
 					verdict{outage: o, size: size, seed: uint64(seed), bare: true},
 					verdict{outage: o, size: size, seed: uint64(seed), bare: true, lossy: true})
@@ -509,14 +596,16 @@ func TestAccuracy_TheMainProblemIsTheOneThatWasBroken(t *testing.T) {
 		width = min(4, runtime.NumCPU())
 	}
 	slots := make(chan struct{}, width)
-	for i := range verdicts {
+	answers := make([][]verdict, len(plays))
+	for i, v := range plays {
 		group.Add(1)
 		go func() {
 			defer group.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			if err := play(t.Context(), client, &verdicts[i], fmt.Sprintf("%s-%03d", run, i)); err != nil {
-				t.Errorf("%s, %d services, seed %d: %v", verdicts[i].outage.name, verdicts[i].size, verdicts[i].seed, err)
+			var err error
+			if answers[i], err = play(t.Context(), client, v, fmt.Sprintf("%s-%03d", run, i)); err != nil {
+				t.Errorf("%s, %d services, seed %d: %v", v.outage.name, v.size, v.seed, err)
 			}
 		}()
 	}
@@ -525,26 +614,31 @@ func TestAccuracy_TheMainProblemIsTheOneThatWasBroken(t *testing.T) {
 		return
 	}
 
-	right, misleading, alarmed := 0, 0, 0
-	for _, v := range verdicts {
-		switch {
-		case v.right():
-			right++
-		case v.outage.quiet:
-			alarmed++
-		case v.misleading():
-			misleading++
+	verdicts := slices.Concat(answers...)
+	// Each question on its own: an average would hide the one that fails.
+	for _, question := range questions {
+		right, misleading, alarmed := 0, 0, 0
+		for _, v := range verdicts {
+			switch {
+			case v.question != question:
+			case v.right():
+				right++
+			case v.outage.quiet:
+				alarmed++
+			case v.misleading():
+				misleading++
+			}
 		}
-	}
-	if share := float64(right) / float64(len(verdicts)); share < leastRight {
-		t.Errorf("right in %.0f%% of the outages, and it was at least %.0f%%", share*100, leastRight*100)
-	}
-	// Worse than not knowing, so there is no share of it that is fine.
-	if misleading > len(verdicts)/50 {
-		t.Errorf("certain and wrong %d times", misleading)
-	}
-	if alarmed > 0 {
-		t.Errorf("named a cause with certainty %d times when nothing was wrong", alarmed)
+		if share := float64(right) / float64(len(plays)); share < leastRight {
+			t.Errorf("%s: right in %.0f%% of the outages, and it was at least %.0f%%", question, share*100, leastRight*100)
+		}
+		// Worse than not knowing, so there is no share of it that is fine.
+		if misleading > len(plays)/50 {
+			t.Errorf("%s: certain and wrong %d times", question, misleading)
+		}
+		if alarmed > 0 {
+			t.Errorf("%s: named a cause with certainty %d times when nothing was wrong", question, alarmed)
+		}
 	}
 
 	table := report(verdicts)
@@ -585,10 +679,12 @@ WHERE c.database = ? AND c.name = 'deployment_env' AND endsWith(t.engine, 'Merge
 	})
 }
 
-// play breaks one estate, sends what it would have sent and asks the engine.
-func play(ctx context.Context, client *chstore.Client, v *verdict, env string) error {
+// play breaks one estate, sends what it would have sent and asks the engine
+// every question about it.
+func play(ctx context.Context, client *chstore.Client, v verdict, env string) ([]verdict, error) {
 	now := time.Now().UTC()
-	start := now.Add(-brokenFor)
+	end := now.Add(-overFor)
+	start := end.Add(-brokenFor)
 	e := newEstate(v.seed, v.size)
 	name := 0
 	for i, o := range outages {
@@ -601,7 +697,7 @@ func play(ctx context.Context, client *chstore.Client, v *verdict, env string) e
 	v.truth = truth
 	log := deploys(e, v.outage, truth, rng, env, start)
 
-	sim := &simulation{estate: e, world: oddErrors(e, broken), rng: rng, env: env, bare: v.bare, lossy: v.lossy,
+	sim := &simulation{estate: e, world: oddErrors(e, until(broken, end)), rng: rng, env: env, bare: v.bare, lossy: v.lossy,
 		ids: rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))}
 	apart := time.Duration(float64(time.Second) / max(1, float64(v.size)/200))
 	for at := start.Add(-calmFor); at.Before(now.Add(-10 * time.Second)); at = at.Add(time.Duration(float64(apart) * (0.5 + rng.Float64()))) {
@@ -611,7 +707,7 @@ func play(ctx context.Context, client *chstore.Client, v *verdict, env string) e
 	// The collector does this before it stores a span.
 	model.DefaultHTTPErrorRange.Apply(sim.spans)
 	if err := store(ctx, client, sim.spans); err != nil {
-		return err
+		return nil, err
 	}
 
 	queries := chstore.NewQueries(client)
@@ -621,38 +717,39 @@ func play(ctx context.Context, client *chstore.Client, v *verdict, env string) e
 		Telemetry: queries, Signals: queries, Origins: queries, Statements: queries, Hosts: queries, Logs: queries, Hotspots: queries, Changes: log,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	began := time.Now()
-	result, err := engine.Investigate(ctx, investigate.Request{
-		Range: model.TimeRange{From: now.Add(-time.Hour), To: now}, Environment: env, FollowCalls: true, Source: investigate.SourceManual,
-	})
-	if err != nil {
-		return err
-	}
-	v.took = time.Since(began)
-	if complaints.Len() > 0 {
-		// The engine carries on without an input it could not read, and so
-		// would this, measuring something else than it says.
-		return fmt.Errorf("the engine went without: %s", complaints.String())
-	}
-	if !v.outage.quiet && !strings.Contains(v.outage.name, "nothing fails") && len(result.Issues) == 0 {
-		return fmt.Errorf("%d spans were sent and no failure was read back: the harness is broken, not the engine", len(sim.spans))
-	}
-	v.level = result.Certainty.Level
-	v.describe = fmt.Sprintf("      %d events, %d issues, %d calls between components, notes %q, %s\n",
-		len(result.Timeline), len(result.Issues), len(result.Graph.Edges), result.Notes, result.Certainty.Reason)
-	for i, c := range result.Candidates {
-		v.named = append(v.named, c.Component)
-		if i < 4 {
-			v.describe += fmt.Sprintf("      %-34s %5.1f ", c.Component, c.Score)
-			for _, term := range c.Terms {
-				v.describe += fmt.Sprintf(" %s=%.0f", term.Name, term.Earned)
-			}
-			v.describe += "\n"
+	var out []verdict
+	for _, question := range questions {
+		began := time.Now()
+		result, err := ask(ctx, engine, question, env, start, end, now)
+		if err != nil {
+			return nil, err
 		}
+		if complaints.Len() > 0 {
+			// The engine carries on without an input it could not read, and so
+			// would this, measuring something else than it says.
+			return nil, fmt.Errorf("the engine went without: %s", complaints.String())
+		}
+		if !v.outage.quiet && !strings.Contains(v.outage.name, "nothing fails") && len(result.Issues) == 0 {
+			return nil, fmt.Errorf("%d spans were sent and no failure was read back: the harness is broken, not the engine", len(sim.spans))
+		}
+		v.question, v.took, v.level, v.named = question, time.Since(began), result.Certainty.Level, nil
+		v.describe = fmt.Sprintf("      %d events, %d issues, %d calls between components, notes %q, %s\n",
+			len(result.Timeline), len(result.Issues), len(result.Graph.Edges), result.Notes, result.Certainty.Reason)
+		for i, c := range result.Candidates {
+			v.named = append(v.named, c.Component)
+			if i < 4 {
+				v.describe += fmt.Sprintf("      %-34s %5.1f ", c.Component, c.Score)
+				for _, term := range c.Terms {
+					v.describe += fmt.Sprintf(" %s=%.0f", term.Name, term.Earned)
+				}
+				v.describe += "\n"
+			}
+		}
+		out = append(out, v)
 	}
-	return nil
+	return out, nil
 }
 
 // store sends the spans the way the collector does: in the order they end,
@@ -691,48 +788,50 @@ func store(ctx context.Context, client *chstore.Client, spans []model.Span) erro
 
 func report(verdicts []verdict) string {
 	var b strings.Builder
-	named, right, hedged, misleading, quiet, calm := 0, 0, 0, 0, 0, 0
-	slowest := time.Duration(0)
-	fmt.Fprintln(&b, "| outage | right | runs |\n|---|---|---|")
-	for _, o := range outages {
-		ok, runs := 0, 0
-		for _, v := range verdicts {
-			if v.outage.name != o.name {
-				continue
-			}
-			runs++
-			slowest = max(slowest, v.took)
-			if v.right() {
-				ok++
-			}
-			if o.quiet {
-				quiet++
-				if v.right() {
-					calm++
+	for _, question := range questions {
+		named, right, hedged, misleading, quiet, calm := 0, 0, 0, 0, 0, 0
+		slowest := time.Duration(0)
+		fmt.Fprintf(&b, "\n## %s\n\n| outage | right | runs |\n|---|---|---|\n", question)
+		for _, o := range outages {
+			ok, runs := 0, 0
+			for _, v := range verdicts {
+				if v.question != question || v.outage.name != o.name {
+					continue
 				}
-				continue
+				runs++
+				slowest = max(slowest, v.took)
+				if v.right() {
+					ok++
+				}
+				if o.quiet {
+					quiet++
+					if v.right() {
+						calm++
+					}
+					continue
+				}
+				named++
+				switch {
+				case v.right() && v.level == investigate.CertaintyConclusive:
+					right++
+				case v.right():
+					right++
+					hedged++
+				case v.misleading():
+					misleading++
+				}
 			}
-			named++
-			switch {
-			case v.right() && v.level == investigate.CertaintyConclusive:
-				right++
-			case v.right():
-				right++
-				hedged++
-			case v.misleading():
-				misleading++
+			if runs > 0 {
+				fmt.Fprintf(&b, "| %s | %d | %d |\n", o.name, ok, runs)
 			}
 		}
-		if runs > 0 {
-			fmt.Fprintf(&b, "| %s | %d | %d |\n", o.name, ok, runs)
-		}
+		fmt.Fprintf(&b, "\nmain problem right: %d of %d (%d of them said with doubt)\ncertain and wrong: %d\nquiet estates left alone: %d of %d\nslowest answer: %v\n",
+			right, named, hedged, misleading, calm, quiet, slowest.Round(time.Millisecond))
 	}
-	fmt.Fprintf(&b, "\nmain problem right: %d of %d (%d of them said with doubt)\ncertain and wrong: %d\nquiet estates left alone: %d of %d\nslowest answer: %v\n",
-		right, named, hedged, misleading, calm, quiet, slowest.Round(time.Millisecond))
 	for _, v := range verdicts {
 		if !v.right() {
-			fmt.Fprintf(&b, "\nWRONG %s · %d services · seed %d · bare=%v lossy=%v · %d spans · %s\n   broke %v\n%s",
-				v.outage.name, v.size, v.seed, v.bare, v.lossy, v.spans, v.level, v.truth, v.describe)
+			fmt.Fprintf(&b, "\nWRONG %s · %s · %d services · seed %d · bare=%v lossy=%v · %d spans · %s\n   broke %v\n%s",
+				v.outage.name, v.question, v.size, v.seed, v.bare, v.lossy, v.spans, v.level, v.truth, v.describe)
 		}
 	}
 	return b.String()

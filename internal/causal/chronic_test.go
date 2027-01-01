@@ -61,3 +61,42 @@ func TestChronicFingerprintsNeedTimeBeforeTheStart(t *testing.T) {
 		t.Fatalf("chronic = %v, want none from twenty seconds of history", chronic)
 	}
 }
+
+// An alert fires minutes after the failures it is about began, and may fire
+// after they ended. Those are what the incident is, not its background.
+func TestChronicFingerprintsAreNotTheFailuresTheAlertFiredFor(t *testing.T) {
+	alert := time.Date(2026, 12, 31, 7, 30, 11, 0, time.UTC)
+	for _, c := range []struct {
+		name string
+		lead time.Duration
+	}{{"a full lead-in", 29 * time.Minute}, {"a short one", 12 * time.Minute}} {
+		t.Run(c.name, func(t *testing.T) {
+			window := model.TimeRange{From: alert.Add(-c.lead), To: alert.Add(time.Minute)}
+			var events []model.SignalEvent
+			// Forty failures in a minute, the last of them before the alert.
+			events = append(events, failuresOf("gateway timeout", alert.Add(-61*time.Second), 1200*time.Millisecond, 40)...)
+			// Once a minute all along, and then the same burst.
+			events = append(events, failuresOf("pool", window.From, time.Minute, int(c.lead/time.Minute))...)
+			events = append(events, failuresOf("pool", alert.Add(-4*time.Minute), 2*time.Second, 60)...)
+			// Once a minute all along, and nothing more.
+			events = append(events, failuresOf("declined", window.From, time.Minute, int(c.lead/time.Minute)+1)...)
+
+			chronic := ChronicFingerprints(events, window, alert)
+			if chronic["gateway timeout"] || chronic["pool"] || !chronic["declined"] {
+				t.Errorf("chronic = %v, want only declined", chronic)
+			}
+		})
+	}
+}
+
+// Hours later the burst is a small part of the window, and still not a habit.
+func TestChronicFingerprintsAreNotABurstLongOver(t *testing.T) {
+	alert := time.Date(2026, 12, 31, 7, 30, 0, 0, time.UTC)
+	window := model.TimeRange{From: alert.Add(-30 * time.Minute), To: alert.Add(6 * time.Hour)}
+	events := failuresOf("timeout", window.From, 5*time.Minute, 6)
+	events = append(events, failuresOf("timeout", alert.Add(-5*time.Minute), 2*time.Second, 90)...)
+
+	if chronic := ChronicFingerprints(events, window, alert); len(chronic) != 0 {
+		t.Fatalf("chronic = %v, want none: it failed twenty times as often as usual", chronic)
+	}
+}

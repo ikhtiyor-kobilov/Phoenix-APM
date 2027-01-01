@@ -21,6 +21,7 @@ package investigate
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/phoenix-io/phoenix/internal/causal"
@@ -32,7 +33,7 @@ import (
 // computed by different arithmetic is a different conclusion and one that
 // cannot say which arithmetic produced it is not auditable. Bump it whenever a
 // weight, a threshold or a rule changes.
-const EngineVersion = "phase20.1"
+const EngineVersion = "phase20.2"
 
 // Sources an investigation can come from.
 const (
@@ -101,6 +102,23 @@ type Investigation struct {
 func (i *Investigation) note(english string, phrase *model.Phrase) {
 	i.Notes = append(i.Notes, english)
 	i.NotePhrases = append(i.NotePhrases, *phrase)
+}
+
+// foundNothing reports whether there was no failure to reason about: none that
+// could be a cause, and none set aside as the background either.
+func (i Investigation) foundNothing() bool {
+	return len(i.Candidates) == 0 && !slices.ContainsFunc(i.Timeline, func(e model.SignalEvent) bool { return e.Chronic })
+}
+
+// keptAt is this answer given again by a run that found nothing to look at any
+// more, which happens once an incident outlives its telemetry.
+func (i Investigation) keptAt(now time.Time, source string) Investigation {
+	i.ComputedAt, i.Source = now, source
+	if !slices.ContainsFunc(i.NotePhrases, func(p model.Phrase) bool { return p.Key == "say.note.kept" }) {
+		i.Notes, i.NotePhrases = slices.Clone(i.Notes), slices.Clone(i.NotePhrases)
+		i.note("the last run found no failures left to read in this window, so the answer found earlier is kept", model.Say("say.note.kept"))
+	}
+	return i
 }
 
 // RootComponent is the leading candidate's component, or empty.

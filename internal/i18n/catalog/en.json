@@ -347,6 +347,7 @@
   "say.note.changeLogFailed": "The change log could not be read, so deploys did not count.",
   "say.note.chronic": "{count} {count|failure|failures} of {kinds} {kinds|kind|kinds} were already happening before the incident, at their usual rate; they are on the timeline but left out of the ranking.",
   "say.note.chronicSampleFull": "The failure sample was full, so old failures could not be told apart from new ones.",
+  "say.note.kept": "The last run found no failures left to read in this window, so the answer found earlier is kept.",
   "say.note.noChangeLog": "No change log is configured, so deploys did not count.",
   "say.note.noFirstBad": "No confirmed failure was found in this window, so there is no starting point.",
   "say.note.noIssues": "The errors could not be read for this window.",

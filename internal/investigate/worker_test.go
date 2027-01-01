@@ -297,3 +297,96 @@ func TestWorkerBoundsTheWorkOfOneTick(t *testing.T) {
 		t.Fatalf("the second tick did not pick up where the first stopped: %d", len(store.saved))
 	}
 }
+
+// A rerun reads from the same moment as the first run did: a window that moved
+// off the failures is how an incident lost the answer it already had.
+func TestWorkerWindowDoesNotMoveOffTheFailures(t *testing.T) {
+	now := origin.Add(time.Minute)
+	worker := newWorker(t, newFakeInvestigationStore(), &fakeIncidents{}, func(o *WorkerOptions) {
+		o.Now = func() time.Time { return now }
+	})
+	first := worker.windowFor(openIncident(1))
+	now = origin.Add(5 * time.Hour)
+	later := worker.windowFor(openIncident(1))
+
+	if want := origin.Add(-defaultWindow); !first.From.Equal(want) || !later.From.Equal(want) {
+		t.Fatalf("the window starts at %s and later at %s, want %s both times", first.From, later.From, want)
+	}
+	if !later.To.Equal(now) {
+		t.Fatalf("the window ends at %s, want now", later.To)
+	}
+}
+
+func silentIncident(id int64, silent time.Duration) incident.Incident {
+	one := openIncident(id)
+	// As it comes back from the store: every number is a float64.
+	one.SummaryPhrase = model.Say("alert.heartbeat", "silent_ns", float64(silent), "allowed_ns", float64(10*time.Minute))
+	return one
+}
+
+// What a silent service can say about its silence is what it sent last. The
+// alert comes at least ten minutes after that, and a day after when Phoenix
+// itself was off.
+func TestWorkerLooksAtASilentServicesLastSignals(t *testing.T) {
+	for _, silent := range []time.Duration{10*time.Minute + 20*time.Second, 24 * time.Hour} {
+		now := origin.Add(3 * time.Hour)
+		worker := newWorker(t, newFakeInvestigationStore(), &fakeIncidents{}, func(o *WorkerOptions) {
+			o.Now = func() time.Time { return now }
+		})
+		one := silentIncident(1, silent)
+		last := origin.Add(-silent)
+
+		got := worker.windowFor(one)
+		if want := (model.TimeRange{From: last.Add(-defaultWindow), To: last.Add(defaultWindow)}); got != want {
+			t.Errorf("silent for %s: window %v, want the half hour on either side of the last signal %v", silent, got, want)
+		}
+		if got := startOf(one); !got.Equal(last) {
+			t.Errorf("silent for %s: the incident starts at %s, want the last signal %s", silent, got, last)
+		}
+	}
+}
+
+// Telemetry expires before an incident does. Finding nothing then says nothing
+// about the cause that was found while it was there.
+func TestWorkerKeepsTheAnswerWhenTheTelemetryIsGone(t *testing.T) {
+	store := newFakeInvestigationStore()
+	now := origin.Add(10 * time.Minute)
+	clock := func(o *WorkerOptions) { o.Now = func() time.Time { return now } }
+	found, err := newWorker(t, store, &fakeIncidents{}, clock).Investigate(t.Context(), openIncident(1), SourceWorker)
+	if err != nil || found.RootComponent() == "" {
+		t.Fatalf("no cause to keep: %+v, %v", found.Certainty, err)
+	}
+
+	empty := newWorker(t, store, &fakeIncidents{}, clock, func(o *WorkerOptions) { o.Engine = newEngine(t, &fakeStore{}) })
+	for range 2 {
+		now = now.Add(24 * time.Hour)
+		kept, err := empty.Investigate(t.Context(), openIncident(1), SourceWorker)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kept.RootComponent() != found.RootComponent() || kept.Certainty.Level != found.Certainty.Level {
+			t.Fatalf("the answer became %q (%s), want it kept: %q", kept.RootComponent(), kept.Certainty.Level, found.RootComponent())
+		}
+		if !kept.ComputedAt.Equal(now) {
+			t.Errorf("computed at %s, want %s: it would be looked at again every minute", kept.ComputedAt, now)
+		}
+		notes := 0
+		for i, phrase := range kept.NotePhrases {
+			if phrase.Key == "say.note.kept" && kept.Notes[i] != "" {
+				notes++
+			}
+		}
+		if notes != 1 || len(kept.Notes) != len(kept.NotePhrases) {
+			t.Errorf("notes = %q, want to be told once that the answer is an earlier one", kept.Notes)
+		}
+	}
+}
+
+// With nothing found before either, "nothing found" is the answer.
+func TestWorkerStoresAnEmptyAnswerWhenThereIsNoOther(t *testing.T) {
+	worker := newWorker(t, newFakeInvestigationStore(), &fakeIncidents{}, func(o *WorkerOptions) { o.Engine = newEngine(t, &fakeStore{}) })
+	got, err := worker.Investigate(t.Context(), openIncident(1), SourceWorker)
+	if err != nil || got.Certainty.Level != CertaintyInsufficient {
+		t.Fatalf("%+v, %v", got.Certainty, err)
+	}
+}

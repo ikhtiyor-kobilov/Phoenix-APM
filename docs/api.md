@@ -2174,7 +2174,7 @@ the usual shape) or `insufficient` (nothing, or nothing above 35), with a
 `reason`. The thresholds are judgments on the 0–100 evidence score, not
 probabilities. A leader at which next to no failed request broke is never
 `conclusive`, whatever it scores. `engine` is the version of the arithmetic
-(`phase20.1`); `TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and
+(`phase20.2`); `TestAccuracy_TopOneTopThreeAndUncertainty` measures top-1 and
 top-3 over the recorded failure scenarios (11/11 and 11/11 at this version) and
 fails on a confident wrong answer.
 
@@ -2185,8 +2185,17 @@ did not answer; a dependency that failed one caller while serving the others is
 not blamed for it. A request refused with a 4xx (other than 408 and 429) is not a
 failed one here, although the error counts include it. `TestAccuracy_TheMainProblemIsTheOneThatWasBroken` breaks a
 simulated company of services in 34 ways and checks the answer against what was
-broken (`PHOENIX_ACCURACY_SIZES=120,250,500 make test-integration
+broken, asked three ways: for the map, for an incident an alert opened while the
+outage goes on, and for one whose outage was over before the alert fired
+(`PHOENIX_ACCURACY_SIZES=120,250,500 make test-integration
 GO_PACKAGES=./internal/investigate` runs the full measurement).
+
+The window starts half an hour before the alert, on every run. For a silent
+service (`heartbeat`) it is the half hour on either side of the last signal.
+Failures that were already a habit ten minutes before the alert are left out of
+the ranking; those of the last ten minutes are what the alert fired for. A run
+that finds no failure left to read, as happens once the telemetry has expired,
+keeps the cause found earlier and says so in `notes`.
 
 An incident nothing has analysed yet is a **404**, and that is not the same as
 an empty investigation: "nobody has looked at this" is a state with a button,

@@ -264,6 +264,8 @@ export const en: Catalog = {
   'whatsnew.bell.other': 'What’s new: {count} unread updates',
   'whatsnew.entry.releaseCode.title': 'The code beside an error says which release it is from',
   'whatsnew.entry.releaseCode.body': 'The lines shown around a failure can now be read at the release that failed: put the version placeholder in the ref of PHOENIX_SOURCE_MAP. Otherwise the page says the code was not checked against that release.',
+  'whatsnew.entry.causeKept.title': 'An incident no longer loses its cause',
+  'whatsnew.entry.causeKept.body': 'Failures that were over before the alert fired used to be taken for old ones, and the incident said there was too little evidence. They now count. A service that went silent is examined around its last signals, and a later run that finds nothing no longer replaces a cause that was already found.',
   'whatsnew.entry.loggedErrors.title': 'When the cause is not clear, the service’s own log says what failed',
   'whatsnew.entry.loggedErrors.body': 'Where the analysis used to answer “too little evidence” or “nothing found”, it now shows the ERROR lines the service wrote in that window, with a link to the logs. This is so on the incident page, on a service’s “Why” tab and on the map.',
   'whatsnew.entry.alertEnvironment.title': 'Alerts tell environments and levels apart',
@@ -3825,6 +3827,7 @@ export const en: Catalog = {
 
   'say.note.noTopology': 'No calls between services were seen, so cause and effect could not be traced along the call graph.',
   'say.note.noFirstBad': 'No confirmed failure was found in this window, so there is no starting point.',
+  'say.note.kept': 'The last run found no failures left to read in this window, so the answer found earlier is kept.',
   'say.note.chronicSampleFull': 'The failure sample was full, so old failures could not be told apart from new ones.',
   'say.note.chronic':
     '{count} {count|failure|failures} of {kinds} {kinds|kind|kinds} were already happening before the incident, at their usual rate; they are on the timeline but left out of the ranking.',

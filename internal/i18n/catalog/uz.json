@@ -346,6 +346,7 @@
   "say.note.changeLogFailed": "Oʻzgarishlar jurnalini oʻqib boʻlmadi, shuning uchun deployʼlar hisobga olinmadi.",
   "say.note.chronic": "{kinds} turdagi {count} ta nosozlik insidentdan oldin ham odatiy tezlikda boʻlib turgan. Ular vaqt chizigʻida koʻrsatilgan, lekin reytingga kiritilmagan.",
   "say.note.chronicSampleFull": "Nosozliklar namunasi toʻlib qoldi, shuning uchun eski nosozliklarni yangilaridan ajratib boʻlmadi.",
+  "say.note.kept": "Oxirgi tahlil bu oraliqda oʻqiydigan nosozlik topmadi, shuning uchun avval topilgan javob saqlab qolindi.",
   "say.note.noChangeLog": "Oʻzgarishlar jurnali sozlanmagan, shuning uchun deployʼlar hisobga olinmadi.",
   "say.note.noFirstBad": "Bu oraliqda tasdiqlangan nosozlik topilmadi, shuning uchun boshlanish nuqtasi yoʻq.",
   "say.note.noIssues": "Bu oraliq uchun xatolarni oʻqib boʻlmadi.",
