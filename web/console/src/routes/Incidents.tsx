@@ -127,12 +127,6 @@ export function Incidents() {
         </p>
       )}
 
-      {/* The declared incidents are the record; the Center above them is the
-          window nobody has declared anything about yet. It sits first because
-          during triage the question is "what is wrong", and the list can only
-          answer "what did somebody already say was wrong". */}
-      <IncidentCenter />
-
       {declaring && (
         <DeclareForm
           onDone={() => {
@@ -142,6 +136,12 @@ export function Incidents() {
           onError={setError}
         />
       )}
+
+      {/* The declared incidents are the record; the Center above them is the
+          window nobody has declared anything about yet. It sits first because
+          during triage the question is "what is wrong", and the list can only
+          answer "what did somebody already say was wrong". */}
+      <IncidentCenter />
 
       <Panel title={t('incidents.title')} subtitle={t('incidents.subtitle')} flush>
         {incidents.loading ? (

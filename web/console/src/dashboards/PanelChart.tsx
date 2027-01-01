@@ -7,7 +7,7 @@ import { useResource } from '../hooks/useResource'
 import { useT } from '../i18n/I18nProvider'
 import { getRED, queryMetric } from '../lib/api'
 import type { DashboardPanel, MetricResult, REDSeries } from '../lib/api'
-import { formatDurationNs, formatPercent, formatRate } from '../lib/format'
+import { formatDurationNs, formatPercent, formatRateBeside } from '../lib/format'
 import { useQueryState, useWindowResolver } from '../state/query'
 import { EmptyState, ErrorState, Spinner } from '../ui/primitives'
 
@@ -83,7 +83,7 @@ export function PanelChart({ panel }: { panel: DashboardPanel }) {
         label={title}
         timestamps={red.timestamps}
         height={160}
-        format={signal === 'rate' ? formatRate : signal === 'errors' ? formatPercent : formatDurationNs}
+        format={signal === 'rate' ? formatRateBeside : signal === 'errors' ? formatPercent : formatDurationNs}
         series={[{ id: signal, label: signal === 'latency' ? 'p95' : t(`dashboards.signal.${signal}`), values: red.values, color: COLOR[signal], kind: signal === 'latency' ? 'line' : 'area' }]}
       />
     </figure>

@@ -10,10 +10,22 @@
   border: 0;
 }
 
+/* The name above the control, as every stacked field has it. */
+.choice-cards > legend {
+  padding: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
 .choice-cards-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--sp-3);
+}
+
+/* Four in a side sheet are two and two, not three and one. */
+.sheet .choice-cards-row {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
 
 .choice-card {

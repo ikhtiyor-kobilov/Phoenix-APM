@@ -62,6 +62,8 @@ export function txKey(tx: Pick<BusinessTransaction, 'service' | 'name'>): string
 export function backendHref(name: string, search = ''): { pathname: string; search: string } {
   const params = new URLSearchParams(search)
   params.set('backend', name)
+  // The section that shows it: without it the link changed the address and nothing else.
+  params.set('tab', 'backends')
   return { pathname: '/databases', search: `?${params.toString()}` }
 }
 

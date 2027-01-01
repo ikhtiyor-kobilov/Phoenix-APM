@@ -1,7 +1,7 @@
 import type { TopologyEdge } from '../lib/api'
 import { CENTER_Y, NODE_W, radiusOf } from './layout'
 import type { PlacedEdge, PlacedNode } from './layout'
-import { bezier } from './particles'
+import { bezier, tangent } from './particles'
 
 /*
  * Where each line's label goes, so that no two labels and no label and tier
@@ -30,7 +30,7 @@ export interface LabelSize {
   h: number
 }
 
-const SLIDES = [0.5, 0.4, 0.6, 0.32, 0.68, 0.24, 0.76, 0.16, 0.84]
+const SLIDES = [0.5, 0.45, 0.55, 0.4, 0.6, 0.32, 0.68, 0.24, 0.76, 0.16, 0.84]
 /** Breathing room around every box, so two labels never touch. */
 const MARGIN = 3
 /** Clear space around a tier's ring, in screen pixels: a label's halo and
@@ -43,17 +43,23 @@ function overlap(a: Box, b: Box): number {
   return w > 0 && h > 0 ? w * h : 0
 }
 
-/** The screen box a tier and its name under it take up. */
-function nodeBox(p: PlacedNode, view: { x: number; y: number; k: number }): Box {
-  const r = radiusOf(p.node)
+/** The screen boxes a tier takes up: its ring, its badge, and the name under it.
+ *  Apart, because as one box the room beside a ring counted as taken by a name that is
+ *  below it, and a label gave way to that by sliding onto the next ring. */
+function nodeBoxes(p: PlacedNode, view: { x: number; y: number; k: number }): Box[] {
+  const r = radiusOf(p.node) * view.k
   const cx = view.x + (p.x + NODE_W / 2) * view.k
   const cy = view.y + (p.y + CENTER_Y) * view.k
   // The name under the circle stops shrinking at 0.9 of its size (labels.tsx),
   // so below that zoom it covers more of the screen than the circle does.
   const text = Math.max(view.k, 0.9)
-  const half = Math.max(r * view.k, 62 * text) + RING_CLEAR
-  const top = cy - r * view.k - RING_CLEAR
-  return { x: cx - half, y: top, w: half * 2, h: r * 2 * view.k + 30 * text + RING_CLEAR }
+  const name = Math.max(10, Math.min(p.node.name.length, 24)) * 7 * text
+  return [
+    { x: cx - r - RING_CLEAR, y: cy - r - RING_CLEAR, w: (r + RING_CLEAR) * 2, h: (r + RING_CLEAR) * 2 },
+    { x: cx - name / 2, y: cy + r, w: name, h: 38 * text },
+    // The technology badge on a tier's lower left (labels.tsx, TierBadge).
+    ...(p.node.kind === 'service' ? [{ x: cx - r * 1.5, y: cy + r * 0.22, w: r * 0.8, h: r * 0.8 }] : []),
+  ]
 }
 
 export function placeEdgeLabels(
@@ -62,7 +68,7 @@ export function placeEdgeLabels(
   view: { x: number; y: number; k: number },
   sizeOf: (edge: TopologyEdge) => LabelSize,
 ): Map<PlacedEdge, { x: number; y: number }> {
-  const obstacles: Box[] = nodes.map((p) => nodeBox(p, view))
+  const obstacles: Box[] = nodes.flatMap((p) => nodeBoxes(p, view))
   const out = new Map<PlacedEdge, { x: number; y: number }>()
   const order = [...edges].sort((a, b) => b.edge.calls - a.edge.calls)
   for (const placed of order) {
@@ -70,17 +76,21 @@ export function placeEdgeLabels(
     let best: { x: number; y: number; cost: number } | null = null
     search: for (const t of SLIDES) {
       const [wx, wy] = bezier(placed.curve, t)
-      // On the line first; then just above or below it, which still reads as
-      // the line's own label and frees a crossing where two meet.
-      for (const shift of [0, -0.62, 0.62]) {
+      const [dx, dy] = tangent(placed.curve, t)
+      // A steep line only crosses its label, so there the label sits on it. A
+      // flat one runs the length of the words and strikes them out: just above
+      // or below, which still reads as the line's own label. Further out only when
+      // the line is shorter than the words: clear of the rings at its ends.
+      const flat = Math.abs(dy) < Math.abs(dx) * 0.4
+      for (const [turn, shift] of (flat ? [-0.62, 0.62, 0, -1.6, 1.6] : [0, -0.62, 0.62]).entries()) {
         const x = view.x + wx * view.k
         const y = view.y + wy * view.k + shift * size.h
         const box = { x: x - size.w / 2, y: y - size.h / 2, w: size.w, h: size.h }
         let cost = 0
         for (const o of obstacles) cost += overlap(box, o)
-        // A small price for leaving the middle, and for leaving the line, so
-        // of two free spots the nearer one wins.
-        cost += Math.abs(t - 0.5) * 2 + Math.abs(shift) * 0.4
+        // A small price for leaving the middle, and for the second choice of
+        // side, so of two free spots the better one wins.
+        cost += Math.abs(t - 0.5) * 2 + turn * 0.25
         if (!best || cost < best.cost) best = { x, y, cost }
         if (cost < 1) break search
       }

@@ -1,7 +1,12 @@
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: var(--sp-3);
+}
+
+/* A figure shrinks with its card rather than breaking in two. */
+.stat-row > * {
+  container-type: inline-size;
 }
 
 .cell-service {
@@ -290,7 +295,7 @@
 
 .db-share li {
   display: grid;
-  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) 56px 72px 96px;
+  grid-template-columns: minmax(160px, 260px) minmax(0, 1fr) 56px 88px 96px;
   align-items: center;
   gap: var(--sp-3);
   font-size: var(--text-sm);

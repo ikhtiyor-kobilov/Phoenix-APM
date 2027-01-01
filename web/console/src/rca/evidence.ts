@@ -135,7 +135,7 @@ export function evidenceTerms(t: Translate, cause: RCACause, weights: RCAWeights
       t('rca.term.changeProximity'),
       cause.change && evidence.change_proximity_seconds !== undefined
         ? t('rca.term.changeProximity.detail', {
-            kind: cause.change.kind,
+            kind: t(`changes.kind.${cause.change.kind}`),
             change: changeLabel(cause.change),
             gap: formatGap(evidence.change_proximity_seconds),
           })

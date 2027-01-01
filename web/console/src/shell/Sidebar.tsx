@@ -638,7 +638,8 @@ export function Sidebar({
     const title = group.labelKey ? t(group.labelKey) : group.label
     // Folded to icons, every heading is only a rule and nothing may hide; and
     // a group holding the open page stays open, or the rail hides where you are.
-    const shut = !collapsed && Boolean(title) && isFolded(key) && !group.items.some((item) => isHere(item, pathname))
+    const here = group.items.some((item) => isHere(item, pathname))
+    const shut = !collapsed && Boolean(title) && isFolded(key) && !here
     return (
       <section className={`nav-group${shut ? ' is-shut' : ''}`} key={key}>
         {title && (
@@ -648,7 +649,7 @@ export function Sidebar({
             {collapsed ? (
               title
             ) : (
-              <button type="button" className="nav-group-fold" aria-expanded={!shut} onClick={() => toggleFold(key)}>
+              <button type="button" className="nav-group-fold" aria-expanded={!shut} disabled={here} onClick={() => toggleFold(key)}>
                 <span>{title}</span>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M5 6.5 8 9.5l3-3" />

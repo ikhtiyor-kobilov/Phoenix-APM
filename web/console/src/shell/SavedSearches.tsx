@@ -11,6 +11,7 @@ import { savedHref, savedQuery, withSaved } from '../lib/savedSearch'
 import { useToast } from '../ui/Toast'
 
 import './savedSearches.css'
+import '../routes/admin/admin.css'
 
 /*
  * "Saved searches" on the logs and traces pages: the filters on screen kept

@@ -79,6 +79,7 @@ export function DashboardView() {
       title: t('dashboards.delete.title', { name: dashboard.name }),
       body: t('dashboards.delete.body'),
       confirmLabel: t('dashboards.delete'),
+      tone: 'danger',
     })
     if (!yes) return
     try {

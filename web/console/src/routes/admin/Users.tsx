@@ -167,13 +167,15 @@ export function Users() {
   }, [users])
 
   async function apply(targets: AdminUser[], patch: { role?: Role; is_active?: boolean }, undo?: (user: AdminUser) => { role?: Role; is_active?: boolean }) {
+    const refused = (user: AdminUser, failure: unknown) =>
+      toast.error(failure instanceof ApiError ? `${user.email}: ${failure.message}` : t('admin.error.change'))
     let failed = 0
     for (const user of targets) {
       try {
         await updateUser(user.id, patch)
       } catch (failure) {
         failed += 1
-        toast.error(failure instanceof ApiError ? `${user.email}: ${failure.message}` : t('admin.error.change'))
+        refused(user, failure)
       }
     }
     await load()
@@ -187,7 +189,7 @@ export function Users() {
             label: t('common.undo'),
             run: () => {
               void (async () => {
-                for (const user of targets) await updateUser(user.id, undo(user)).catch(() => undefined)
+                for (const user of targets) await updateUser(user.id, undo(user)).catch((failure: unknown) => refused(user, failure))
                 await load()
               })()
             },

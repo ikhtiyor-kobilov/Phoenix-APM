@@ -11,6 +11,7 @@ import { formatRelative } from '../lib/format'
 import { EmptyState, ErrorState, PageHeader, Panel, Pill, Spinner } from '../ui/primitives'
 
 import './dashboards.css'
+import '../routes/admin/admin.css'
 
 /*
  * The dashboards a person built, and the ones others shared. A new one is a
@@ -57,7 +58,7 @@ export function Dashboards() {
   )
 
   return (
-    <div className="page dashboards">
+    <>
       <PageHeader title={t('nav.dashboards')} meta={t('dashboards.meta')} />
 
       <Panel title={t('dashboards.new')}>
@@ -93,6 +94,6 @@ export function Dashboards() {
           )}
         </>
       )}
-    </div>
+    </>
   )
 }

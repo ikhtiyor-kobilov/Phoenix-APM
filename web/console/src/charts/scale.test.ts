@@ -40,9 +40,9 @@ describe('linePath', () => {
   })
 
   it('breaks the line where a bucket has no data rather than inventing one', () => {
-    const path = linePath([10, null, 10], 10, geometry)
+    const path = linePath([10, 10, null, 10, 10], 10, geometry)
 
-    expect(path).toBe('M0,0 M100,0')
+    expect(path).toBe('M0,0 L25,0 M75,0 L100,0')
   })
 
   it('is empty when there is nothing to draw', () => {
@@ -50,7 +50,8 @@ describe('linePath', () => {
   })
 
   it('draws a single point as a dot the renderer can still show', () => {
-    expect(linePath([5], 10, geometry)).toBe('M0,25')
+    expect(linePath([5], 10, geometry)).toBe('M0,25 h0')
+    expect(linePath([null, 5, null], 10, geometry)).toBe('M50,25 h0')
   })
 })
 
@@ -58,11 +59,20 @@ describe('areaPath', () => {
   it('closes the shape down to the baseline', () => {
     expect(areaPath([0, 10], 10, geometry)).toBe('M0,50 L100,0 L100,50 L0,50 Z')
   })
+
+  it('fills each measured stretch on its own, never the gap between them', () => {
+    expect(areaPath([10, 10, null, 10, 10], 10, geometry)).toBe('M0,0 L25,0 L25,50 L0,50 Z M75,0 L100,0 L100,50 L75,50 Z')
+    expect(areaPath([null, null], 10, geometry)).toBe('')
+  })
 })
 
 describe('bandPath', () => {
   it('runs out along the upper edge and back along the lower one', () => {
     expect(bandPath([0, 0], [10, 10], 10, geometry)).toBe('M0,0 L100,0 L100,50 L0,50 Z')
+  })
+
+  it('goes on after a bucket that is missing an edge', () => {
+    expect(bandPath([0, 0, null, 0, 0], [10, 10, 10, 10, 10], 10, geometry)).toBe('M0,0 L25,0 L25,50 L0,50 Z M75,0 L100,0 L100,50 L75,50 Z')
   })
 
   it('is empty when the two edges do not line up', () => {

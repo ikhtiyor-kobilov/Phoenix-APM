@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import { RequirePermission } from '../../auth/guards'
 import { ApiError, deletePolicy, getChannels, getPolicies, savePolicy } from '../../lib/api'
 import type { AlertPolicy, AlertPolicyInput, NotificationChannel, RuleKind, Severity } from '../../lib/api'
 import { useConfirm } from '../../ui/Confirm'
+import { Labelled } from './Labelled'
 import { ListEmpty } from './ListEmpty'
 import { severityLabel } from '../../lib/severity'
 import './admin.css'
@@ -70,7 +71,10 @@ export function Policies() {
     void load()
   }, [load])
 
+  const form = useRef<HTMLFormElement>(null)
   function reset() {
+    // Clears what the browser remembers of the last entry too: a field it already judged stays red when emptied.
+    form.current?.reset()
     setEditing(null)
     setDraft(blank())
     setServices('')
@@ -87,6 +91,7 @@ export function Policies() {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if ((draft.channel_ids ?? []).length === 0) return toast.error(t('policies.needsChannel'))
     setBusy(true)
     try {
       await savePolicy(editing, { ...draft, services: toList(services), environments: toList(environments) })
@@ -144,26 +149,28 @@ export function Policies() {
       )}
 
       <RequirePermission permission="alerts:write" fallback={<p className="admin-note">{t('admin.readOnly')}</p>}>
-        <form data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
-          <input
-            required
-            aria-label={t('policies.name')}
-            placeholder={t('policies.name')}
-            value={draft.name}
-            onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-          />
-          <input
-            aria-label={t('policies.services')}
-            placeholder={t('policies.services.placeholder')}
-            value={services}
-            onChange={(event) => setServices(event.target.value)}
-          />
-          <input
-            aria-label={t('policies.environments')}
-            placeholder={t('policies.environments.placeholder')}
-            value={environments}
-            onChange={(event) => setEnvironments(event.target.value)}
-          />
+        <form ref={form} data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
+          <Labelled label={t('policies.name')}>
+            <input
+              required
+              value={draft.name}
+              onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+            />
+          </Labelled>
+          <Labelled label={t('policies.services')}>
+            <input
+              placeholder={t('policies.services.placeholder')}
+              value={services}
+              onChange={(event) => setServices(event.target.value)}
+            />
+          </Labelled>
+          <Labelled label={t('policies.environments')}>
+            <input
+              placeholder={t('policies.environments.placeholder')}
+              value={environments}
+              onChange={(event) => setEnvironments(event.target.value)}
+            />
+          </Labelled>
 
           <fieldset className="admin-fieldset">
             <legend>{t('policies.severities')}</legend>
@@ -215,14 +222,16 @@ export function Policies() {
             )}
           </fieldset>
 
-          <button className="button button-primary" type="submit" disabled={busy}>
-            {editing === null ? t('policies.add') : t('policies.save')}
-          </button>
-          {editing !== null && (
-            <button type="button" className="button" onClick={reset}>
-              {t('incidents.cancel')}
+          <div className="admin-form-actions">
+            <button className="button button-primary" type="submit" disabled={busy}>
+              {editing === null ? t('policies.add') : t('policies.save')}
             </button>
-          )}
+            {editing !== null && (
+              <button type="button" className="button" onClick={reset}>
+                {t('incidents.cancel')}
+              </button>
+            )}
+          </div>
         </form>
       </RequirePermission>
 
@@ -255,18 +264,20 @@ export function Policies() {
                   <td>{policy.environments?.join(', ') || any}</td>
                   <td>{policy.kinds?.map((kind) => t(`rules.kind.${kind}`)).join(', ') || any}</td>
                   <td>{names(policy.channel_ids)}</td>
-                  <td className="admin-actions">
-                    <RequirePermission permission="alerts:write">
-                      <button type="button" className="button" onClick={() => void switchPolicy(policy)}>
-                        {policy.enabled ? t('users.disable') : t('users.enable')}
-                      </button>
-                      <button type="button" className="button" onClick={() => edit(policy)}>
-                        {t('rules.edit')}
-                      </button>
-                      <button type="button" className="button" onClick={() => void remove(policy)}>
-                        {t('admin.delete')}
-                      </button>
-                    </RequirePermission>
+                  <td className="admin-sticky-end">
+                    <div className="admin-actions">
+                      <RequirePermission permission="alerts:write">
+                        <button type="button" className="button" onClick={() => void switchPolicy(policy)}>
+                          {policy.enabled ? t('users.disable') : t('users.enable')}
+                        </button>
+                        <button type="button" className="button" onClick={() => edit(policy)}>
+                          {t('rules.edit')}
+                        </button>
+                        <button type="button" className="button" onClick={() => void remove(policy)}>
+                          {t('admin.delete')}
+                        </button>
+                      </RequirePermission>
+                    </div>
                   </td>
                 </tr>
               ))}

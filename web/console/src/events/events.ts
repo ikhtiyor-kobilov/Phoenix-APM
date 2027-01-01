@@ -125,7 +125,9 @@ export function buildEvents(sources: EventSources, from: number, to: number): St
       level: anomalyLevel(anomaly.severity),
       service: anomaly.service ?? '',
       title: anomaly.summary,
-      detail: anomaly.detector,
+      // Which detector noticed is its own business: "ewma+mad+z_score" tells
+      // the reader of a timeline nothing.
+      detail: '',
       href: servicePath(anomaly.service ?? ''),
       measure: { metric: anomaly.metric, current: anomaly.current, baseline: anomaly.baseline },
     })

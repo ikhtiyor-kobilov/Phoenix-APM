@@ -288,7 +288,8 @@
 
 .stat-value {
   font-family: var(--font-num);
-  font-size: 28px;
+  /* "1 soat 24 daq" on one line in a row of six. */
+  font-size: clamp(18px, 14cqi, 28px);
   line-height: 1.15;
   font-weight: 640;
   letter-spacing: -0.025em;
@@ -444,6 +445,12 @@
     transform var(--dur) var(--ease-spring);
 }
 
+/* By day the wash is ink: on the page itself it made every button a grey one,
+   which reads as switched off. */
+:where(:root[data-theme='day']) .button {
+  background: linear-gradient(180deg, var(--bg-panel), var(--bg-raised));
+}
+
 .button:hover:not(:disabled) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--wash) 10%, transparent), color-mix(in srgb, var(--wash) 4%, transparent));
   color: var(--fg);
@@ -556,6 +563,11 @@
 
 /* A service's whole name in the header: cut at the edge of the page, with the
    name in full on the page the pill opens. */
+/* Chips need the room a line of words does not: they sat against the title. */
+.page-meta:has(> .pill, > .pill-link) {
+  margin-top: var(--sp-2);
+}
+
 .page-meta :is(.pill, .pill-link) {
   max-width: 100%;
   overflow: hidden;

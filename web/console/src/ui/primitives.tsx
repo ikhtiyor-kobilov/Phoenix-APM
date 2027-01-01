@@ -130,7 +130,7 @@ export function Stat({
   return (
     <div className="stat" style={tone ? ({ '--tone': HEALTH_VAR[tone] } as CSSProperties) : undefined}>
       <div className="stat-top">
-        <div className="stat-label">{label}</div>
+        <div className="stat-label" title={label}>{label}</div>
         {delta && <div className="stat-delta">{delta}</div>}
       </div>
       <div className={tone ? 'stat-value num stat-toned' : 'stat-value num'}>{value}</div>

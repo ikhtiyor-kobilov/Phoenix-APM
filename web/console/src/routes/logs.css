@@ -43,13 +43,13 @@
 }
 
 .log-search {
-  flex: 1 1 360px;
+  flex: 1 1 240px;
 }
 
 /* A search language needs room: the box grows with the row instead of
    stopping at the dropdowns' width. */
 .log-field.log-search input[type='search'] {
-  min-width: 260px;
+  min-width: 220px;
   max-width: none;
   width: 100%;
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -203,7 +203,7 @@
 }
 
 .log-level-warn .log-badge {
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  background: var(--warn-glow);
   color: var(--warn);
 }
 

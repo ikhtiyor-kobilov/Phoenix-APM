@@ -86,7 +86,7 @@ export function crumbs(pathname: string, search: string): Crumb[] {
   if (!key) return out.length ? last(out) : []
   if (!(appName && section === '/applications')) out.push({ label: key, to: `${section}${keep}` })
   // A dashboard's id says nothing to a reader; its name is the page's h1.
-  if (second && section !== '/dashboards') out.push({ label: decodeURIComponent(second), literal: true })
+  if (second && section !== '/dashboards') out.push({ label: (section === '/incidents' ? '#' : '') + decodeURIComponent(second), literal: true })
   return last(out)
 }
 

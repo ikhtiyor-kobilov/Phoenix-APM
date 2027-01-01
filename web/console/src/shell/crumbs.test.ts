@@ -25,6 +25,10 @@ describe('crumbs', () => {
     ])
   })
 
+  it('marks an incident number as one', () => {
+    expect(crumbs('/incidents/4', '').at(-1)).toEqual({ label: '#4', literal: true })
+  })
+
   it("does not name a dashboard by its id", () => {
     expect(titleCrumbs('/dashboards/2', '')).toEqual([{ label: 'nav.dashboards' }])
   })

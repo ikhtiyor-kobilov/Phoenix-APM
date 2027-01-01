@@ -102,6 +102,11 @@
   overscroll-behavior: contain;
 }
 
+/* The gap under the console's own bar; a window's is the padding above. */
+.win-body > .page-enter {
+  margin-top: 0;
+}
+
 /* The parts of what is open, each a button that opens a window. */
 .quick-open {
   display: flex;

@@ -53,9 +53,9 @@ export function Performance() {
         .map((change) => ({
           id: `change:${change.id}`,
           at: change.occurred_at,
-          label: [change.service, change.kind, change.version].filter(Boolean).join(' '),
+          label: [change.service, t(`changes.kind.${change.kind}`), change.version].filter(Boolean).join(' · '),
         })),
-    [changes.data],
+    [changes.data, t],
   )
 
   const flagged = anomalies.data?.anomalies ?? []

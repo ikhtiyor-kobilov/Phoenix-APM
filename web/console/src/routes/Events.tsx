@@ -228,12 +228,14 @@ function eventTitle(event: StreamEvent, t: (key: string, params?: Record<string,
   const measure = event.measure
   if (!measure || !KNOWN_METRICS.has(measure.metric)) return event.title
   const metric = measure.metric as MetricKind
-  return t('events.anomaly', {
+  const said = {
     metric: t(`rca.metric.${metric}`),
     current: formatMetricValue(metric, measure.current),
     baseline: formatMetricValue(metric, measure.baseline),
-    ratio: measure.baseline > 0 ? formatDecimal(measure.current / measure.baseline, 1) : '∞',
-  })
+  }
+  return measure.baseline > 0
+    ? t('events.anomaly', { ...said, ratio: formatDecimal(measure.current / measure.baseline, 1) })
+    : t('events.anomaly.noBaseline', said)
 }
 
 function Timeline({ events, onService }: { events: StreamEvent[]; onService: (service: string) => void }) {

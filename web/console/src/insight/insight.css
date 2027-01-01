@@ -286,7 +286,7 @@
   white-space: nowrap;
 }
 
-.problem-table th:nth-child(1) { width: 68px; }
+.problem-table th:nth-child(1) { width: 80px; }
 .problem-table th:nth-child(3) { width: 96px; }
 .problem-table th:nth-child(4) { width: 100px; }
 .problem-table th:nth-child(5) { width: 48px; }
@@ -303,6 +303,31 @@
 
 .problem-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+/* Half a 1280px page: the bar repeats the count beside it, and the request
+   needs its width more. */
+.table-scroll:has(> .problem-table) {
+  container-type: inline-size;
+}
+
+@container (max-width: 500px) {
+  .problem-count-track {
+    display: none;
+  }
+
+  .problem-table th:nth-child(3) { width: 62px; }
+  .problem-table th:nth-child(5) { width: 40px; }
+
+  .problem-head .problem-op {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* In line with the panel's title, like every other table. */
+.problem-table tr > :first-child {
+  padding-left: var(--sp-5);
 }
 
 .problem-table tbody tr:hover {
@@ -353,8 +378,17 @@
 
 .problem-head {
   display: flex;
+  /* A narrow panel puts the service under the request: side by side, the
+     request was cut to "GET…". */
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-2);
+  gap: 0 var(--sp-2);
+}
+
+.problem-head > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .problem-head .problem-op {
@@ -611,9 +645,9 @@
 
 .drawer-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: var(--sp-2) var(--sp-4);
-  overflow-x: auto;
   border-bottom: 1px solid var(--line-soft);
 }
 

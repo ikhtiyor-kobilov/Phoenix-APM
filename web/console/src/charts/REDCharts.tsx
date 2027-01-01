@@ -14,7 +14,7 @@ import { formatClock } from '../lib/format'
 import { TimeSeriesChart } from './TimeSeriesChart'
 import type { ChartMarker } from './TimeSeriesChart'
 import { EmptyState, ErrorState, Panel, Spinner } from '../ui/primitives'
-import { formatDurationNs, formatPercent, formatRate } from '../lib/format'
+import { formatDurationNs, formatPercent, formatRateBeside } from '../lib/format'
 import type { REDPoint } from '../lib/api'
 import { HEALTH_THRESHOLDS } from '../lib/health'
 import { WidenRange } from '../ui/WidenRange'
@@ -199,7 +199,7 @@ export function REDCharts({
               label={t('service.chart.rateLabel', { name: subject })}
               timestamps={chart.timestamps}
               markers={markers}
-              format={formatRate}
+              format={formatRateBeside}
               {...(baseline ? { band: bandOf(baseline.rate, 'var(--fg-faint)'), outliers: baseline.outliers.rate } : {})}
               series={[
                 { id: 'rate', label: t('service.chart.rate'), values: chart.rate, color: THROUGHPUT, kind: 'area' },

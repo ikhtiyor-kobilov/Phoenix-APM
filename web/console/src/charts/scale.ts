@@ -53,12 +53,12 @@ export function ticksTo(max: number, count = 4): number[] {
  * every label is distinct; zero and the top are always distinct, or the top
  * alone is labelled.
  */
-export function readableTicks(max: number, format: (value: number) => string): number[] {
+export function readableTicks(max: number, format: (value: number, step?: number) => string): number[] {
   // Steps of 1, 2 or 5 of a power of ten first: four steps of a 50 were 12.5
   // apart and a count axis printed them "13, 25, 38".
   for (const count of [...[4, 5, 3].filter((n) => isNiceStep(max / n)), 4, 2, 1]) {
     const ticks = ticksTo(max, count)
-    const labels = ticks.map(format)
+    const labels = ticks.map((tick) => format(tick, ticks[1]))
     if (new Set(labels).size === labels.length) return ticks
   }
   return [max]
@@ -117,60 +117,54 @@ export function yAt(value: number, max: number, g: Geometry): number {
 
 /** A polyline, broken wherever the series has a gap. */
 export function linePath(values: Series, max: number, g: Geometry): string {
-  const parts: string[] = []
-  let penDown = false
-
-  values.forEach((value, index) => {
-    if (value === null || !Number.isFinite(value)) {
-      penDown = false
-      return
-    }
-    const point = `${xAt(index, values.length, g)},${yAt(value, max, g)}`
-    parts.push(penDown ? `L${point}` : `M${point}`)
-    penDown = true
-  })
-
-  return parts.join(' ')
+  return runsOf(values)
+    .map((run) => {
+      const points = run.map((index) => `${xAt(index, values.length, g)},${yAt(values[index]!, max, g)}`)
+      // A bucket measured between two gaps: no length, which a round cap draws
+      // as a dot. A move on its own draws nothing.
+      return points.length === 1 ? `M${points[0]} h0` : `M${points.join(' L')}`
+    })
+    .join(' ')
 }
 
-/** The same line, closed down to the baseline so it can be filled. */
+/** The same line, each stretch of it closed down to the baseline so it can be
+ *  filled. Closed once as a whole, the fill ran under the gaps too: a slope
+ *  from the first bucket to the far side of an hour with no calls. */
 export function areaPath(values: Series, max: number, g: Geometry): string {
-  const line = linePath(values, max, g)
-  if (!line) return ''
-
   const baseline = round(g.height - g.bottom)
-  const first = values.findIndex((value) => value !== null)
-  const last = findLastIndex(values, (value) => value !== null)
-  if (first < 0 || last < 0) return ''
+  return runsOf(values)
+    .map((run) => {
+      const points = run.map((index) => `${xAt(index, values.length, g)},${yAt(values[index]!, max, g)}`)
+      return `M${points.join(' L')} L${xAt(run.at(-1)!, values.length, g)},${baseline} L${xAt(run[0]!, values.length, g)},${baseline} Z`
+    })
+    .join(' ')
+}
 
-  return `${line} L${xAt(last, values.length, g)},${baseline} L${xAt(first, values.length, g)},${baseline} Z`
+/** The stretches of buckets that were measured, as indexes. */
+function runsOf(values: Series): number[][] {
+  const runs: number[][] = []
+  let open = false
+  values.forEach((value, index) => {
+    const measured = value !== null && Number.isFinite(value)
+    if (measured && open) runs.at(-1)!.push(index)
+    else if (measured) runs.push([index])
+    open = measured
+  })
+  return runs
 }
 
 /** The region between two series — a latency band, drawn out along the upper
  *  edge and back along the lower one. */
 export function bandPath(lower: Series, upper: Series, max: number, g: Geometry): string {
-  if (lower.length !== upper.length || lower.length === 0) return ''
-
-  const top: string[] = []
-  const bottom: string[] = []
-
-  for (let index = 0; index < upper.length; index += 1) {
-    const high = upper[index]
-    const low = lower[index]
-    // A band needs both edges. One missing edge is a gap, not a half band.
-    if (high === null || low === null) return joinBand(top, bottom)
-
-    top.push(`${xAt(index, upper.length, g)},${yAt(high, max, g)}`)
-    bottom.unshift(`${xAt(index, lower.length, g)},${yAt(low, max, g)}`)
-  }
-  return joinBand(top, bottom)
-}
-
-function joinBand(top: string[], bottom: string[]): string {
-  if (top.length === 0) return ''
-  return `M${top[0]} ${top.slice(1).map((p) => `L${p}`).join(' ')} ${bottom.map((p) => `L${p}`).join(' ')} Z`
-    .replace(/\s+/g, ' ')
-    .trim()
+  if (lower.length !== upper.length) return ''
+  // A band needs both edges. One missing edge is a gap, not a half band, and
+  // the band goes on after it.
+  return runsOf(upper.map((high, index) => (lower[index] === null ? null : high)))
+    .map((run) => {
+      const edge = (values: Series) => run.map((index) => `${xAt(index, values.length, g)},${yAt(values[index]!, max, g)}`)
+      return `M${[...edge(upper), ...edge(lower).reverse()].join(' L')} Z`
+    })
+    .join(' ')
 }
 
 /** The bucket a pointer at `fraction` across the plot is nearest to, or -1
@@ -183,11 +177,4 @@ export function indexAtFraction(fraction: number, count: number): number {
 
 function round(value: number): number {
   return Number(value.toFixed(2))
-}
-
-function findLastIndex<T>(items: readonly T[], predicate: (item: T) => boolean): number {
-  for (let index = items.length - 1; index >= 0; index -= 1) {
-    if (predicate(items[index]!)) return index
-  }
-  return -1
 }

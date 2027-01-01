@@ -23,12 +23,16 @@ const SPAN: Record<string, { s: string; m: string; h: string; d: string }> = {
   ru: { s: ' с', m: ' мин', h: ' ч', d: ' д' },
 }
 
+/** Uzbek units for a measurement: "11 daq 49 s" in a column with "15,9 s",
+ *  where a sentence says "11 daqiqa 49 soniya". */
+const UZ_SHORT = { s: ' s', m: ' daq', h: ' soat', d: ' kun' }
+
 /** A whole number of seconds the way it is said: 42s, 1m 30s, 3h 15m, 2d 4h
  *  (uz: 3 soat 15 daqiqa). Two units at most; past an hour seconds no longer
  *  matter, past a day minutes do not. */
-export function formatSpan(seconds: number): string {
+export function formatSpan(seconds: number, units = SPAN[documentLocale()]): string {
   if (!Number.isFinite(seconds)) return '—'
-  const u = SPAN[documentLocale()] ?? SPAN.en!
+  const u = units ?? SPAN.en!
   const two = (a: number, ua: string, b: number, ub: string) => (b === 0 ? `${a}${ua}` : `${a}${ua} ${b}${ub}`)
   const total = Math.max(0, Math.round(seconds))
   if (total < 60) return `${total}${u.s}`
@@ -53,7 +57,7 @@ export function formatDurationNs(ns: number): string {
   if (ns < NS_PER_MS) return `${decimal(trim(ns / NS_PER_US))} µs`
   if (ns < NS_PER_S) return `${decimal(trim(ns / NS_PER_MS))} ms`
   if (ns < NS_PER_MIN) return `${decimal(trim(ns / NS_PER_S))} s`
-  return formatSpan(ns / NS_PER_S)
+  return documentLocale() === 'uz' ? formatSpan(ns / NS_PER_S, UZ_SHORT) : formatSpan(ns / NS_PER_S)
 }
 
 /** Renders a per-second rate. Sub-unit rates keep two decimals; a service at

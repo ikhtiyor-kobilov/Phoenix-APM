@@ -33,7 +33,8 @@ export function securityChecks(security: AdminSecurity | null, keys: readonly Ap
       to: '/admin/users',
     })
   }
-  if (keys) {
+  // No keys at all is neither fine nor a problem.
+  if (keys && keys.length > 0) {
     const counts = { expired: 0, expiring: 0, stale: 0 }
     for (const key of keys) {
       const health = keyHealth(key, now)

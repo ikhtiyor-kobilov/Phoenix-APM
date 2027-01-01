@@ -90,6 +90,15 @@ th.num {
   letter-spacing: -0.005em;
 }
 
+/* The browser's own rule for these is `monospace`, which put a Courier beside
+   Martian Mono on every page that quotes a path without a class. */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
 /* Identifiers rather than quantities: hex ids, attribute values, statements.
    Monospaced for the same reason, without the tabular figures. */
 .mono {
@@ -166,7 +175,7 @@ textarea {
   padding: 4px 9px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: var(--bg-void);
+  background: var(--bg-field);
   color: var(--fg);
   font: inherit;
   font-size: var(--text-sm);

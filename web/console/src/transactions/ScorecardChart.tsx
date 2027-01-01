@@ -24,7 +24,7 @@ import './transactions.css'
 const STATES: TxState[] = ['normal', 'slow', 'very_slow', 'stalled', 'failed']
 const WIDTH = 720
 const HEIGHT = 150
-const PAD = { top: 8, right: 8, bottom: 20, left: 8 }
+const PAD = { top: 8, right: 8, bottom: 1, left: 8 }
 
 function countOf(point: TransactionPoint, state: TxState): number {
   switch (state) {
@@ -103,17 +103,15 @@ export function ScorecardChart({ points }: { points: TransactionPoint[] }) {
               </g>
             )
           })}
-          {points.length > 0 && (
-            <>
-              <text x={PAD.left} y={HEIGHT - 4} className="chart-axis-label">
-                {formatClock(points[0]!.timestamp)}
-              </text>
-              <text x={WIDTH - PAD.right} y={HEIGHT - 4} className="chart-axis-label" textAnchor="end">
-                {formatClock(points[points.length - 1]!.timestamp)}
-              </text>
-            </>
-          )}
         </svg>
+        {/* Outside the drawing, which is stretched to the panel and would
+            stretch the words with it. */}
+        {points.length > 0 && (
+          <div className="tx-score-axis" aria-hidden="true">
+            <span>{formatClock(points[0]!.timestamp)}</span>
+            <span>{formatClock(points[points.length - 1]!.timestamp)}</span>
+          </div>
+        )}
 
         {hovered && (
           <div className="tx-score-tip" role="status">

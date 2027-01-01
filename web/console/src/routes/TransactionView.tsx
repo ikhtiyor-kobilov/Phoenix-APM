@@ -18,7 +18,7 @@ import { Delta } from '../ui/Delta'
 import { useConfirm } from '../ui/Confirm'
 import { useToast } from '../ui/Toast'
 import { EmptyState, ErrorState, PageHeader, Panel, Pill, Spinner, Stat, StatusDot } from '../ui/primitives'
-import { formatClock, formatCount, formatDurationNs, formatPercent, formatRate, formatRelative, formatDecimal } from '../lib/format'
+import { formatClock, formatCount, formatDurationNs, formatPercent, formatRate, formatRateBeside, formatRelative, formatDecimal } from '../lib/format'
 import { TransactionFlow } from '../transactions/TransactionFlow'
 import { ScorecardChart } from '../transactions/ScorecardChart'
 import { ThresholdsEditor } from '../transactions/ThresholdsEditor'
@@ -271,7 +271,7 @@ export function TransactionView() {
                           <TimeSeriesChart
                             label={t('txv.load.label', { name })}
                             timestamps={chart.timestamps}
-                            format={formatRate}
+                            format={formatRateBeside}
                             series={[{ id: 'rate', label: t('txs.stat.load'), values: chart.rate, color: LOAD, kind: 'area' }]}
                           />
                         </SeriesBody>

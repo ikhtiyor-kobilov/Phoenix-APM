@@ -215,11 +215,11 @@
 }
 
 .flow-label-count small {
-  margin-top: 2px;
+  margin-top: 1px;
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  /* "tugun" inside a 40px ring, clear of its rim. */
+  font-size: 10.5px;
   font-weight: 500;
-  letter-spacing: 0.02em;
   color: var(--fg-faint);
 }
 
@@ -269,6 +269,14 @@
   line-height: 1.25;
   white-space: nowrap;
   text-shadow: 0 1px 6px var(--bg-void);
+}
+
+/* A line that comes in from below passes behind the name, not through it. */
+.flow-label-name,
+.flow-label-sub {
+  padding: 0 4px;
+  background: color-mix(in srgb, var(--bg-void) 72%, transparent);
+  border-radius: 4px;
 }
 
 .flow-label.is-selected .flow-label-name {

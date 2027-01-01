@@ -2,7 +2,7 @@ import { RequirePermission } from '../../auth/guards'
 import { useResource } from '../../hooks/useResource'
 import { LOCALES, LOCALE_NAMES } from '../../i18n/i18n'
 import { getChannelPreview } from '../../lib/api'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 
 import {
@@ -17,12 +17,14 @@ import {
 import type { DeliveryReceipt, NotificationChannel } from '../../lib/api'
 import { formatRelative } from '../../lib/format'
 import { useConfirm } from '../../ui/Confirm'
+import { Labelled } from './Labelled'
 import { ListEmpty } from './ListEmpty'
 import './admin.css'
+import './users.css'
 import { useT } from '../../i18n/I18nProvider'
 import { useTerm } from '../../i18n/phrase'
 import { useToast } from '../../ui/Toast'
-import { Select } from '../../ui/Select'
+import { SelectField } from '../../ui/Field'
 import { useSort } from '../../ui/useSort'
 
 /*
@@ -134,7 +136,10 @@ export function Channels() {
     void load()
   }, [load])
 
+  const form = useRef<HTMLFormElement>(null)
   function reset() {
+    // Clears what the browser remembers of the last entry too: a field it already judged stays red when emptied.
+    form.current?.reset()
     setEditing(null)
     setName('')
     setKind('telegram')
@@ -230,15 +235,16 @@ export function Channels() {
       <MessagePreview />
 
       <RequirePermission permission="channels:write" fallback={<p className="admin-note">{t('admin.readOnly')}</p>}>
-        <form data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
-          <input
-            required
-            placeholder={t('channels.name.placeholder')}
-            aria-label={t('channels.name')}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Select
+        <form ref={form} data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
+          <Labelled label={t('channels.name')}>
+            <input
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Labelled>
+          <SelectField
+            layout="stacked"
             label={t('channels.kind')}
             value={kind}
             onChange={(value) => {
@@ -249,24 +255,26 @@ export function Channels() {
           />
 
           {FIELDS[kind].map((field) => (
-            <input
-              key={field.key}
-              type={field.secret && config[field.key] !== SECRET_MARK ? 'password' : 'text'}
-              aria-label={t(field.labelKey)}
-              placeholder={field.placeholder ?? t(field.labelKey)}
-              value={config[field.key] ?? ''}
-              onChange={(event) => setConfig({ ...config, [field.key]: event.target.value })}
-            />
+            <Labelled key={field.key} label={t(field.labelKey)}>
+              <input
+                type={field.secret && config[field.key] !== SECRET_MARK ? 'password' : 'text'}
+                placeholder={field.placeholder}
+                value={config[field.key] ?? ''}
+                onChange={(event) => setConfig({ ...config, [field.key]: event.target.value })}
+              />
+            </Labelled>
           ))}
 
-          <button className="button button-primary" type="submit" disabled={busy}>
-            {busy ? t('settings.saving') : editing === null ? t('channels.add') : t('channels.save')}
-          </button>
-          {editing !== null && (
-            <button type="button" className="button" onClick={reset}>
-              {t('incidents.cancel')}
+          <div className="admin-form-actions">
+            <button className="button button-primary" type="submit" disabled={busy}>
+              {busy ? t('settings.saving') : editing === null ? t('channels.add') : t('channels.save')}
             </button>
-          )}
+            {editing !== null && (
+              <button type="button" className="button" onClick={reset}>
+                {t('incidents.cancel')}
+              </button>
+            )}
+          </div>
         </form>
       </RequirePermission>
 

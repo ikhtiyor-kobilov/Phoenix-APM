@@ -125,7 +125,7 @@ export function TraceReplay({
               mark.atNs <= cursorNs ? 'replay__mark--reached' : ''
             }`}
             style={{ left: `${percent(mark.atNs, waterfall.durationNs)}%` }}
-            title={mark.label}
+            title={`${t(`replay.kind.${mark.kind}`)}: ${mark.label}`}
           />
         ))}
         <span className="replay__cursor" style={{ left: `${percent(cursorNs, waterfall.durationNs)}%` }} />
@@ -153,7 +153,7 @@ export function TraceReplay({
             {frame.marks.map((mark: ReplayMark) => (
               <li key={mark.spanID}>
                 <button type="button" className="replay__span" onClick={() => onSelect?.(mark.spanID)}>
-                  <span className={`replay__badge replay__badge--${mark.kind}`}>{mark.kind}</span>
+                  <span className={`replay__badge replay__badge--${mark.kind}`}>{t(`replay.kind.${mark.kind}`)}</span>
                   {mark.label}
                 </button>
                 <span className="replay__elapsed">{t('replay.at', { time: formatDurationNs(mark.atNs) })}</span>

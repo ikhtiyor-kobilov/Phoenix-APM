@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
-import { OpensWindows, WindowsProvider, opensInWindow, pageTime, toParts, windowLocation } from './WindowStack'
+import { OpensWindows, WindowLayer, WindowsProvider, opensInWindow, pageTime, toParts, windowLocation } from './WindowStack'
 
 function Address() {
   const { pathname, search } = useLocation()
@@ -35,6 +35,26 @@ describe('windows', () => {
     expect(at.get('from')).toBe('2026-11-27T13:39:41.000Z')
     expect(at.get('to')).toBe('2026-11-27T16:49:00.000Z')
     expect(at.get('env')).toBe('prod')
+  })
+
+  it('gives the keyboard back to the link that opened it when Escape closes it', async () => {
+    render(
+      <MemoryRouter initialEntries={['/map']}>
+        <WindowsProvider>
+          <OpensWindows>
+            <Link to="/problem?service=web">card</Link>
+          </OpensWindows>
+          <WindowLayer />
+        </WindowsProvider>
+      </MemoryRouter>,
+    )
+    const link = screen.getByText('card')
+    link.focus()
+    fireEvent.click(link)
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(link).toHaveFocus())
   })
 
   it('moves the console time only when a link asks for another range', () => {

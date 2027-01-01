@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { Highlighted } from '../ui/CodeBlock'
 import { CopyButton } from '../ui/CopyButton'
 import './setup.css'
+import './admin/admin.css'
 import { useT } from '../i18n/I18nProvider'
 
 /*
@@ -194,7 +195,7 @@ export function Setup() {
   return (
     <section className="setup">
       <header className="setup-head">
-        <h1>{t('setup.title')}</h1>
+        <h1 className="page-title">{t('setup.title')}</h1>
         <p className="setup-lede">{t('setup.lede')}</p>
       </header>
 

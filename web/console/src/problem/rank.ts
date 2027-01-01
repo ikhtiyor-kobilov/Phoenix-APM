@@ -3,6 +3,12 @@ import type { ChangeEvent, ErrorClass } from '../lib/api'
 /** How long since the last occurrence before it reads as possibly fixed. */
 export const QUIET_MS = 5 * 60 * 1000
 
+/** Whether the row is still going on, by the same five minutes of quiet every
+ *  other page goes by: the trend's newest slice has often only just begun. */
+export function isLive(row: Pick<ErrorClass, 'last_seen'>, now: number): boolean {
+  return now - Date.parse(row.last_seen) <= QUIET_MS
+}
+
 export interface RankedProblem {
   /** The endpoint it happened on most: where its card opens. */
   row: ErrorClass
@@ -51,7 +57,7 @@ export function rankProblems(errors: readonly ErrorClass[], now: number): Ranked
         row: byCount[0]!,
         operations: byCount.map((row) => row.operation),
         occurrences,
-        live: rows.some((row) => now - Date.parse(row.last_seen) <= QUIET_MS),
+        live: rows.some((row) => isLive(row, now)),
         symptoms,
         harm: occurrences + symptoms,
       }

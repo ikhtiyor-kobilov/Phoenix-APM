@@ -47,6 +47,12 @@ describe('eventText', () => {
     expect(eventText(tz, sayUz, event({ kind: 'detected', text: 'p99 latency is 52.985ms' }))).toBe('p99 latency is 52.985ms')
   })
 
+  it('says a person declared it, and keeps what they wrote', () => {
+    const declared = uz['incident.event.declared']
+    expect(eventText(tz, sayUz, event({ kind: 'detected', actor: 'ann@shop', text: 'declared by ann@shop' }))).toBe(declared)
+    expect(eventText(tz, sayUz, event({ kind: 'detected', actor: 'ann@shop', text: 'declared by ann@shop: cards refused' }))).toBe(`${declared}: cards refused`)
+  })
+
   it('says why an incident is still open after its alert ended unmeasured', () => {
     expect(eventText(tz, sayUz, event({ kind: 'alert', text: 'x', metadata: { reason: 'unmeasured' } }))).toBe(uz['incident.event.unmeasured'])
   })

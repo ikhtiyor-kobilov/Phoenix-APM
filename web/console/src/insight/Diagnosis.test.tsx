@@ -53,7 +53,8 @@ describe('Diagnosis', () => {
     stub(SLOWER, LINES)
     renderDiagnosis()
     expect(await screen.findByText('pool exhausted')).toBeInTheDocument()
-    expect(screen.getAllByText('p95 went up.').length).toBeGreaterThan(0)
+    // Its only reason is the conclusion itself: said once.
+    expect(screen.getByText('p95 went up.')).toBeInTheDocument()
   })
 
   it('does not ask the log when the error is named', async () => {

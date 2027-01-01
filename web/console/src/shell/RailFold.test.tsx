@@ -36,9 +36,9 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function show(incidents: Incident[] | null = null) {
+function show(incidents: Incident[] | null = null, at = '/') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[at]}>
       <I18nProvider initial="en">
         <AuthProvider>
           <QueryProvider>
@@ -106,5 +106,11 @@ describe('the rail’s groups', () => {
     expect(heading).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('link', { name: 'Traces' })).toBeNull()
     expect(JSON.parse(window.localStorage.getItem('phoenix.rail.folded') ?? '[]')).toEqual(['nav.group.investigate'])
+  })
+
+  it('offers no fold on the group of the open page, which stays open', async () => {
+    show(null, '/traces')
+    expect(await screen.findByRole('button', { name: 'Investigate' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Respond' })).toBeEnabled()
   })
 })

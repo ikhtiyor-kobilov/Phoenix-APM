@@ -135,7 +135,7 @@ function Health({ agent }: { agent: Agent }) {
   const failing = Object.values(agent.components ?? {}).filter((component) => !component.healthy).length
   return (
     <span>
-      <span className={agent.healthy ? 'user-state is-active' : 'user-state'}>
+      <span className={agent.healthy ? 'agent-state is-active' : 'agent-state'}>
         {agent.healthy ? t('agents.healthy') : t('agents.unhealthy')}
       </span>
       {failing > 0 && <span className="cell-sub"> {t('agents.failingComponents', { count: failing })}</span>}
@@ -327,9 +327,11 @@ function RemoteSettings({ agent, onSaved }: { agent: Agent; onSaved: (agent: Age
               ]}
             />
           ))}
-        <button type="submit" className="button" disabled={saving}>
-          {saving ? t('agents.remote.saving') : t('agents.remote.save')}
-        </button>
+        <div className="admin-form-actions">
+          <button type="submit" className="button" disabled={saving}>
+            {saving ? t('agents.remote.saving') : t('agents.remote.save')}
+          </button>
+        </div>
       </form>
       {error && (
         <p className="admin-error" role="alert">

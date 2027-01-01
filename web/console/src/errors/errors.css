@@ -23,6 +23,10 @@
   margin: 0;
 }
 .errx-kpi {
+  /* The figure stands on the floor, whatever its label wrapped to. */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   min-width: 0;
   padding: var(--sp-2) var(--sp-3);
   border-left: 2px solid var(--line-strong);
@@ -312,7 +316,7 @@
   color: var(--fg-muted);
 }
 .errx-code.is-5xx {
-  background: color-mix(in srgb, var(--error) 16%, transparent);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
   color: var(--error);
 }
 .errx-code.is-4xx {

@@ -5,7 +5,7 @@ import { useResource } from '../hooks/useResource'
 import { useQueryState, useWindowResolver } from '../state/query'
 import { useT } from '../i18n/I18nProvider'
 import { Spinner } from '../ui/primitives'
-import { usePlaybookText, useSay } from '../i18n/phrase'
+import { tellWhy, usePlaybookText, useSay } from '../i18n/phrase'
 import { ErrorLocation } from '../analysis/ErrorLocation'
 import { LoggedErrors } from '../logs/LoggedErrors'
 
@@ -49,11 +49,13 @@ export function Diagnosis({ service }: { service: string }) {
   const told =
     why?.candidate || why?.issue?.exception || why?.issue?.message || why?.reason_phrases?.some((phrase) => phrase.key === 'say.reason.causedBy')
 
+  const words = why && tellWhy(say, why)
+
   return (
     <div className="diagnosis">
-      {why && !quiet && (
+      {why && words && !quiet && (
         <>
-          <p className="diagnosis-summary">{say(why.summary_phrase, why.summary)}</p>
+          <p className="diagnosis-summary">{words.summary}</p>
           {why.candidate && (
             <p className="diagnosis-cause">
               <span className="diagnosis-label">{t('map.why.cause')}</span>
@@ -61,10 +63,10 @@ export function Diagnosis({ service }: { service: string }) {
               <span className="cell-sub">{t('answer.why.evidence', { score: why.candidate.score.toFixed(0) })}</span>
             </p>
           )}
-          {(why.reasons?.length ?? 0) > 0 && (
+          {words.reasons.length > 0 && (
             <ul className="diagnosis-reasons">
-              {why.reasons!.slice(0, MAX_REASONS).map((reason, index) => (
-                <li key={reason}>{say(why.reason_phrases?.[index], reason)}</li>
+              {words.reasons.slice(0, MAX_REASONS).map((reason) => (
+                <li key={reason}>{reason}</li>
               ))}
             </ul>
           )}

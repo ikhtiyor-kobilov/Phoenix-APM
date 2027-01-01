@@ -273,7 +273,12 @@ export function Registry() {
 
   return (
     <div className="admin-panel">
-      <p className="admin-note">{t('registry.note')}</p>
+      <div className="admin-toolbar admin-toolbar-split">
+        <p className="admin-note">{t('registry.note')}</p>
+        <Link className="button" to="/setup">
+          {t('registry.connect')}
+        </Link>
+      </div>
 
       <div className="registry-toolbar">
         <NameSearch label={t('registry.search')} />
@@ -304,9 +309,6 @@ export function Registry() {
           onChange={(value) => setView('order', value === 'recent' ? '' : value)}
           options={ORDERS.map((choice) => ({ value: choice, label: t(`registry.order.${choice}`) }))}
         />
-        <Link className="button registry-connect" to="/setup">
-          {t('registry.connect')}
-        </Link>
       </div>
 
       {mayEdit && selected.length > 0 && (

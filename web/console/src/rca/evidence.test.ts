@@ -151,7 +151,7 @@ describe('the evidence breakdown', () => {
       'r = 0.94 over 120 buckets',
       '87% of the change',
       '1m earlier',
-      'deploy payment@v2.4.1 23s away',
+      'Deploy payment@v2.4.1 23s away',
     ])
   })
 

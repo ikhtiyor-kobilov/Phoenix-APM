@@ -169,7 +169,7 @@ describe('the root cause panel', () => {
     await waitFor(() => expect(screen.getByText('r = 0.94 over 60 buckets')).toBeInTheDocument())
     expect(screen.getByText('87% of the change')).toBeInTheDocument()
     expect(screen.getByText('1m earlier')).toBeInTheDocument()
-    expect(screen.getByText('deploy payment@v2.4.1 23s away')).toBeInTheDocument()
+    expect(screen.getByText('Deploy payment@v2.4.1 23s away')).toBeInTheDocument()
 
     // The points add up to the score that was displayed.
     expect(screen.getByText('0.282')).toBeInTheDocument()

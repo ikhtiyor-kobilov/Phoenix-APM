@@ -127,6 +127,17 @@ export function useSay(): (phrase: Phrase | null | undefined, english?: string) 
   return (phrase, english) => sayPhrase(locale, phrase, english)
 }
 
+/** An explanation's conclusion and the reasons under it. A conclusion reached in
+ *  one step is its own reason, so a reason that repeats it is left out. */
+export function tellWhy(
+  say: ReturnType<typeof useSay>,
+  why: { summary: string; summary_phrase?: Phrase; reasons: string[] | null; reason_phrases?: Phrase[] | null },
+): { summary: string; reasons: string[] } {
+  const summary = say(why.summary_phrase, why.summary)
+  const reasons = (why.reasons ?? []).map((reason, index) => say(why.reason_phrases?.[index], reason))
+  return { summary, reasons: reasons.filter((reason) => reason !== summary) }
+}
+
 /** A value from a fixed vocabulary the API sends (an evidence kind, a score
  *  term), in the reader's words — or the value itself, readable with its
  *  underscores taken out, when a newer API sends one this console lacks. */

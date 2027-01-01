@@ -168,7 +168,7 @@ export function IncidentCenter() {
           <ul className="center-list">
             {(deployments.data?.changes ?? []).slice(0, 8).map((change) => (
               <li key={change.id} className="center-row">
-                <span className="center-kind">{change.kind}</span>
+                <span className="center-kind">{t(`changes.kind.${change.kind}`)}</span>
                 <Link className="center-name" to={`/services/${encodeURIComponent(change.service)}`}>
                   {change.service}
                 </Link>

@@ -8,7 +8,7 @@ import { useT } from '../i18n/I18nProvider'
 import { fillBuckets } from '../charts/buckets'
 import { TimeSeriesChart } from '../charts/TimeSeriesChart'
 import { EmptyState, ErrorState, Spinner } from '../ui/primitives'
-import { formatCount, formatDurationNs, formatPercent, formatRate, formatPerMinute, perMinuteUnit } from '../lib/format'
+import { formatCount, formatDurationNs, formatPercent, formatRateBeside, formatPerMinute, perMinuteUnit } from '../lib/format'
 import { TxHealthBar } from '../transactions/TxHealthBar'
 import { TX_STATE_VAR } from '../map/txHealth'
 import { WidenRange } from '../ui/WidenRange'
@@ -104,7 +104,7 @@ export function EdgeCharts({ client, server, connectionType }: { client?: string
         label={t('map.edge.chart.load', names)}
         height={110}
         timestamps={chart.timestamps}
-        format={formatRate}
+        format={formatRateBeside}
         series={[{ id: 'rate', label: t('service.chart.rate'), values: chart.rate, color: 'var(--secondary-500)', kind: 'area' }]}
       />
       <TimeSeriesChart

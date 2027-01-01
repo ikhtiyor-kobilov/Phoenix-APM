@@ -92,7 +92,7 @@ export function Tiers() {
             <Link className="cell-name" to={{ pathname: `/services/${encodeURIComponent(row.name)}`, search }} onClick={(e) => e.stopPropagation()}>
               {row.name}
             </Link>
-            <span className="cell-sub">{[...(row.environments ?? []), ...(row.versions ?? [])].join(' · ') || '—'}</span>
+            <span className="cell-sub">{[...(row.environments ?? []), ...(row.versions ?? [])].filter(Boolean).join(' · ') || '—'}</span>
           </span>
         </span>
       ),

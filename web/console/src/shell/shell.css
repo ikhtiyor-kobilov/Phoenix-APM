@@ -1009,7 +1009,11 @@
   cursor: pointer;
 }
 
-.nav-group-fold:hover {
+.nav-group-fold:disabled {
+  cursor: default;
+}
+
+.nav-group-fold:enabled:hover {
   color: var(--fg-muted);
 }
 
@@ -1022,6 +1026,11 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform var(--dur-fast) var(--ease);
+}
+
+/* Held open by the page being read: nothing to press, so nothing that looks it. */
+.nav-group-fold:disabled svg {
+  display: none;
 }
 
 .nav-group-fold[aria-expanded='false'] svg {
@@ -1564,7 +1573,6 @@
   padding: 1px var(--sp-2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.005em;
   color: var(--fg-muted);
@@ -1669,11 +1677,18 @@
 
 /* Hung under the app bar rather than wrapped into it: a second row inside
    the bar pushed its icons and the account menu down beside the slider. */
+/* The page moves down to make room: laid over it, the bar hid the logo and the
+   notice under the header. */
+.appbar:has(.scrubber) {
+  margin-bottom: 44px;
+}
+
 .scrubber {
   position: absolute;
   top: 100%;
   left: 0;
   right: 0;
+  height: 44px;
   padding: var(--sp-1) var(--shell-gutter);
   background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
   backdrop-filter: blur(22px) saturate(1.4);

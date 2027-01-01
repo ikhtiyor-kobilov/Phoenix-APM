@@ -12,13 +12,8 @@
   min-width: 0;
 }
 
-.setup-head h1 {
-  margin: 0 0 var(--sp-1);
-  font-size: var(--text-lg);
-}
-
 .setup-lede {
-  margin: 0;
+  margin: var(--sp-1) 0 0;
   max-width: 64ch;
   color: var(--fg-muted);
   font-size: var(--text-base);

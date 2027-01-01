@@ -84,11 +84,13 @@ export function Teams() {
     void load()
   }, [load])
 
-  async function onCreate(event: FormEvent) {
+  async function onCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const form = event.currentTarget
     setBusy(true)
     try {
       await createTeam({ name, description: '' })
+      form.reset() // or the emptied field stays marked as refused
       setName('')
       await load()
     } catch (failure) {

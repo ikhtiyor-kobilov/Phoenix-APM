@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TopologyEdge, TopologyNode } from '../lib/api'
-import { layoutTopology } from './layout'
+import { NODE_W, layoutTopology, radiusOf } from './layout'
 import { placeEdgeLabels } from './placement'
 
 const red = { calls: 100, errors: 0, error_rate: 0, calls_per_sec: 1, latency: { p50_ns: 1e6, p95_ns: 2e6, p99_ns: 3e6 } }
@@ -16,12 +16,24 @@ const boxes = (spots: Map<unknown, { x: number; y: number }>, w: number, h: numb
   [...spots.values()].map((p) => ({ x: p.x - w / 2, y: p.y - h / 2, w, h }))
 
 describe('placeEdgeLabels', () => {
-  it('keeps a lone label at the middle of its line', () => {
+  it('keeps a lone label at the middle of its line, above it so the line does not strike it out', () => {
     const layout = layoutTopology({ nodes: [node('a'), node('b')], edges: [edge('a', 'b')] })
     const spots = placeEdgeLabels(layout.edges, layout.nodes, { x: 0, y: 0, k: 1 }, () => ({ w: 60, h: 30 }))
     const placed = spots.get(layout.edges[0]!)!
     expect(placed.x).toBeCloseTo(layout.edges[0]!.mid.x)
-    expect(placed.y).toBeCloseTo(layout.edges[0]!.mid.y)
+    expect(placed.y).toBeCloseTo(layout.edges[0]!.mid.y - 0.62 * 30)
+  })
+
+  it('keeps a label between two rings off both, when it fits there', () => {
+    const layout = layoutTopology({ nodes: [node('a'), node('b')], edges: [edge('a', 'b')] })
+    const [left, right] = layout.nodes.map((p) => p.x + NODE_W / 2).sort((x, y) => x - y) as [number, number]
+    const ring = radiusOf(layout.nodes[0]!.node)
+    // All but the clear space on either side.
+    const w = right - left - 2 * ring - 20
+    const spots = placeEdgeLabels(layout.edges, layout.nodes, { x: 0, y: 0, k: 1 }, () => ({ w, h: 20 }))
+    const at = spots.get(layout.edges[0]!)!
+    expect(at.x - w / 2).toBeGreaterThan(left + ring)
+    expect(at.x + w / 2).toBeLessThan(right - ring)
   })
 
   it('moves labels off each other where lines fan out of one tier', () => {

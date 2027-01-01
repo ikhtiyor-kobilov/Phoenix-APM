@@ -100,7 +100,7 @@ export function ProblemList({ limit = 8, compact = false }: { limit?: number; co
                       four letters wide. */}
                   <button type="button" className="problem-open" onClick={openOf(problem)}>
                     <span className="problem-head">
-                      <span className="problem-op">{problem.operation}</span>
+                      <span className="problem-op" title={problem.operation}>{problem.operation}</span>
                       <span className="problem-service">{problem.service}</span>
                     </span>
                     <span className="request-problem-message" title={problem.message}>

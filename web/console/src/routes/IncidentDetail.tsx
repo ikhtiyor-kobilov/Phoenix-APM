@@ -21,6 +21,7 @@ import { InvestigationView } from '../incident/InvestigationView'
 import { RecoveryPanel } from '../incident/RecoveryPanel'
 import './incidents.css'
 import { CodeBlock } from '../ui/CodeBlock'
+import { useToast } from '../ui/Toast'
 import { severityLabel } from '../lib/severity'
 import { ruleTitle } from '../lib/ruleTitle'
 import { eventText, incidentStatusLabel } from '../incident/eventText'
@@ -69,6 +70,7 @@ export function IncidentDetail() {
   const { id } = useParams()
   const incidentID = Number(id)
   const { can, principal } = useAuth()
+  const toast = useToast()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -96,6 +98,8 @@ export function IncidentDetail() {
       await updateIncident(incidentID, body)
       setError(null)
       reload()
+      // A status or an owner shows on the page; the write-up looks the same saved or not.
+      if (body.impact !== undefined) toast.ok(t('incident.saved'))
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t('incident.updateFailed'))
     } finally {
@@ -191,13 +195,13 @@ export function IncidentDetail() {
             ) : (
               <ol className="incident-timeline">
                 {(timeline.data?.events ?? []).map((event) => (
-                  <li key={event.id} className={`timeline-event timeline-${event.kind}`}>
-                    <span className="timeline-time" title={formatClock(event.occurred_at)}>
+                  <li key={event.id} className={`incident-event incident-event-${event.kind}`}>
+                    <span className="incident-event-time" title={formatClock(event.occurred_at)}>
                       {formatRelative(event.occurred_at)}
                     </span>
-                    <span className="timeline-kind">{t(EVENT_KEY[event.kind])}</span>
-                    <span className="timeline-actor">{event.actor}</span>
-                    <span className="timeline-text">{eventText(t, say, event)}</span>
+                    <span className="incident-event-kind">{t(EVENT_KEY[event.kind])}</span>
+                    <span className="incident-event-actor" title={event.actor}>{event.actor}</span>
+                    <span className="incident-event-text">{eventText(t, say, event)}</span>
                   </li>
                 ))}
               </ol>
@@ -257,7 +261,8 @@ export function IncidentDetail() {
           {one.fingerprint && (
             <Panel title={t('incident.alertBehind')}>
               <p className="incident-note">
-                {t('incident.openedByRule', { id: one.alert_rule_id ?? 0 })}{' '}
+                {/* An incident a rule opened is titled by the rule. */}
+                {t('incident.openedByRule', { rule: ruleTitle(t, one.title) })}{' '}
                 <Link to="/alerts">{t('incident.seeFiring')}</Link>.
               </p>
             </Panel>
@@ -379,6 +384,7 @@ function WriteUp({
  *  timeline again, and nobody reads it during the outage. */
 function PostmortemExport({ incidentID }: { incidentID: number }) {
   const t = useT()
+  const toast = useToast()
   const [markdown, setMarkdown] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -387,8 +393,8 @@ function PostmortemExport({ incidentID }: { incidentID: number }) {
     try {
       const result = await getPostmortem(incidentID)
       setMarkdown(result.markdown)
-    } catch {
-      setMarkdown(null)
+    } catch (failure) {
+      toast.error(failure instanceof ApiError ? failure.message : t('incident.preview.failed'))
     } finally {
       setBusy(false)
     }

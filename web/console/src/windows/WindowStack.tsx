@@ -236,13 +236,27 @@ function WindowFrame({ entry, depth, top, onClose }: { entry: string; depth: num
   const t = useT()
   const { search } = useLocation()
   const location = windowLocation(entry, search)
-  const crumb = crumbs(location.pathname, location.search).at(-1)
-  const title = crumb ? (crumb.literal ? crumb.label : t(crumb.label)) : 'Phoenix'
+  // A bare id or name says what, not of which kind: "Incidents · #4".
+  const trail = crumbs(location.pathname, location.search)
+  const title = trail.slice(trail.at(-1)?.literal ? -2 : -1).map((crumb) => (crumb.literal ? crumb.label : t(crumb.label))).join(' · ') || 'Phoenix'
   const panel = useRef<HTMLElement>(null)
+
+  const opener = useRef(document.activeElement)
 
   useEffect(() => {
     if (top) panel.current?.focus({ preventScroll: true })
   }, [top])
+
+  // Closed, it hands the keyboard back to the link that opened it. A frame
+  // later: what is underneath is inert until then.
+  useEffect(() => {
+    const from = opener.current
+    return () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && from instanceof HTMLElement) from.focus({ preventScroll: true })
+      })
+    }
+  }, [])
 
   return (
     <div className="win-layer" style={{ zIndex: `calc(var(--z-window) + ${depth})` }}>

@@ -50,13 +50,6 @@ export function addressOf(row: Pick<ErrorClass, 'url' | 'target'>): string {
   return row.url || row.target || ''
 }
 
-/** Whether the row happened in the newest slice of its trend: it is still
- *  going on now, not only at some point in the window. */
-export function isLive(row: Pick<ErrorClass, 'trend'>): boolean {
-  const trend = row.trend ?? []
-  return trend.length > 0 && (trend[trend.length - 1] ?? 0) > 0
-}
-
 /** The rows' trends added slice by slice. Rows without one add nothing. */
 export function sumTrends(rows: readonly Pick<ErrorClass, 'trend'>[]): number[] {
   const width = Math.max(0, ...rows.map((row) => row.trend?.length ?? 0))

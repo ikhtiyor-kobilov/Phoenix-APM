@@ -15,6 +15,7 @@ import { ListEmpty } from './ListEmpty'
 import { KIND_FILTER, actionKind, actionPath, auditCSV, groupByDay } from './auditView'
 import type { ActionKind } from './auditView'
 import './admin.css'
+import './users.css'
 
 /*
  * The audit trail, newest first.

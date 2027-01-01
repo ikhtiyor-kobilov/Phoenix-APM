@@ -208,6 +208,23 @@ describe('alert rules', () => {
     })
   })
 
+  it('says a rule nothing routes needs a channel, before the API has to', async () => {
+    stub([
+      { match: '/alert-rules', method: 'GET', body: { rules: [] } },
+      { match: '/alert-policies', method: 'GET', body: { policies: [] } },
+      { match: '/channels', method: 'GET', body: { channels: [telegram] } },
+    ])
+    const user = userEvent.setup()
+    renderPage(<AlertRules />)
+
+    await user.type(await screen.findByLabelText('Rule name'), 'slow')
+    await user.type(screen.getByLabelText('Service'), 'checkout')
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+
+    expect(await screen.findByText(/reaches nobody/)).toBeInTheDocument()
+    expect(calls.some((call) => call.method === 'POST')).toBe(false)
+  })
+
   it('names every field on screen, grouped by the question it answers', async () => {
     stub([
       { match: '/alert-rules', method: 'GET', body: { rules: [] } },

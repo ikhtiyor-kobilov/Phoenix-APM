@@ -15,6 +15,7 @@ import { severityLabel } from '../lib/severity'
 import { useOptionalQueryState } from '../state/query'
 import { ChoiceCards } from '../ui/ChoiceCards'
 import { SelectField } from '../ui/Field'
+import { Select } from '../ui/Select'
 import { Switch } from '../ui/Switch'
 import { useConfirm } from '../ui/Confirm'
 import { useToast } from '../ui/Toast'
@@ -317,11 +318,11 @@ export function WorkspacePreferences() {
       {fields.map((field) => (
         <div className="pref-line" key={field.key}>
           <div className="pref-line-text">
+            <p className="pref-line-label">{field.label}</p>
             <p className="pref-line-hint">{field.hint}</p>
           </div>
           <div className="pref-row">
-            <SelectField
-              layout="stacked"
+            <Select
               label={field.label}
               value={(prefs[field.key] as string | undefined) ?? ''}
               onChange={(value) => void save(field.key, { [field.key]: value })}

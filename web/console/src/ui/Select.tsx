@@ -90,6 +90,8 @@ const TYPEAHEAD_MS = 700
  *  window's edges so a list never sits flush against them. */
 const GAP = 4
 const EDGE = 8
+/** What a list of options may need beside its trigger. */
+const ROOMY = 260
 
 /** Tall enough to show a real list, short enough not to fill a laptop screen. */
 const MAX_HEIGHT = 320
@@ -100,7 +102,8 @@ const MIN_HEIGHT = 140
 /** Where the popup is drawn. Fixed coordinates, because it is rendered into
  *  the body rather than next to the trigger. */
 interface Anchor {
-  left: number
+  left?: number
+  right?: number
   minWidth: number
   top?: number
   bottom?: number
@@ -116,11 +119,15 @@ function anchorTo(trigger: DOMRect, wide: boolean): Anchor {
 
   // The popup is at least as wide as the trigger, and wider than it for the
   // callers whose labels do not fit in one.
-  const minWidth = wide ? Math.max(trigger.width, 260) : trigger.width
-  const left = Math.max(EDGE, Math.min(trigger.left, window.innerWidth - minWidth - EDGE))
+  const minWidth = wide ? Math.max(trigger.width, ROOMY) : trigger.width
+  // Against the right edge the list grows leftwards from the trigger: squeezed
+  // between the two it cut every label short.
+  const leftwards = trigger.left + ROOMY > window.innerWidth - EDGE && trigger.right - ROOMY > EDGE
 
   return {
-    left,
+    ...(leftwards
+      ? { right: window.innerWidth - trigger.right }
+      : { left: Math.max(EDGE, Math.min(trigger.left, window.innerWidth - minWidth - EDGE)) }),
     minWidth,
     ...(flip ? { bottom: window.innerHeight - trigger.top + GAP } : { top: trigger.bottom + GAP }),
     maxHeight: Math.min(MAX_HEIGHT, Math.max(flip ? above : below, MIN_HEIGHT)),
@@ -405,6 +412,7 @@ export function Select({
             style={
               {
                 left: anchor.left,
+                right: anchor.right,
                 top: anchor.top,
                 bottom: anchor.bottom,
                 minWidth: anchor.minWidth,

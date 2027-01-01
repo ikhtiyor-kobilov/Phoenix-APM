@@ -282,9 +282,9 @@ td .incident-sev.sev-info {
   list-style: none;
 }
 
-.timeline-event {
+.incident-event {
   display: grid;
-  grid-template-columns: 6rem 5.5rem 8rem minmax(0, 1fr);
+  grid-template-columns: 6rem 5.5rem 10rem minmax(0, 1fr);
   gap: var(--sp-2);
   padding: var(--sp-2) 0;
   border-bottom: 1px solid var(--line);
@@ -292,24 +292,31 @@ td .incident-sev.sev-info {
 }
 
 @media (max-width: 700px) {
-  .timeline-event {
+  .incident-event {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.timeline-time,
-.timeline-kind,
-.timeline-actor {
+.incident-event-time,
+.incident-event-kind,
+.incident-event-actor {
   color: var(--fg-faint);
   font-size: var(--text-sm);
 }
 
+/* An address is one word: cut with its tail in the title, never broken in two. */
+.incident-event-actor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A comment is what a person wrote; everything else is bookkeeping. */
-.timeline-comment .timeline-text {
+.incident-event-comment .incident-event-text {
   color: var(--fg);
 }
 
-.timeline-text {
+.incident-event-text {
   color: var(--fg-muted);
   overflow-wrap: anywhere;
 }
@@ -361,6 +368,11 @@ td .incident-sev.sev-info {
 .incident-writeup-read dd {
   margin: 0 0 var(--sp-2);
   color: var(--fg-muted);
+}
+
+/* As wide as its word, like every other button; the column stretched it. */
+.incident-writeup > .button {
+  align-self: flex-start;
 }
 
 .incident-export {

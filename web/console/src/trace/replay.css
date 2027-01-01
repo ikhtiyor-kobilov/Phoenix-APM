@@ -76,8 +76,15 @@
 
 .replay__panes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  /* What failed needs the room: its rows hold a request and a time. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: var(--sp-3);
+}
+
+@media (max-width: 700px) {
+  .replay__panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .replay__title {
@@ -109,9 +116,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
   display: inline-flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   padding: 0;
   color: var(--fg);
   text-align: left;
@@ -121,7 +127,13 @@
   color: var(--secondary-300);
 }
 
+.replay__elapsed {
+  flex: none;
+  white-space: nowrap;
+}
+
 .replay__badge {
+  flex: none;
   border-radius: var(--radius-xs);
   padding: 0 var(--sp-1);
   font-size: var(--text-xs);

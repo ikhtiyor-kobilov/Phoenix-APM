@@ -189,7 +189,8 @@ function TierBadge({ node, r }: { node: TopologyNode; r: number }) {
   return (
     <span
       className="flow-label-tech"
-      style={{ left: -r * 0.76, top: r * 0.76, width: size, height: size, background: tech.accent }}
+      // Out far enough to clear "3 tugun" inside the ring and the name below it.
+      style={{ left: -r * 1.1, top: r * 0.62, width: size, height: size, background: tech.accent }}
       title={tech.label}
     >
       {tech.mono}
@@ -215,6 +216,8 @@ function TierIcon({ node, size }: { node: TopologyNode; size: number }) {
   )
 }
 
+const GENERIC = new Set(['service', 'database', 'cache', 'queue', 'external'])
+
 function subline(
   node: TopologyNode,
   group: ClusterGroup | undefined,
@@ -223,11 +226,14 @@ function subline(
   tn: (key: string, count: number, params?: Record<string, string | number>) => string,
 ): string | null {
   if (group) return tn('map.group.count', group.members.length)
-  if (node.kind !== 'service') return identify(node).label
+  const tech = identify(node)
+  // A product keeps its own name; what stands in for an unknown one is a word.
+  const label = GENERIC.has(tech.id) ? t(`map.kind.${tech.id}`) : tech.label
+  if (node.kind !== 'service') return label
   // The count is in the circle: the name alone under it, as on a classic APM.
   if (tier && tier.total > 0) return null
   if (node.calls === 0) return t('map.node.quiet')
-  return identify(node).label
+  return label
 }
 
 /** How big a line's label will be, in screen pixels, before it is drawn: for

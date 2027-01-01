@@ -74,8 +74,11 @@
 }
 
 .users-actions {
-  display: flex;
-  gap: var(--sp-1);
+  white-space: nowrap;
+}
+
+.users-actions > * + * {
+  margin-left: var(--sp-1);
 }
 
 .users-header {
@@ -209,17 +212,8 @@
 
 .user-state-dormant,
 .user-state-never {
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  background: var(--warn-glow);
   color: var(--warn);
-}
-
-.user-state-active::before {
-  background: var(--ok);
-}
-
-.user-state-dormant::before,
-.user-state-never::before {
-  background: var(--warn);
 }
 
 /* --- one person's page ---------------------------------------------------- */

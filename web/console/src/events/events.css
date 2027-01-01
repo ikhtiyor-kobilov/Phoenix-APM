@@ -142,7 +142,7 @@
 .events-row {
   position: relative;
   display: grid;
-  grid-template-columns: 76px 18px 128px minmax(0, 1fr) auto;
+  grid-template-columns: 88px 18px 128px minmax(0, 1fr) auto;
   align-items: start;
   gap: 0 var(--sp-3);
   padding: 9px var(--sp-5);
@@ -160,7 +160,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--sp-5) + 76px + var(--sp-3) + 8px);
+  left: calc(var(--sp-5) + 88px + var(--sp-3) + 8px);
   width: 2px;
   background: var(--line-soft);
 }
@@ -178,6 +178,7 @@
   color: var(--fg-faint);
   font-size: var(--text-sm);
   padding-top: 1px;
+  white-space: nowrap;
 }
 
 .events-marker {
@@ -259,7 +260,7 @@
    left a column of single words. It goes on a line of its own. */
 @media (max-width: 1100px) {
   .events-row {
-    grid-template-columns: 76px 18px 128px minmax(0, 1fr);
+    grid-template-columns: 88px 18px 128px minmax(0, 1fr);
   }
 
   .events-service {

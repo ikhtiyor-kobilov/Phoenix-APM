@@ -105,7 +105,7 @@ export function Databases() {
       ) : (
         <>
           <div className="stat-row">
-            <Stat label={t('dbs.databases')} value={formatCount(databases.length)} hint={t('dbs.databases.hint')} />
+            <Stat label={t('dbs.stat.databases')} value={formatCount(databases.length)} hint={t('dbs.databases.hint')} />
             <Stat
               label={t('dbs.stat.time')}
               value={formatDurationNs(totals.time)}

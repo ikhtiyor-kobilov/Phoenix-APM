@@ -63,6 +63,8 @@ export function eventText(t: Translate, say: Say, event: IncidentEvent): string 
       return say(phraseOf(meta.phrase), event.text)
     }
     case 'detected':
+      // What the API writes when a person declared it; the row names the person already.
+      if (event.text.startsWith(`declared by ${event.actor}`)) return t('incident.event.declared') + event.text.slice(`declared by ${event.actor}`.length)
       return say(phraseOf(meta.phrase), event.text)
     case 'assigned':
       if (meta.assignee === undefined) return event.text

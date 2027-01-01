@@ -79,9 +79,14 @@
 }
 
 .chart-reference-label {
-  fill: var(--fg-faint);
+  fill: var(--fg-muted);
   font-size: var(--text-xs);
   letter-spacing: 0.04em;
+  /* The line often passes behind the words. */
+  paint-order: stroke;
+  stroke: var(--bg-panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .chart-cursor line {
@@ -154,6 +159,16 @@
   height: 8px;
   border-radius: 2px;
   flex: none;
+}
+
+/* Drawn as the mark is: one colour named three things in a latency chart. */
+.chart-swatch.is-band {
+  opacity: 0.35;
+}
+
+.chart-swatch.is-soft {
+  height: 2px;
+  opacity: 0.7;
 }
 
 /* Annotations. A hairline and a faint band: the marker is context for the line

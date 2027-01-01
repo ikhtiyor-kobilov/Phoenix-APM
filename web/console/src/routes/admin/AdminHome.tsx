@@ -47,6 +47,7 @@ export function AdminHome() {
       title: t('adminHome.security.signOut.title', { count: data?.security?.sessions.idle ?? 0 }),
       body: t('adminHome.security.signOut.body'),
       confirmLabel: t('adminHome.security.signOut'),
+      tone: 'danger',
     })
     if (!yes) return
     try {

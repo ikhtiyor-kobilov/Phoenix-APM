@@ -99,7 +99,13 @@ export function Invitations() {
 
   return (
     <div className="admin-panel">
-      <p className="admin-note">{t('invitations.note')}</p>
+      <div className="admin-toolbar admin-toolbar-split">
+        <p className="admin-note">{t('invitations.note')}</p>
+        <button type="button" className="button button-primary" onClick={() => setInviting(true)}>
+          <span aria-hidden="true">+ </span>
+          {t('invitations.new')}
+        </button>
+      </div>
 
       {error && (
         <p className="admin-error" role="alert">
@@ -117,13 +123,6 @@ export function Invitations() {
           </button>
         </div>
       )}
-
-      <div className="admin-toolbar">
-        <button type="button" className="button button-primary" onClick={() => setInviting(true)}>
-          <span aria-hidden="true">+ </span>
-          {t('invitations.new')}
-        </button>
-      </div>
 
       {inviting && (
         <Sheet title={t('invitations.new')} description={t('invitations.note')} onClose={() => setInviting(false)}>
@@ -157,15 +156,7 @@ export function Invitations() {
       )}
 
       {invitations.length === 0 ? (
-        <ListEmpty
-          loaded={loaded}
-          failed={error !== null}
-          action={
-            <button type="button" className="button button-primary" onClick={() => setInviting(true)}>
-              {t('invitations.new')}
-            </button>
-          }
-        >
+        <ListEmpty loaded={loaded} failed={error !== null}>
           {t('invitations.empty')}
         </ListEmpty>
       ) : (

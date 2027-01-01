@@ -252,7 +252,7 @@ describe('formatSpan', () => {
     expect(formatSpan(600)).toBe('10 daqiqa')
     expect(formatSpan(3 * 3600 + 15 * 60)).toBe('3 soat 15 daqiqa')
     expect(formatSpan(2 * 86_400)).toBe('2 kun')
-    expect(formatDurationNs(90 * 1e9)).toBe('1 daqiqa 30 soniya')
+    expect(formatDurationNs(90 * 1e9)).toBe('1 daq 30 s')
     document.documentElement.lang = 'ru'
     expect(formatSpan(90)).toBe('1 мин 30 с')
     expect(formatSpan(26 * 3600)).toBe('1 д 2 ч')

@@ -902,7 +902,7 @@
   margin: 0 0 var(--sp-3);
   padding: var(--sp-2) var(--sp-3);
   border-left: 3px solid var(--warn);
-  background: color-mix(in srgb, var(--warn) 8%, transparent);
+  background: var(--warn-glow);
   font-size: var(--text-sm);
 }
 

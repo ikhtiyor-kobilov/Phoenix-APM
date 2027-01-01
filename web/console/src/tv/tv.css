@@ -125,6 +125,7 @@
 }
 
 .tv-kpi-ok .tv-kpi-value { color: var(--ok); }
+.tv-kpi-warn .tv-kpi-value { color: var(--warn); }
 .tv-kpi-error .tv-kpi-value { color: var(--error); }
 .tv-kpi-critical .tv-kpi-value { color: var(--crit); }
 

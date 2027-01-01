@@ -338,7 +338,7 @@ function Cause({
           {cause.change && (
             <div className="rca-change">
               <div className="rca-change-head">
-                <Pill>{cause.change.kind}</Pill>
+                <Pill>{t(`changes.kind.${cause.change.kind}`)}</Pill>
                 <span className="rca-change-label">{changeLabel(cause.change)}</span>
                 <span className="rca-change-time num">{formatClock(cause.change.occurred_at)}</span>
               </div>

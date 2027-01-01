@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ErrorClass } from '../lib/api'
-import { addressOf, hasFacet, isLive, sideOf, statusClass, sumTrends, transactionLabel, worstStatus } from './facets'
+import { addressOf, hasFacet, sideOf, statusClass, sumTrends, transactionLabel, worstStatus } from './facets'
 
 const row = (over: Partial<ErrorClass>): ErrorClass => ({
   service: 's',
@@ -48,10 +48,7 @@ describe('error facets', () => {
     expect(addressOf(row({}))).toBe('')
   })
 
-  it('reads live from the newest slice and adds trends slice by slice', () => {
-    expect(isLive(row({ trend: [3, 0, 1] }))).toBe(true)
-    expect(isLive(row({ trend: [3, 1, 0] }))).toBe(false)
-    expect(isLive(row({}))).toBe(false)
+  it('adds trends slice by slice', () => {
     expect(sumTrends([row({ trend: [1, 2, 3] }), row({ trend: [0, 1, 1] }), row({})])).toEqual([1, 3, 4])
   })
 })

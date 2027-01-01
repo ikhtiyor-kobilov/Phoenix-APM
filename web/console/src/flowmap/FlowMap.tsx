@@ -475,7 +475,12 @@ export function FlowMap({
           )
         })()}
 
-      <div className="flowmap-bar" role="toolbar" aria-label={t('map.toolbar')}>
+      <div
+        className="flowmap-bar"
+        role="toolbar"
+        aria-label={t('map.toolbar')}
+        onKeyDown={(event) => event.key === 'Escape' && setMenu(null)}
+      >
         <div className="flowmap-bar-group">
           <button type="button" onClick={() => zoomBy(1.25)} aria-label={t('map.zoomIn')} title={t('map.zoomIn')}>
             +

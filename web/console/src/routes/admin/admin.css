@@ -206,8 +206,8 @@
 
 /* The name the row is about: a key called after its service was broken at
    every hyphen into five lines, beside columns with room to spare. */
-.admin-table tbody td:first-child:not([colspan]) {
-  min-width: 180px;
+.admin-table tbody td:first-child:not([colspan], .registry-pick) {
+  min-width: 140px;
 }
 
 .admin-table tbody tr:hover {
@@ -245,14 +245,14 @@
   --tone: var(--error);
 }
 
-.user-state {
+.agent-state {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: var(--fg-faint);
 }
 
-.user-state::before {
+.agent-state::before {
   content: '';
   width: 7px;
   height: 7px;
@@ -260,11 +260,11 @@
   background: var(--idle);
 }
 
-.user-state.is-active {
+.agent-state.is-active {
   color: var(--fg);
 }
 
-.user-state.is-active::before {
+.agent-state.is-active::before {
   background: var(--ok);
 }
 
@@ -279,6 +279,18 @@
   justify-content: flex-end;
 }
 
+/* As a cell it stays a cell: a flex box is not as tall as its row, and the
+   row's line broke under it. */
+td.admin-actions {
+  display: table-cell;
+  text-align: right;
+  white-space: nowrap;
+}
+
+td.admin-actions > * + * {
+  margin-left: var(--sp-2);
+}
+
 /* A row's actions stay in view while a wide table scrolls: with conditions
    and previews the rules table ran past 1440px and "Disable" and "Delete"
    were off its right edge. */
@@ -291,6 +303,13 @@
 
 .admin-sticky-end .admin-actions {
   flex-wrap: nowrap;
+}
+
+/* Four buttons in two lines: in one they took half the rules table, and the
+   columns beside them went under the cell that stays in view. */
+.admin-sticky-end .admin-actions-two {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .admin-empty {
@@ -339,67 +358,40 @@
 /* --- alerting screens ----------------------------------------------------- */
 
 /* A rule and a channel have more fields than a user does, so their form wraps
-   into rows instead of pretending to fit on one line. */
-.admin-form-wide {
+   into rows. A grid, so a field left alone on the last line is a column wide
+   rather than the whole page. */
+.admin-form-wide,
+.admin-rule-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  align-items: start;
+  gap: var(--sp-3);
+}
+
+.admin-form-wide > :not(.field),
+.admin-rule-group > :not(.field) {
+  grid-column: 1 / -1;
+}
+
+.admin-form-actions {
+  display: flex;
   flex-wrap: wrap;
+  gap: var(--sp-2);
 }
 
-/* Text fields only, and wide enough for their placeholders: "expected status
-   (any 2xx)" cut off at 120px is no help. A checkbox here was being given all
-   of this and came out as a large empty box a long way from its label. */
-.admin-form-wide > input,
-.admin-form-wide > .sel {
-  flex: 1 1 13rem;
-  min-width: 120px;
-}
-
-.admin-form-wide > .sel {
-  flex-grow: 0;
-  flex-basis: auto;
-}
 
 .admin-form input[type='checkbox'] {
   min-height: 0;
   width: 16px;
 }
 
-/* A field that always holds a value says what it is out loud. */
-.admin-labelled {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.admin-labelled input {
-  width: 6rem;
-}
-
 /* The rule form's three groups. See AlertRules.tsx. */
 .admin-rule-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  flex: 1 1 100%;
   min-width: 0;
   margin: 0;
   padding: var(--sp-3);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-}
-
-.admin-rule-group > legend {
-  padding: 0 var(--sp-1);
-  font-weight: 600;
-}
-
-.admin-rule-group > .admin-rule-field,
-.admin-rule-group > .field {
-  flex: 1 1 13rem;
-  min-width: 120px;
 }
 
 .admin-rule-hint {
@@ -419,10 +411,10 @@
   border-radius: var(--radius-sm);
 }
 
+.admin-rule-group > legend,
 .admin-fieldset legend {
   padding: 0 var(--sp-1);
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
 .admin-check {
@@ -439,7 +431,7 @@
 
 /* A disabled rule or channel stays in the table — it is a decision somebody
    made, not a row to hide — but stops looking active. */
-.admin-row-off td {
+.admin-row-off td:not(.admin-sticky-end, .registry-actions) {
   opacity: 0.55;
 }
 
@@ -486,10 +478,6 @@
 
 .registry-toolbar .name-search {
   width: 280px;
-}
-
-.registry-connect {
-  margin-left: auto;
 }
 
 /* What the ticks will act on, directly over the rows they are in. */
@@ -540,10 +528,6 @@
   flex-wrap: nowrap;
 }
 
-/* A retired row loses its weight; the way to restore it does not. */
-.registry-table .admin-row-off .registry-actions {
-  opacity: 1;
-}
 
 .team-chips {
   max-height: 14rem;
@@ -780,7 +764,7 @@
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  background: var(--warn-glow);
   border-left: 3px solid var(--warn);
   border-radius: var(--radius-sm);
 }
@@ -999,6 +983,10 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.pref-group-quiet {
+  align-items: flex-start;
+}
+
 .pref-group-head {
   display: flex;
   flex-direction: column;
@@ -1016,6 +1004,7 @@
 }
 
 .pref-row > .field,
+.pref-row > .sel,
 .pref-row > .choice-cards {
   flex: 1 1 260px;
   max-width: 560px;
@@ -1031,13 +1020,18 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: var(--sp-4);
-  align-items: end;
+  align-items: center;
   padding-bottom: var(--sp-3);
   border-bottom: 1px solid var(--line-soft);
 }
 
 .pref-line:last-child {
   border-bottom: 0;
+}
+
+.pref-line-label {
+  margin: 0;
+  font-weight: 500;
 }
 
 .pref-line-hint {
@@ -1343,6 +1337,19 @@
 /* --- the control page's panels -------------------------------------------- */
 
 /* A stat that is a link keeps the stat's look and gains the card's lift. */
+/* One row, however many figures this administrator may see. */
+@media (min-width: 901px) {
+  .admin-home > .stat-row {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+
+.stat-link > .stat {
+  height: 100%;
+}
+
 .stat-link {
   display: block;
   border-radius: var(--radius);
@@ -1481,7 +1488,7 @@
 }
 
 .audit-filters .name-search {
-  width: 240px;
+  width: 290px;
 }
 
 .audit-export {
@@ -1578,27 +1585,13 @@
 
 .key-health-expiring,
 .key-health-stale {
-  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  background: var(--warn-glow);
   color: var(--warn);
 }
 
 .key-health-unused {
   background: var(--bg-active);
   color: var(--fg-muted);
-}
-
-.admin-empty-start {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-3);
-  padding: var(--sp-5);
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
-}
-
-.admin-empty-start p {
-  margin: 0;
 }
 
 /* --- channels: the message as it will read -------------------------------- */

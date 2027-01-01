@@ -90,21 +90,26 @@ export function marksFor(
   context: { firstBadSpanID?: string; firstBadService?: string; rootCauseService?: string } = {},
 ): ReplayMark[] {
   const marks = new Map<string, ReplayMark>()
-  const claim = (row: WaterfallRow, kind: ReplayMark['kind'], label: string) => {
+  const claim = (row: WaterfallRow, kind: ReplayMark['kind']) => {
     const existing = marks.get(row.span.span_id)
     // first-bad outranks root-cause outranks error: the strongest claim about
     // a span is the one worth drawing.
     const rank = { 'first-bad': 3, 'root-cause': 2, error: 1 }
     if (existing && rank[existing.kind] >= rank[kind]) return
-    marks.set(row.span.span_id, { atNs: row.startNs, kind, label, spanID: row.span.span_id })
+    marks.set(row.span.span_id, {
+      atNs: row.startNs,
+      kind,
+      label: `${row.span.service} · ${row.span.operation}`,
+      spanID: row.span.span_id,
+    })
   }
 
   for (const row of waterfall.rows) {
     if (row.span.status === 'error') {
-      claim(row, 'error', `${row.span.service} ${row.span.operation} failed`)
+      claim(row, 'error')
     }
     if (context.rootCauseService && row.span.service === context.rootCauseService) {
-      claim(row, 'root-cause', `${row.span.service} is the leading root-cause candidate`)
+      claim(row, 'root-cause')
     }
     const isFirstBad =
       (context.firstBadSpanID && row.span.span_id === context.firstBadSpanID) ||
@@ -112,7 +117,7 @@ export function marksFor(
         context.firstBadService === row.span.service &&
         row.span.status === 'error')
     if (isFirstBad) {
-      claim(row, 'first-bad', `first bad event: ${row.span.service} ${row.span.operation}`)
+      claim(row, 'first-bad')
     }
   }
 

@@ -6,9 +6,35 @@
 
 .center-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-4);
   margin-bottom: var(--sp-4);
+}
+
+/* Five panels fill every row they start: two columns with the last one wide,
+   then three over two. */
+@media (min-width: 901px) {
+  .center-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .center-grid > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1101px) {
+  .center-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .center-grid > * {
+    grid-column: span 2;
+  }
+
+  .center-grid > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
 }
 
 .center-list {
@@ -45,13 +71,12 @@
   color: var(--accent-300);
 }
 
-/* The detail is the sentence the API wrote. In a third of a 1536px screen it
-   was cut after a dozen characters — "billing-api latency_…" — which is all of
-   the name and none of the news. It takes the rest of the row when there is
-   room for a phrase (12rem) and drops to its own line under the name when
-   there is not, two lines at most. */
+/* The detail is the sentence the API wrote, on a line of its own under the
+   name and the time: beside them it fitted in some rows and dropped in others,
+   and no two rows of a panel had the same shape. Two lines at most. */
 .center-detail {
-  flex: 1 1 12rem;
+  order: 1;
+  flex: 1 1 100%;
   min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;

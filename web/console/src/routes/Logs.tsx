@@ -249,7 +249,7 @@ export function Logs() {
   }, [volume.data])
 
   return (
-    <div className="page">
+    <>
       <PageHeader
         title={t('logs.title')}
         meta={t('logs.meta')}
@@ -601,7 +601,7 @@ export function Logs() {
           )}
         </Panel>
       )}
-    </div>
+    </>
   )
 }
 

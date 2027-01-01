@@ -22,7 +22,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useResource } from '../hooks/useResource'
 import { useT } from '../i18n/I18nProvider'
 import { severityLabel } from '../lib/severity'
-import { usePlaybookText, useSay, useTerm, type Phrase } from '../i18n/phrase'
+import { tellWhy, usePlaybookText, useSay, useTerm, type Phrase } from '../i18n/phrase'
 import { EmptyState, ErrorState, Panel, Pill, Spinner } from '../ui/primitives'
 import { Explain } from '../ui/Explain'
 import { formatClock, formatCount, formatDurationNs, formatRelative, isSetTime, shortId, formatDecimal, formatSpan } from '../lib/format'
@@ -307,7 +307,7 @@ function CandidateCard({
       {candidate.change && (
         <p className="candidate-change">
           {t('inv.nearestChange', {
-            title: candidate.change.title || candidate.change.kind,
+            title: candidate.change.title || t(`changes.kind.${candidate.change.kind}`),
             service: candidate.change.service,
             when: formatRelative(candidate.change.occurred_at),
           })}
@@ -374,16 +374,18 @@ function ScoreTerms({ terms }: { terms: ScoreTerm[] }) {
 function WhySection({ investigation }: { investigation: Investigation }) {
   const t = useT()
   const say = useSay()
-  const explanation = investigation.explanation
+  const { summary, reasons } = tellWhy(say, investigation.explanation)
 
   return (
     <Panel title={t('inv.section.why')} subtitle={t('inv.why.subtitle')}>
-      <p className="why-summary">{say(explanation.summary_phrase, explanation.summary)}</p>
-      <ol className="why-reasons">
-        {(explanation.reasons ?? []).map((reason, index) => (
-          <li key={`${index}-${reason}`}>{say(explanation.reason_phrases?.[index], reason)}</li>
-        ))}
-      </ol>
+      <p className="why-summary">{summary}</p>
+      {reasons.length > 0 && (
+        <ol className="why-reasons">
+          {reasons.map((reason, index) => (
+            <li key={`${index}-${reason}`}>{reason}</li>
+          ))}
+        </ol>
+      )}
     </Panel>
   )
 }
@@ -802,7 +804,7 @@ function DeploymentSection({ investigation }: { investigation: Investigation }) 
           const related = root?.change?.id === change.id
           return (
             <li key={change.id} className={related ? 'deploy deploy-related' : 'deploy'}>
-              <span className="deploy-kind">{change.kind}</span>
+              <span className="deploy-kind">{t(`changes.kind.${change.kind}`)}</span>
               <span className="deploy-service">{change.service}</span>
               <span className="deploy-title">{change.title || change.version || ''}</span>
               <span className="deploy-time" title={formatClock(change.occurred_at)}>

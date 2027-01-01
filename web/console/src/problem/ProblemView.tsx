@@ -14,6 +14,7 @@ import { SourceView } from './SourceView'
 import { findProblemRow, hasTrace, problemHref } from './problemLink'
 import { QUIET_MS, fixOutcome } from './rank'
 import './problem.css'
+import '../incident/incident.css'
 import { WidenRange } from '../ui/WidenRange'
 
 /*
@@ -137,7 +138,7 @@ export function ProblemView() {
   const causeRow = cause ? all.find((c) => c.service === cause.service && (c.type ?? '') === (cause.type ?? '') && (c.message ?? '') === (cause.message ?? '')) : undefined
 
   return (
-    <div className="problem">
+    <div className="problem-view">
       <PageHeader
         title={failureHeadline(t, row)}
         meta={

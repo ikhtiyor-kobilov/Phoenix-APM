@@ -94,7 +94,7 @@ export function TimeScrubber() {
       key: `c${c.id}`,
       at: Date.parse(c.occurred_at),
       kind: 'change' as const,
-      label: [c.service, c.kind, c.version].filter(Boolean).join(' · '),
+      label: [c.service, t(`changes.kind.${c.kind}`), c.version].filter(Boolean).join(' · '),
     })),
   ]
     .filter((m) => Number.isFinite(m.at) && now - m.at <= span * 1000 && m.at <= now)

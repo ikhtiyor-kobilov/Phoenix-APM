@@ -25,11 +25,11 @@ const TX_STATES: TxState[] = ['normal', 'slow', 'very_slow', 'stalled', 'failed'
  *  on purpose: a call nobody waited for and a call that returned an error cost
  *  the same customer the same order. */
 export const TX_STATE_VAR: Record<TxState, string> = {
-  normal: 'var(--ok)',
-  slow: 'var(--warn)',
-  very_slow: 'var(--error)',
-  stalled: 'var(--crit)',
-  failed: 'var(--crit)',
+  normal: 'var(--grade-normal)',
+  slow: 'var(--grade-slow)',
+  very_slow: 'var(--grade-very-slow)',
+  stalled: 'var(--grade-stalled)',
+  failed: 'var(--grade-error)',
 }
 
 export interface TxSegment {

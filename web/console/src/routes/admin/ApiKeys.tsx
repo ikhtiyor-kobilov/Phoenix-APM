@@ -14,6 +14,7 @@ import { useToast } from '../../ui/Toast'
 import { ListEmpty } from './ListEmpty'
 import { expiryFrom, keyHealth } from './keyHealth'
 import './admin.css'
+import './users.css'
 
 /*
  * API keys.
@@ -230,15 +231,7 @@ export function ApiKeys() {
       )}
 
       {keys.length === 0 ? (
-        <ListEmpty
-          loaded={loaded}
-          failed={error !== null}
-          action={
-            <button type="button" className="button button-primary" onClick={() => setCreating(true)}>
-              {t('keys.create')}
-            </button>
-          }
-        >
+        <ListEmpty loaded={loaded} failed={error !== null}>
           {t('keys.empty')}
         </ListEmpty>
       ) : (

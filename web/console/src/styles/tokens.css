@@ -34,6 +34,7 @@
   --bg-base: #03040a;
   --bg-panel: #090b14;
   --bg-raised: #0f121e;
+  --bg-field: var(--bg-void);
   --bg-hover: #161a29;
   --bg-active: #1f2538;
   /* Under a modal: darker than anything it covers. */
@@ -275,6 +276,7 @@
   --bg-base: #edf3fa;
   --bg-panel: #ffffff;
   --bg-raised: #f5f8fc;
+  --bg-field: var(--bg-raised);
   --bg-hover: #ebf1f8;
   --bg-active: #dde6f2;
   --bg-scrim: #0b1626;
@@ -321,7 +323,8 @@
   --grade-suspicious: #b8247a;
 
   --ok-glow: rgba(11, 138, 90, 0.12);
-  --warn-glow: rgba(154, 106, 0, 0.12);
+  /* Yellow, not the dark ochre the text is: that one turned grey on the blue page. */
+  --warn-glow: rgba(255, 190, 40, 0.22);
   --error-glow: rgba(209, 36, 63, 0.1);
   --crit-glow: rgba(168, 16, 42, 0.14);
   --idle-glow: rgba(102, 112, 138, 0.12);

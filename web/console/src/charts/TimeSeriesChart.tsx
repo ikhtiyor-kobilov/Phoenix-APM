@@ -91,8 +91,9 @@ export interface TimeSeriesChartProps {
   timestamps: readonly string[]
   series: ChartSeries[]
   band?: ChartBand
-  /** Renders a value for the axis, the tooltip and the accessible table. */
-  format: (value: number) => string
+  /** Renders a value for the axis, the tooltip and the accessible table. The
+   *  axis also hands it the first step, so a rate keeps one unit all the way up. */
+  format: (value: number, step?: number) => string
   reference?: ChartReference
   markers?: ChartMarker[]
   height?: number
@@ -313,7 +314,7 @@ export function TimeSeriesChart({
   }, [markers, timestamps, count, lineGeometry])
 
   const hoverX = shown === null ? 0 : xAt(shown, count, lineGeometry)
-  const legendItems = band ? [{ id: band.label, label: band.label, color: band.color }, ...series] : series
+  const legendItems = band ? [{ id: band.label, label: band.label, color: band.color, weight: 'band' }, ...series] : series
   const plotBottom = height - PADDING.bottom
   const barWidth = Math.max(1, slot - Math.min(4, slot * 0.25))
 
@@ -350,7 +351,7 @@ export function TimeSeriesChart({
               <g key={tick}>
                 <line className={tick === 0 ? 'chart-grid chart-grid-base' : 'chart-grid'} x1={PADDING.left} x2={width - PADDING.right} y1={y} y2={y} />
                 <text className="chart-axis-label" x={PADDING.left - 8} y={y + 3} textAnchor="end">
-                  {format(tick)}
+                  {format(tick, ticks[1])}
                 </text>
               </g>
             )
@@ -549,7 +550,7 @@ export function TimeSeriesChart({
             }
             return (
               <li key={item.id} className={'dashed' in item && item.dashed ? 'is-dashed' : undefined}>
-                <i className="chart-swatch" style={{ background: item.color }} />
+                <i className={item.weight ? `chart-swatch is-${item.weight}` : 'chart-swatch'} style={{ background: item.color }} />
                 <span className="chart-legend-label">{item.label}</span>
                 {value !== null && value !== undefined && <span className="chart-legend-value num">{format(value)}</span>}
               </li>

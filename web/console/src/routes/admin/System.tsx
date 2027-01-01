@@ -6,7 +6,7 @@ import { useT } from '../../i18n/I18nProvider'
 import { DataTable } from '../../ui/DataTable'
 import type { Column } from '../../ui/DataTable'
 import { EmptyState, ErrorState, Panel, Spinner, Stat, StatusDot } from '../../ui/primitives'
-import { formatBytes, formatCount, formatPercent, formatRelative, formatDecimal } from '../../lib/format'
+import { formatBytes, formatCount, formatPercent, formatRelative, formatDurationNs } from '../../lib/format'
 import { WORKER_HEALTH, diskHealth, poolHealth, streamHealth, streamStale, workerState } from './systemHealth'
 import '../../transactions/transactions.css'
 import './admin.css'
@@ -65,7 +65,7 @@ export function System() {
       align: 'right',
       render: (w) => (w.last_success ? formatRelative(w.last_success) : '—'),
     },
-    { key: 'duration', header: t('system.worker.duration'), numeric: true, align: 'right', render: (w) => (w.runs ? `${w.last_duration_ms.toFixed(0)} ms` : '—') },
+    { key: 'duration', header: t('system.worker.duration'), numeric: true, align: 'right', render: (w) => (w.runs ? formatDurationNs(w.last_duration_ms * 1e6) : '—') },
     { key: 'runs', header: t('system.worker.runs'), numeric: true, align: 'right', render: (w) => formatCount(w.runs) },
     {
       key: 'failures',
@@ -88,8 +88,8 @@ export function System() {
       compare: (a, b) => a.errors - b.errors,
       render: (r) => <span className={r.errors > 0 ? 'cell-bad' : undefined}>{formatCount(r.errors)}</span>,
     },
-    { key: 'mean', header: t('system.api.mean'), numeric: true, align: 'right', compare: (a, b) => a.mean_ms - b.mean_ms, render: (r) => `${formatDecimal(r.mean_ms, 1)} ms` },
-    { key: 'max', header: t('system.api.max'), numeric: true, align: 'right', compare: (a, b) => a.max_ms - b.max_ms, render: (r) => `${r.max_ms.toFixed(0)} ms` },
+    { key: 'mean', header: t('system.api.mean'), numeric: true, align: 'right', compare: (a, b) => a.mean_ms - b.mean_ms, render: (r) => formatDurationNs(r.mean_ms * 1e6) },
+    { key: 'max', header: t('system.api.max'), numeric: true, align: 'right', compare: (a, b) => a.max_ms - b.max_ms, render: (r) => formatDurationNs(r.max_ms * 1e6) },
   ]
 
   return (
@@ -100,7 +100,7 @@ export function System() {
         <Stat
           label={t('system.ready')}
           value={ready ? t('system.ready.yes') : t('system.ready.no')}
-          hint={data.ready.map((c) => `${c.name} ${c.ok ? `${c.latency_ms.toFixed(0)} ms` : t('system.ready.down')}`).join(' · ') || t('system.ready.none')}
+          hint={data.ready.map((c) => `${c.name} ${c.ok ? formatDurationNs(c.latency_ms * 1e6) : t('system.ready.down')}`).join(' · ') || t('system.ready.none')}
           tone={ready ? 'ok' : 'critical'}
         />
         <Stat label={t('system.api.streams')} value={formatCount(data.api.active_streams)} hint={t('system.api.streams.hint', { count: data.api.opened_streams })} />

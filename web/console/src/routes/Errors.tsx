@@ -17,12 +17,14 @@ import { formatClock, formatCount, formatRelative } from '../lib/format'
 import { ErrorDetail } from '../errors/ErrorDetail'
 import { Chip, SlowRequests } from '../errors/SlowRequests'
 import { TrendBars } from '../errors/TrendBars'
-import { FACETS, addressOf, errorKey, hasFacet, isLive, sideOf, statusClass, sumTrends, transactionLabel, worstStatus } from '../errors/facets'
+import { FACETS, addressOf, errorKey, hasFacet, sideOf, statusClass, sumTrends, transactionLabel, worstStatus } from '../errors/facets'
 import type { Facet } from '../errors/facets'
 import { StatementTable } from './Databases'
+import { isLive } from '../problem/rank'
 import '../problem/problem.css'
 import '../transactions/transactions.css'
 import '../errors/errors.css'
+import '../analysis/failure.css'
 import './routes.css'
 
 /*
@@ -71,7 +73,7 @@ export function Errors() {
   const causes = useMemo(() => all.filter((row) => !row.caused_by), [all])
   const services = useMemo(() => [...new Set(all.map((row) => row.service))].sort(), [all])
   const total = useMemo(() => causes.reduce((sum, row) => sum + row.occurrences, 0), [causes])
-  const live = useMemo(() => causes.filter(isLive).length, [causes])
+  const live = useMemo(() => causes.filter((row) => isLive(row, Date.now())).length, [causes])
   const trend = useMemo(() => sumTrends(causes), [causes])
   const from = loaded.data?.range.from
   const to = loaded.data?.range.to
@@ -330,7 +332,7 @@ function ErrorRow({ row, active, onPick }: { row: ErrorClass; active: boolean; o
       <span className="errx-row-main">
         <span className="errx-row-head">
           {status > 0 && <span className={statusClass(status)}>{status}</span>}
-          <span className="errx-row-title">{headline}</span>
+          <span className="errx-row-title" title={headline}>{headline}</span>
           {row.caused_by && <span className="errx-tag">{t('errx.symptom')}</span>}
         </span>
         {message && (

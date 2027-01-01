@@ -1,12 +1,12 @@
 /* One problem, whole. See ProblemView.tsx. */
 
-.problem {
+.problem-view {
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.problem > * {
+.problem-view > * {
   margin-block: 0;
 }
 
@@ -16,7 +16,7 @@
   gap: 4px 12px;
   align-items: baseline;
   padding: 12px 14px;
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  background: var(--warn-glow);
   border-left: 3px solid var(--warn);
   border-radius: 6px;
 }

@@ -1,5 +1,5 @@
-import { cloneElement, useCallback, useEffect, useId, useState } from 'react'
-import type { FormEvent, ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
 
 import { RequirePermission } from '../../auth/guards'
 import {
@@ -11,6 +11,7 @@ import {
   getChannels,
   getRED,
   getLogVolume,
+  getPolicies,
   getSyntheticResults,
   getSyntheticChecks,
   updateAlertRule,
@@ -34,6 +35,7 @@ import { useSort } from '../../ui/useSort'
 import { Pager } from '../../ui/Pager'
 import { useConfirm } from '../../ui/Confirm'
 import { useToast } from '../../ui/Toast'
+import { Labelled } from './Labelled'
 import { ListEmpty } from './ListEmpty'
 import './admin.css'
 import { useT } from '../../i18n/I18nProvider'
@@ -145,21 +147,26 @@ export function AlertRules() {
   const [editing, setEditing] = useState<number | null>(null)
   const [previews, setPreviews] = useState<Record<number, RulePreview | 'loading'>>({})
   const [checks, setChecks] = useState<SyntheticCheck[]>([])
+  // Whether a policy can route a rule that names no channel; unknown is the API's to refuse.
+  const [routed, setRouted] = useState(true)
 
   const [loaded, setLoaded] = useState(false)
   const confirm = useConfirm()
   const toast = useToast()
   const load = useCallback(async () => {
     try {
-      const [ruleResponse, channelResponse, checkResponse] = await Promise.all([
+      const [ruleResponse, channelResponse, checkResponse, policies] = await Promise.all([
         getAlertRules(),
         getChannels(),
         // The same for a synthetic rule and its check.
         getSyntheticChecks().catch(() => ({ checks: [] })),
+        getPolicies().then((response) => response.policies ?? [], () => null),
       ])
-      setRules(ruleResponse.rules ?? [])
+      // Written by hand first: the automatic ones come per service and would bury a rule just added.
+      setRules((ruleResponse.rules ?? []).sort((a, b) => Number(a.origin === 'automatic') - Number(b.origin === 'automatic')))
       setChecks(checkResponse.checks ?? [])
       setChannels(channelResponse.channels ?? [])
+      setRouted(policies === null || policies.some((policy) => policy.enabled))
       setError(null)
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : t('rules.error.read'))
@@ -172,15 +179,24 @@ export function AlertRules() {
     void load()
   }, [load])
 
+  const form = useRef<HTMLFormElement>(null)
+  function reset() {
+    // Clears what the browser remembers of the last entry too: a field it already judged stays red when emptied.
+    form.current?.reset()
+    setEditing(null)
+    setDraft(blankRule())
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
+    const automatic = rules.some((rule) => rule.id === editing && rule.origin === 'automatic')
+    if (!routed && !automatic && draft.enabled && (draft.channel_ids ?? []).length === 0) return toast.error(t('rules.needsChannel'))
     setBusy(true)
     try {
       if (editing === null) await createAlertRule(draft)
       else await updateAlertRule(editing, draft)
       toast.ok(t('rules.saved', { rule: draft.name }))
-      setDraft(blankRule())
-      setEditing(null)
+      reset()
       setError(null)
       await load()
     } catch (failure) {
@@ -200,10 +216,7 @@ export function AlertRules() {
     if (!yes) return
     try {
       await deleteAlertRule(rule.id)
-      if (editing === rule.id) {
-        setEditing(null)
-        setDraft(blankRule())
-      }
+      if (editing === rule.id) reset()
       await load()
       toast.ok(t('rules.deleted', { rule: rule.name }))
     } catch (failure) {
@@ -309,7 +322,7 @@ export function AlertRules() {
       )}
 
       <RequirePermission permission="alerts:write" fallback={<p className="admin-note">{t('admin.readOnly')}</p>}>
-        <form data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
+        <form ref={form} data-guard className="admin-form admin-form-wide" onSubmit={(event) => void submit(event)}>
           {/* Three questions, in the order a rule is thought through: what is
               watched, when it fires, and how loud. A row of bare controls whose
               placeholders vanished once they held "300" and "900" said none of it. */}
@@ -671,21 +684,20 @@ export function AlertRules() {
             )}
           </fieldset>
 
-          <button className="button button-primary" type="submit" disabled={busy}>
-            {busy ? t('settings.saving') : editing === null ? t('rules.add') : t('rules.save')}
-          </button>
-          {editing !== null && (
-            <button
-              type="button"
-              className="button"
-              onClick={() => {
-                setEditing(null)
-                setDraft(blankRule())
-              }}
-            >
-              {t('incidents.cancel')}
+          <div className="admin-form-actions">
+            <button className="button button-primary" type="submit" disabled={busy}>
+              {busy ? t('settings.saving') : editing === null ? t('rules.add') : t('rules.save')}
             </button>
-          )}
+            {editing !== null && (
+              <button
+                type="button"
+                className="button"
+                onClick={reset}
+              >
+                {t('incidents.cancel')}
+              </button>
+            )}
+          </div>
         </form>
       </RequirePermission>
 
@@ -713,7 +725,6 @@ export function AlertRules() {
                 <th scope="col">{t('rules.column.condition')}</th>
                 {ruleHeader('for', t('rules.column.for'))}
                 <th scope="col">{t('rules.column.channels')}</th>
-                <th scope="col">{t('rules.column.lastDay')}</th>
                 <th scope="col" className="admin-sticky-end">
                   <span className="visually-hidden">{t('admin.actions')}</span>
                 </th>
@@ -740,30 +751,34 @@ export function AlertRules() {
                           rule.operation ? ` · ${rule.operation}` : ''
                         }`}
                   </td>
-                  <td className="num">{describeCondition(t, rule)}</td>
-                  <td className="num">{formatSpan(rule.for_seconds)}</td>
-                  <td>{channelNames(rule.channel_ids, channels)}</td>
-                  <td className="admin-faint">
-                    {rule.kind === 'health' ? (
-                      t('rules.health.noPreview')
-                    ) : previews[rule.id] === undefined ? (
-                      <button type="button" className="button" onClick={() => void preview(rule)}>
-                        {t('rules.preview')}
-                      </button>
-                    ) : previews[rule.id] === 'loading' ? (
-                      t('rules.replaying')
-                    ) : (
-                      <PreviewResult
-                        text={describePreview(t, rule, previews[rule.id] as RulePreview)}
-                        preview={previews[rule.id] as RulePreview}
-                        // The week is offered where the series reaches back that
-                        // far; a synthetic check keeps its last thousand runs.
-                        onWeek={rule.kind !== 'synthetic' && (previews[rule.id] as RulePreview).days !== 7 ? () => void preview(rule, 7) : undefined}
-                      />
+                  <td className="num">
+                    {describeCondition(t, rule)}
+                    {previews[rule.id] !== undefined && (
+                      <div className="admin-faint">
+                        {previews[rule.id] === 'loading' ? (
+                          t('rules.replaying')
+                        ) : (
+                          <PreviewResult
+                            text={describePreview(t, rule, previews[rule.id] as RulePreview)}
+                            preview={previews[rule.id] as RulePreview}
+                            // The week is offered where the series reaches back that
+                            // far; a synthetic check keeps its last thousand runs.
+                            onWeek={rule.kind !== 'synthetic' && (previews[rule.id] as RulePreview).days !== 7 ? () => void preview(rule, 7) : undefined}
+                          />
+                        )}
+                      </div>
                     )}
                   </td>
+                  <td className="num">{formatSpan(rule.for_seconds)}</td>
+                  <td>{channelNames(rule.channel_ids, channels)}</td>
                   <td className="admin-sticky-end">
-                    <div className="admin-actions">
+                    <div className="admin-actions admin-actions-two">
+                      {/* Health is judged tier by tier; there is no one series to replay. */}
+                      {rule.kind !== 'health' && (
+                        <button type="button" className="button" disabled={previews[rule.id] === 'loading'} onClick={() => void preview(rule)}>
+                          {t('rules.preview')}
+                        </button>
+                      )}
                       <RequirePermission permission="alerts:write">
                         <button type="button" className="button" onClick={() => void toggle(rule)}>
                           {rule.enabled ? t('users.disable') : t('users.enable')}
@@ -880,26 +895,6 @@ function PreviewResult({ text, preview, onWeek }: { text: string; preview: RuleP
         <button type="button" className="button" onClick={onWeek}>
           {t('rules.preview.week')}
         </button>
-      )}
-    </div>
-  )
-}
-
-/** A control with its name above it, and what the number means under it —
- *  outside the label, so the name stays the name and the hint is read as its
- *  description. */
-function Labelled({ label, hint, children }: { label: string; hint?: string; children: ReactElement<{ 'aria-describedby'?: string }> }) {
-  const id = useId()
-  return (
-    <div className="field field-stacked admin-rule-field">
-      <label className="field field-stacked">
-        <span className="field-label">{label}</span>
-        {hint ? cloneElement(children, { 'aria-describedby': id }) : children}
-      </label>
-      {hint && (
-        <span className="admin-rule-hint" id={id}>
-          {hint}
-        </span>
       )}
     </div>
   )

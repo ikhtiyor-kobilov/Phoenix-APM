@@ -92,7 +92,9 @@ export function TvMode() {
   }, [navigate, search])
 
   const open = incidents.data?.incidents ?? []
-  const unhealthy = rows.filter((row) => row.health === 'critical' || row.health === 'error' || row.health === 'warn').length
+  // The same line the services page draws: degraded is a colour, not a count.
+  const unhealthy = rows.filter((row) => row.health === 'critical' || row.health === 'error').length
+  const degraded = rows.some((row) => row.health === 'warn')
 
   return (
     <div className={idle ? 'tv is-idle' : 'tv'}>
@@ -130,7 +132,7 @@ export function TvMode() {
 
       <section className="tv-kpis" aria-label={t('tv.summary')}>
         <Kpi label={t('tv.kpi.services')} value={String(rows.length)} />
-        <Kpi label={t('tv.kpi.unhealthy')} value={String(unhealthy)} tone={unhealthy > 0 ? 'error' : 'ok'} />
+        <Kpi label={t('tv.kpi.unhealthy')} value={String(unhealthy)} tone={unhealthy > 0 ? 'error' : degraded ? 'warn' : 'ok'} />
         {readIncidents && <Kpi label={t('tv.kpi.incidents')} value={String(open.length)} tone={open.length > 0 ? 'critical' : 'ok'} />}
       </section>
 
@@ -198,7 +200,7 @@ export function TvMode() {
   )
 }
 
-function Kpi({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'error' | 'critical' }) {
+function Kpi({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'warn' | 'error' | 'critical' }) {
   return (
     <div className={tone ? `tv-kpi tv-kpi-${tone}` : 'tv-kpi'}>
       <span className="tv-kpi-value num">{value}</span>

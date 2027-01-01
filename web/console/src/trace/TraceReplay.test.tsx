@@ -47,8 +47,8 @@ describe('TraceReplay', () => {
     fireChange(scrub, '2')
 
     expect(await screen.findByText(/Gone wrong so far \(1\)/)).toBeInTheDocument()
-    expect(screen.getByText(/postgres SELECT failed/)).toBeInTheDocument()
-    expect(screen.queryByText(/payments POST \/charge failed/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Error\s*postgres · SELECT/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Error\s*payments · POST \/charge/ })).not.toBeInTheDocument()
   })
 
   it('reports the cursor up so the waterfall can dim what has not happened', async () => {
@@ -63,7 +63,7 @@ describe('TraceReplay', () => {
 
   it('marks the investigation’s first bad event above a plain error', async () => {
     render(<TraceReplay waterfall={waterfall} firstBadSpanID="db" />)
-    expect(screen.getByText(/first bad event: postgres SELECT/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^First failure\s*postgres · SELECT/ })).toBeInTheDocument()
   })
 })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ChangeEvent, ErrorClass } from '../lib/api'
-import { fixOutcome, rankProblems } from './rank'
+import { fixOutcome, isLive, rankProblems } from './rank'
 
 const NOW = Date.parse('2026-11-07T12:00:00Z')
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString()
@@ -29,6 +29,11 @@ describe('ranking problems', () => {
     expect(ranked.map((p) => p.row.type)).toEqual(['now', 'old'])
     expect(ranked[0]!.live).toBe(true)
     expect(ranked[1]!.live).toBe(false)
+  })
+
+  it('calls a failure of a minute ago live though the newest slice of its trend has only begun', () => {
+    expect(isLive(row({ trend: [3, 1, 0] }), NOW)).toBe(true)
+    expect(isLive(row({ trend: [3, 0, 1], last_seen: ago(6) }), NOW)).toBe(false)
   })
 
   it('counts a symptom toward its cause rather than as a problem of its own', () => {

@@ -54,7 +54,8 @@ describe('useUnsavedGuard', () => {
 
     await userEvent.click(screen.getByText('away'))
     await userEvent.click(screen.getByRole('button', { name: 'Leave' }))
-    expect(screen.getByText('other page')).toBeInTheDocument()
+    // The navigation waits for the dialog's promise.
+    expect(await screen.findByText('other page')).toBeInTheDocument()
   })
 
   it('counts a submitted form as saved and blocks a reload only while unsaved', async () => {

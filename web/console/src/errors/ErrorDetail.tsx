@@ -5,12 +5,13 @@ import type { ErrorClass } from '../lib/api'
 import { useT } from '../i18n/I18nProvider'
 import { causeText, failureHeadline, failureMessage, shownPlace } from '../analysis/failureText'
 import { hasTrace, problemHref } from '../problem/problemLink'
+import { isLive } from '../problem/rank'
 import { txHref } from '../transactions/status'
 import { CodeBlock } from '../ui/CodeBlock'
 import { CopyButton } from '../ui/CopyButton'
 import { formatClock, formatCount, formatRelative } from '../lib/format'
 import { TrendBars } from './TrendBars'
-import { isLive, sideOf, statusClass, transactionLabel, worstStatus } from './facets'
+import { sideOf, statusClass, transactionLabel, worstStatus } from './facets'
 
 /*
  * One failure, read top to bottom in the order an operator asks: what did the
@@ -26,7 +27,7 @@ export function ErrorDetail({ row, from, to }: { row: ErrorClass; from?: string;
   const shown = failureMessage(row)
   const side = sideOf(row)
   const status = worstStatus(row)
-  const live = isLive(row)
+  const live = isLive(row, Date.now())
   const codes = row.http_statuses ?? []
   const cause = row.caused_by
 

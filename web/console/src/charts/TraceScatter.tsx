@@ -27,7 +27,7 @@ import './chart.css'
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
 const HEIGHT = 200
-const PAD = { top: 12, right: 16, bottom: 24, left: 58 }
+const PAD = { top: 12, right: 16, bottom: 24, left: 70 }
 
 export function TraceScatter({ traces, from, to, search }: { traces: TraceSummary[]; from: string; to: string; search: string }) {
   const t = useT()
